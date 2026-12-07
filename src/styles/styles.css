@@ -9,3 +9,7 @@
 @import "../primitives/hairline-grid.css";
 @import "../layout/app-shell.css";
 @import "../layout/split-pane.css";
+@import "../icons/icon.css";
+@import "../typography/typography.css";
+@import "../typography/prose.css";
+@import "../content/content.css";

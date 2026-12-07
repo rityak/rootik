@@ -95,9 +95,10 @@ function buildStatusSet(
   fallbackHex: string,
   isDark: boolean,
   workspace: OklchColor,
-): { base: string; container: string; onContainer: string } {
+): { base: string; onBase: string; container: string; onContainer: string } {
   const parsed = parseColorToOklch(input ?? fallbackHex);
   const tuned = tuneAccent(parsed, isDark, workspace);
+  const onBase = deriveOnAccent(tuned);
   const onContainer = ensureContrast(
     {
       l: isDark ? Math.min(tuned.l + 0.08, 0.9) : Math.max(tuned.l - 0.12, 0.25),
@@ -110,6 +111,7 @@ function buildStatusSet(
   );
   return {
     base: formatOklch(tuned),
+    onBase: formatOklch(onBase),
     container: formatOklch(tuned, isDark ? 0.145 : 0.13),
     onContainer: formatOklch(onContainer),
   };
@@ -295,18 +297,22 @@ export function createTheme(seed: RootikThemeSeed, options: CreateThemeOptions =
     onTertiaryContainer: formatOklch(onTertiaryContainer),
 
     success: success.base,
+    onSuccess: success.onBase,
     successContainer: success.container,
     onSuccessContainer: success.onContainer,
 
     info: info.base,
+    onInfo: info.onBase,
     infoContainer: info.container,
     onInfoContainer: info.onContainer,
 
     warning: warning.base,
+    onWarning: warning.onBase,
     warningContainer: warning.container,
     onWarningContainer: warning.onContainer,
 
     danger: danger.base,
+    onDanger: danger.onBase,
     dangerContainer: danger.container,
     onDangerContainer: danger.onContainer,
 
@@ -350,7 +356,7 @@ export function themeToCssVars(theme: RootikTheme): Readonly<Record<`--rk-${stri
     "--rk-bg-elevated": t.bgElevated,
     "--rk-fg-primary": t.fgPrimary,
     "--rk-fg-secondary": t.fgSecondary,
-    "--rk-fg-muted": t.fgMuted,
+    "--rk-theme-fg-muted": t.fgMuted,
     "--rk-fg-disabled": t.fgDisabled,
     "--rk-theme-hairline": t.hairline,
     "--rk-theme-hairline-subtle": t.hairlineSubtle,
@@ -369,15 +375,19 @@ export function themeToCssVars(theme: RootikTheme): Readonly<Record<`--rk-${stri
     "--rk-tertiary-container": t.tertiaryContainer,
     "--rk-on-tertiary-container": t.onTertiaryContainer,
     "--rk-success": t.success,
+    "--rk-on-success": t.onSuccess,
     "--rk-success-container": t.successContainer,
     "--rk-on-success-container": t.onSuccessContainer,
     "--rk-info": t.info,
+    "--rk-on-info": t.onInfo,
     "--rk-info-container": t.infoContainer,
     "--rk-on-info-container": t.onInfoContainer,
     "--rk-warning": t.warning,
+    "--rk-on-warning": t.onWarning,
     "--rk-warning-container": t.warningContainer,
     "--rk-on-warning-container": t.onWarningContainer,
     "--rk-danger": t.danger,
+    "--rk-on-danger": t.onDanger,
     "--rk-danger-container": t.dangerContainer,
     "--rk-on-danger-container": t.onDangerContainer,
     "--rk-mist-1": t.mist1,

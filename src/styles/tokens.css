@@ -87,7 +87,8 @@
     /* Foreground / Text roles */
     --rk-fg-primary: oklch(0.892 0.012 255);
     --rk-fg-secondary: oklch(0.763 0.018 258);
-    --rk-fg-muted: oklch(0.555 0.018 258);
+    --rk-theme-fg-muted: oklch(0.555 0.018 258);
+    --rk-fg-muted: var(--rk-theme-fg-muted);
     --rk-fg-disabled: oklch(0.425 0.014 258);
 
     /* Hairline borders */
@@ -116,18 +117,22 @@
 
     /* Semantic statuses */
     --rk-success: oklch(0.775 0.105 135);
+    --rk-on-success: oklch(0.14 0.02 135);
     --rk-success-container: oklch(0.775 0.105 135 / 0.14);
     --rk-on-success-container: oklch(0.84 0.095 135);
 
     --rk-info: oklch(0.735 0.128 242);
+    --rk-on-info: oklch(0.14 0.02 242);
     --rk-info-container: oklch(0.735 0.128 242 / 0.14);
     --rk-on-info-container: oklch(0.82 0.115 242);
 
     --rk-warning: oklch(0.822 0.108 82);
+    --rk-on-warning: oklch(0.14 0.02 82);
     --rk-warning-container: oklch(0.822 0.108 82 / 0.15);
     --rk-on-warning-container: oklch(0.88 0.098 82);
 
     --rk-danger: oklch(0.642 0.168 18);
+    --rk-on-danger: oklch(0.14 0.02 18);
     --rk-danger-container: oklch(0.642 0.168 18 / 0.15);
     --rk-on-danger-container: oklch(0.78 0.145 18);
 
@@ -171,6 +176,7 @@
     --rk-bg-shell: var(--rk-theme-bg-shell-solid);
     --rk-bg-workspace: var(--rk-theme-bg-workspace-solid);
     --rk-bg-statusbar: var(--rk-theme-bg-statusbar-solid);
+    --rk-fg-muted: var(--rk-fg-secondary);
     --rk-hairline: var(--rk-theme-hairline-strong);
     --rk-hairline-subtle: var(--rk-theme-hairline);
   }

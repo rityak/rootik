@@ -74,18 +74,22 @@ export interface RootikThemeTokens {
   readonly onTertiaryContainer: string;
 
   readonly success: string;
+  readonly onSuccess: string;
   readonly successContainer: string;
   readonly onSuccessContainer: string;
 
   readonly info: string;
+  readonly onInfo: string;
   readonly infoContainer: string;
   readonly onInfoContainer: string;
 
   readonly warning: string;
+  readonly onWarning: string;
   readonly warningContainer: string;
   readonly onWarningContainer: string;
 
   readonly danger: string;
+  readonly onDanger: string;
   readonly dangerContainer: string;
   readonly onDangerContainer: string;
 
