@@ -7,6 +7,32 @@ export {
 } from "./backdrop/backdrop";
 export { DotGrid, type DotGridProps } from "./backdrop/dot-grid";
 
+// Content signals & structured display
+export { Badge, type BadgeProps, type BadgeTone, type BadgeVariant } from "./content/badge";
+export { EmptyState, type EmptyStateProps } from "./content/empty-state";
+export { KeyValue, type KeyValueProps, type KeyValueTone } from "./content/key-value";
+export { List, type ListProps, ListRow, type ListRowProps } from "./content/list";
+export {
+  ProportionBar,
+  type ProportionBarProps,
+  type ProportionSegment,
+  type ProportionTone,
+} from "./content/proportion-bar";
+export { StatusDot, type StatusDotProps, type StatusDotTone } from "./content/status-dot";
+
+// Core icon wrapper (zero-dep; Tabler adapter lives in "rootik/icons")
+export {
+  Icon,
+  type IconProps,
+  IconProvider,
+  type IconProviderProps,
+  type IconSize,
+  type IconTone,
+  ROOTIK_ICON_DEFAULTS,
+  type RootikIconConfig,
+  useRootikIcons,
+} from "./icons/icon";
+
 // Layout shell & window structure
 export { AppShell, type AppShellChrome, type AppShellProps } from "./layout/app-shell";
 export { BottomBar, type BottomBarProps } from "./layout/bottom-bar";
@@ -63,3 +89,29 @@ export type {
   RootikThemeTokens,
   ThemeMode,
 } from "./theme/types";
+
+// Typography & Markdown Prose
+export {
+  Blockquote,
+  type BlockquoteProps,
+  Callout,
+  type CalloutProps,
+  type CalloutTone,
+} from "./typography/callout";
+export { Code, CodeBlock, type CodeBlockProps, type CodeProps, Kbd, type KbdProps } from "./typography/code";
+export { Prose, type ProseProps } from "./typography/prose";
+export {
+  Heading,
+  type HeadingLevel,
+  type HeadingProps,
+  Label,
+  type LabelProps,
+  Link,
+  type LinkProps,
+  Text,
+  type TextElement,
+  type TextProps,
+  type TextSize,
+  type TextTone,
+  type TextWeight,
+} from "./typography/text";
