@@ -1,6 +1,15 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
 html,
 body,
 #ladle-root {
   min-height: 100%;
   margin: 0;
+  padding: 0;
+  background-color: var(--rk-bg-void);
+  color: var(--rk-fg-primary);
+}
+
+#ladle-root .ladle-main {
+  padding: 0;
 }

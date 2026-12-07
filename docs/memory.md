@@ -1,39 +1,33 @@
 # Memory (Контекст текущего этапа)
 
-Актуальный рабочий контекст текущего этапа.
-После завершения этапа временные заметки удаляются во время Stage Checkup, а долгосрочные вещи переносятся в `docs/decisions.md` или `docs/rules.md`.
+Актуальный рабочий контекст. После Stage 1 Checkup черновые заметки этапа очищены — оставлены только переиспользуемые строительные блоки и ориентиры для следующих этапов.
 
 ---
 
 ## Активный этап
 
-**Этап 1 — Цвета, фон, поверхности и лейаут**
-- Активный план: `docs/plans/01-foundation-color-and-layout.md` (`Status: Active`).
-- Все архитектурные решения Этапа 1 согласованы и зафиксированы в `docs/decisions.md` (`DEC-001`..`DEC-010`) и `docs/rules.md`.
-- Готовы переходить к реализации с Шага 1.1 (`src/styles/tokens.css`, `base.css`, `src/lib/cx.ts`).
+**Этап 1 завершён (`Status: Done`) → готовность к обсуждению Этапа 2 (Типографика и базовые контент-примитивы)**
 
-## Ключевые ориентиры Этапа 1 (краткая шпаргалка)
+- Прошла полная проверка: `bun run check` (`tsc`, `biome`, `vite build`, `tsc build`, `check:dist`), `bun run build:stories`, аудит `api-architect` + `visual-auditor`, визуальная проверка в Ladle через `browser`.
+- Бандл Этапа 1: `dist/styles.css` ~25.6 kB (4.68 kB gzip), `dist/index.js` ~33.1 kB (10.08 kB gzip), 0 runtime-зависимостей.
 
-- **Визуальные референсы в `docs/reference/`:**
-  - `miray_tun_arc_ide_monolith_vpn_client.html` → режим `AppShell chrome="framed"` (полупрозрачный фон с топ-баром и меню + скруглённый `10px` монолит-лист внутри). Ориентир для десктопного VPN-клиента.
-  - `aether_tun_client_ops_vpn_interface.html` → режим `AppShell chrome="flush"` (панели встык через `1px` от края до края). Ориентир для веб-панелей / ops-дашбордов.
-  - `aether_tun_ai_ready_design_system_style_guide.md` → слои непрозрачности, 12-стоповый туман без бандинга, `tabular-nums`, ритм `24/32/36/40/44px`, переходы `130–135ms`.
-- **Дефолтная тема (`oneDarkNight`):** адаптация *One Dark Pro Night Flat* (`workspace #16191d`, `fg #d7dce4 / #abb2bf / #636b78`, акценты `#61afef`, `#56b6c2`, `#c678dd`, статусы `#98c379`, `#e5c07b`, `#e05561`).
-- **Семантическая модель цветов:** по принципу Noctalia Shell (M3 roles) + `extractThemeFromImage()` в рантайме JS (64×64 offscreen canvas → OKLCH-тема).
-- **Режим минимализма:** `clarity="minimal"` (отключает все анимации, туман, градиенты, `grain` и `backdrop-filter`; чистые контрастные сплошные поверхности для a11y / слабовидящих).
-- **Масштаб шрифта:** база `13px` (`--rk-font-size`), все размеры панелей/строк/отступов масштабируются через `--rk-scale` (кроме `1px` hairlines).
+## Переиспользуемые строительные блоки (из Этапа 1)
 
-## Заметки на будущие этапы (не забыть позже)
+- **CSS & масштаб (`src/styles/`):**
+  - Все стили в `@layer rootik`; `vite.lib.config.ts` сам инжектит CSS-вход при сборке, оставляя `src/index.ts` и `dist/index.d.ts` чистым TS.
+  - Сырые каналы `--rk-theme-*` + публичные токены `--rk-bg-*`, `--rk-fg-*`, `--rk-hairline*`, `--rk-primary*`, `--rk-secondary*`, `--rk-tertiary*`, `--rk-success/info/warning/danger*`.
+  - Масштабируемые переменные от `--rk-font-size: 13px` + `--rk-scale` + `--rk-density`: `--rk-text-xs..xl`, `--rk-space-1..8`, `--rk-radius-xs..xl`, `--rk-bar-height`, `--rk-row-height`, `--rk-subrow-height`, `--rk-statusbar-height`.
+  - Хелперы: `src/lib/cx.ts` (`cx`, `RkStyle`).
+- **Тема (`src/theme/`):**
+  - `RootikProvider` (`theme`, `mode`, `pureBlack`, `accent`, `clarity="rich" | "minimal"`, `density`, `fontSize`), `useRootikTheme()`, `createTheme()`, `getPresetTheme()`, `themePresets` (`oneDarkNight`, `cobaltMonolith`, `obsidianAmber`), `extractThemeFromImage()`.
+- **Фон и поверхности (`src/backdrop/`, `src/primitives/`):**
+  - `Backdrop` (`baked` / `animated` / `static` / `image` / `off` + запечённый SVG `FilmGrain`), `DotGrid`.
+  - `Surface` (8 материалов с CSS-защитой от двойного блюра `DEC-009`), `Box`, `Stack`, `Grid`, `HairlineGrid` + `HairlineGridItem`, `Divider` (`<hr>`), `ScrollArea`.
+- **Каркас (`src/layout/`):**
+  - `AppShell` (`chrome="framed" | "flush"`, `windowFrame`, container queries `rk-shell <= 680px`), `TopBar` (`dragRegion`), `NavRail`, `BottomBar`, `SplitPane` + `Pane` (`--rk-split-size`, pointer + keyboard resize), `StatusBar`, `SectionHeader`.
 
-- **Этап 2 (Типографика):** детально проработать типографическую шкалу, веса, шрифтовые пары с кириллицей и текстовые компоненты (в Этапе 1 заложена только база `13px` + `Inter`/`JetBrains Mono` + системные фолбэки).
-- **Этап 3 (Оконный хром):** реализовать отдельный компонент `WindowControls` (свернуть / развернуть / закрыть с вариантами для WebView/Tauri/Electron), чтобы стыковался со слотом `TopBar` + `dragRegion`.
+## Заметки на будущие этапы
 
-## Переиспользуемые примитивы и точки входа (создано на данный момент)
-
-- `src/index.ts` — точка входа библиотеки (пока пустой экспорт + импорт `./styles/styles.css`).
-- `src/styles/styles.css` — точка входа CSS (`@layer rootik;`).
-- `src/stories/overview.stories.tsx` — стартовая заглушка Ladle (`:61000`).
-
-## Заметки по окружению
-
-- На текущем Linux-хосте не установлен `bun`, а `node_modules/.bin` содержит Windows-бинарники (`.exe` / `.bunx`), поэтому `bun run check` пока не запускался локально.
+- **Этап 2 (Типографика и контент):** детально проработать типографическую шкалу, кириллические шрифтовые пары, текстовые компоненты, иконки (`16×16`, `stroke 1.3–1.4`), бейджи (`[RULE:TAG]`) и строки списков.
+- **Этап 3 (Контролы и оконный хром):** `WindowControls` (свернуть / развернуть / закрыть под macOS / Windows / minimal для WebView/Tauri/Electron) в связке с `TopBar dragRegion`.
+- **Окружение:** `bun` установлен в `~/.bun/bin/bun`; при запуске из bash добавлять `export PATH="$HOME/.bun/bin:$PATH"`.

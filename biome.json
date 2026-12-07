@@ -1,7 +1,15 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["src/**", "scripts/**", ".ladle/**", "*.json", "vite.config.ts", "vite.lib.config.ts"]
+    "includes": [
+      "src/**",
+      "scripts/**",
+      ".ladle/**",
+      "!.ladle/build",
+      "*.json",
+      "vite.config.ts",
+      "vite.lib.config.ts"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

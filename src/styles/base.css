@@ -1,0 +1,46 @@
+@layer rootik {
+  .rk-root {
+    color-scheme: dark;
+    color: var(--rk-fg-primary);
+    background-color: var(--rk-bg-void);
+    font-family: var(--rk-font-sans);
+    font-size: var(--rk-font-size);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    box-sizing: border-box;
+  }
+
+  .rk-root[data-rk-mode="light"] {
+    color-scheme: light;
+  }
+
+  .rk-root *,
+  .rk-root *::before,
+  .rk-root *::after {
+    box-sizing: border-box;
+  }
+
+  .rk-root :where(button, input, textarea, select) {
+    font: inherit;
+    color: inherit;
+  }
+
+  .rk-root [data-rk-tabular] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rk-root [data-rk-mono] {
+    font-family: var(--rk-font-mono);
+  }
+
+  .rk-root :focus-visible {
+    outline: 1.5px solid var(--rk-primary);
+    outline-offset: -1.5px;
+  }
+
+  .rk-root[data-rk-clarity="minimal"] :focus-visible {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: 1px;
+  }
+}

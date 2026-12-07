@@ -1,0 +1,196 @@
+@layer rootik {
+  :root,
+  .rk-root {
+    /* Typography & Proportional Scale (default 13px, independent of host html font-size) */
+    --rk-font-size: 13px;
+    --rk-scale: 1;
+    --rk-density: 1;
+    --rk-font-sans:
+      "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Noto Sans", "Ubuntu",
+      "Cantarell", system-ui, sans-serif;
+    --rk-font-mono:
+      "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", "Segoe UI Mono", "Noto Sans Mono",
+      "Ubuntu Mono", monospace;
+
+    --rk-text-xs: calc(var(--rk-font-size) * 0.7692);
+    --rk-text-sm: calc(var(--rk-font-size) * 0.8846);
+    --rk-text-md: var(--rk-font-size);
+    --rk-text-lg: calc(var(--rk-font-size) * 1.1538);
+    --rk-text-xl: calc(var(--rk-font-size) * 1.3846);
+
+    /* Spacing scale derived from --rk-font-size and --rk-density */
+    --rk-space-1: calc(var(--rk-font-size) * 0.2308 * var(--rk-density));
+    --rk-space-2: calc(var(--rk-font-size) * 0.4615 * var(--rk-density));
+    --rk-space-3: calc(var(--rk-font-size) * 0.6154 * var(--rk-density));
+    --rk-space-4: calc(var(--rk-font-size) * 0.9231 * var(--rk-density));
+    --rk-space-5: calc(var(--rk-font-size) * 1.2308 * var(--rk-density));
+    --rk-space-6: calc(var(--rk-font-size) * 1.5385 * var(--rk-density));
+    --rk-space-8: calc(var(--rk-font-size) * 2.1538 * var(--rk-density));
+
+    /* Structural rhythm */
+    --rk-hairline-width: 1px;
+    --rk-bar-height: calc(var(--rk-font-size) * 2.7692 * var(--rk-density));
+    --rk-bar-height-flush: calc(var(--rk-font-size) * 3.3846 * var(--rk-density));
+    --rk-section-height: calc(var(--rk-font-size) * 2.7692 * var(--rk-density));
+    --rk-row-height: calc(var(--rk-font-size) * 3.3846 * var(--rk-density));
+    --rk-subrow-height: calc(var(--rk-font-size) * 2.6154 * var(--rk-density));
+    --rk-statusbar-height: calc(var(--rk-font-size) * 1.8462 * var(--rk-density));
+    --rk-bottombar-height: calc(var(--rk-font-size) * 3.8462 * var(--rk-density));
+
+    /* Radii */
+    --rk-radius-none: 0px;
+    --rk-radius-xs: calc(var(--rk-font-size) * 0.2308);
+    --rk-radius-sm: calc(var(--rk-font-size) * 0.3077);
+    --rk-radius-md: calc(var(--rk-font-size) * 0.4615);
+    --rk-radius-lg: calc(var(--rk-font-size) * 0.7692);
+    --rk-radius-xl: calc(var(--rk-font-size) * 0.9231);
+
+    /* Motion */
+    --rk-dur-fast: 135ms;
+    --rk-dur-med: 170ms;
+    --rk-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    /* Glass & atmosphere defaults */
+    --rk-shell-blur: 22px;
+    --rk-shell-saturate: 130%;
+    --rk-grain-opacity: 0.03;
+    --rk-monolith-shadow: 0 20px 50px oklch(0 0 0 / 0.52), inset 0 1px 0 oklch(1 0 0 / 0.05);
+
+    /*
+     * Raw theme channels (--rk-theme-*) written by RootikProvider so clarity="minimal"
+     * and prefers-reduced-transparency overrides always win over inline provider styles.
+     * Default Palette: One Dark Pro Night Flat (OKLCH semantic roles)
+     */
+    --rk-theme-bg-shell: oklch(0.184 0.009 255 / 0.74);
+    --rk-theme-bg-shell-solid: oklch(0.184 0.009 255);
+    --rk-theme-bg-workspace: oklch(0.213 0.01 255 / 0.975);
+    --rk-theme-bg-workspace-solid: oklch(0.213 0.01 255);
+    --rk-theme-bg-statusbar: oklch(0.182 0.009 255 / 0.985);
+    --rk-theme-bg-statusbar-solid: oklch(0.182 0.009 255);
+    --rk-theme-hairline: oklch(0.84 0.03 255 / 0.095);
+    --rk-theme-hairline-subtle: oklch(0.84 0.03 255 / 0.055);
+    --rk-theme-hairline-strong: oklch(0.84 0.03 255 / 0.18);
+
+    /* Resolved public surface & border tokens */
+    --rk-bg-void: oklch(0.168 0.008 255);
+    --rk-bg-shell: var(--rk-theme-bg-shell);
+    --rk-bg-shell-solid: var(--rk-theme-bg-shell-solid);
+    --rk-bg-workspace: var(--rk-theme-bg-workspace);
+    --rk-bg-workspace-solid: var(--rk-theme-bg-workspace-solid);
+    --rk-bg-surface: oklch(0.213 0.01 255);
+    --rk-bg-surface-raised: oklch(0.246 0.012 255);
+    --rk-bg-recessed: oklch(0.188 0.009 255);
+    --rk-bg-statusbar: var(--rk-theme-bg-statusbar);
+    --rk-bg-statusbar-solid: var(--rk-theme-bg-statusbar-solid);
+    --rk-bg-elevated: oklch(0.268 0.013 255);
+
+    /* Foreground / Text roles */
+    --rk-fg-primary: oklch(0.892 0.012 255);
+    --rk-fg-secondary: oklch(0.763 0.018 258);
+    --rk-fg-muted: oklch(0.555 0.018 258);
+    --rk-fg-disabled: oklch(0.425 0.014 258);
+
+    /* Hairline borders */
+    --rk-hairline: var(--rk-theme-hairline);
+    --rk-hairline-subtle: var(--rk-theme-hairline-subtle);
+    --rk-hairline-strong: var(--rk-theme-hairline-strong);
+
+    /* Primary accent (One Dark Malibu Blue) */
+    --rk-primary: oklch(0.735 0.128 242);
+    --rk-on-primary: oklch(0.17 0.02 242);
+    --rk-primary-container: oklch(0.735 0.128 242 / 0.14);
+    --rk-on-primary-container: oklch(0.82 0.115 242);
+    --rk-primary-border: oklch(0.735 0.128 242 / 0.38);
+
+    /* Secondary accent (One Dark Cyan) */
+    --rk-secondary: oklch(0.735 0.095 204);
+    --rk-on-secondary: oklch(0.17 0.02 204);
+    --rk-secondary-container: oklch(0.735 0.095 204 / 0.14);
+    --rk-on-secondary-container: oklch(0.82 0.09 204);
+
+    /* Tertiary accent (One Dark Purple) */
+    --rk-tertiary: oklch(0.688 0.148 313);
+    --rk-on-tertiary: oklch(0.17 0.02 313);
+    --rk-tertiary-container: oklch(0.688 0.148 313 / 0.15);
+    --rk-on-tertiary-container: oklch(0.8 0.13 313);
+
+    /* Semantic statuses */
+    --rk-success: oklch(0.775 0.105 135);
+    --rk-success-container: oklch(0.775 0.105 135 / 0.14);
+    --rk-on-success-container: oklch(0.84 0.095 135);
+
+    --rk-info: oklch(0.735 0.128 242);
+    --rk-info-container: oklch(0.735 0.128 242 / 0.14);
+    --rk-on-info-container: oklch(0.82 0.115 242);
+
+    --rk-warning: oklch(0.822 0.108 82);
+    --rk-warning-container: oklch(0.822 0.108 82 / 0.15);
+    --rk-on-warning-container: oklch(0.88 0.098 82);
+
+    --rk-danger: oklch(0.642 0.168 18);
+    --rk-danger-container: oklch(0.642 0.168 18 / 0.15);
+    --rk-on-danger-container: oklch(0.78 0.145 18);
+
+    /* Mist atmosphere palette (consumed by Backdrop canvas & static CSS mode) */
+    --rk-mist-1: oklch(0.735 0.128 242);
+    --rk-mist-2: oklch(0.735 0.095 204);
+    --rk-mist-3: oklch(0.688 0.148 313);
+
+    /* Scrollbar */
+    --rk-scrollbar-thumb: oklch(0.84 0.03 255 / 0.15);
+    --rk-scrollbar-thumb-hover: oklch(0.735 0.128 242 / 0.38);
+
+    /* Z-index layers */
+    --rk-z-backdrop: 0;
+    --rk-z-grain: 1;
+    --rk-z-shell: 2;
+    --rk-z-sticky: 10;
+    --rk-z-overlay: 50;
+  }
+
+  .rk-root[data-rk-mode="light"] {
+    --rk-monolith-shadow: 0 16px 40px oklch(0.2 0.02 255 / 0.14), inset 0 1px 0 oklch(1 0 0 / 0.7);
+  }
+
+  .rk-root[data-rk-density="compact"] {
+    --rk-density: 0.86;
+  }
+
+  .rk-root[data-rk-density="comfortable"] {
+    --rk-density: 1.16;
+  }
+
+  /* Fundamental Minimalism / High-Clarity mode (Accessibility-first) */
+  .rk-root[data-rk-clarity="minimal"] {
+    --rk-shell-blur: 0px;
+    --rk-shell-saturate: 100%;
+    --rk-grain-opacity: 0;
+    --rk-dur-fast: 0ms;
+    --rk-dur-med: 0ms;
+    --rk-monolith-shadow: none;
+    --rk-bg-shell: var(--rk-theme-bg-shell-solid);
+    --rk-bg-workspace: var(--rk-theme-bg-workspace-solid);
+    --rk-bg-statusbar: var(--rk-theme-bg-statusbar-solid);
+    --rk-hairline: var(--rk-theme-hairline-strong);
+    --rk-hairline-subtle: var(--rk-theme-hairline);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rk-root {
+      --rk-dur-fast: 0ms;
+      --rk-dur-med: 0ms;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .rk-root {
+      --rk-shell-blur: 0px;
+      --rk-shell-saturate: 100%;
+      --rk-grain-opacity: 0;
+      --rk-bg-shell: var(--rk-theme-bg-shell-solid);
+      --rk-bg-workspace: var(--rk-theme-bg-workspace-solid);
+      --rk-bg-statusbar: var(--rk-theme-bg-statusbar-solid);
+      --rk-hairline: var(--rk-theme-hairline-strong);
+    }
+  }
+}

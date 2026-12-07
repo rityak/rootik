@@ -1,6 +1,6 @@
 # Plan 01 — Foundation: Color System, Backdrop, Surfaces & Layout
 
-- **Status:** Active
+- **Status:** Done
 - **Branch:** `reload`
 - **Stage:** Этап 1 (Bottom-Up Foundation)
 - **Decisions:** `DEC-001`..`DEC-010` (`docs/decisions.md`)
