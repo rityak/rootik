@@ -180,6 +180,7 @@ export const LayoutModesLab: Story = () => {
                       type="button"
                       onClick={() => setActiveNav(item.id)}
                       style={{
+                        position: "relative",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: collapsed ? "center" : "flex-start",
@@ -190,11 +191,26 @@ export const LayoutModesLab: Story = () => {
                         borderRadius: "var(--rk-radius-sm)",
                         background: active ? "var(--rk-primary-container)" : "transparent",
                         color: active ? "var(--rk-on-primary-container)" : "var(--rk-fg-secondary)",
-                        boxShadow: active ? "inset 2px 0 0 var(--rk-primary)" : undefined,
                         cursor: "pointer",
                         textAlign: "left",
                       }}
                     >
+                      {active ? (
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            position: "absolute",
+                            insetInlineStart: 0,
+                            top: "50%",
+                            transform: "translateY(-50%)",
+                            width: "2.5px",
+                            height: "56%",
+                            borderRadius: "999px",
+                            backgroundColor: "var(--rk-primary)",
+                            pointerEvents: "none",
+                          }}
+                        />
+                      ) : null}
                       <span data-rk-mono="">{item.icon}</span>
                       {!collapsed ? <span>{item.label}</span> : null}
                     </button>

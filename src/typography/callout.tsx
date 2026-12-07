@@ -38,13 +38,15 @@ export interface CalloutProps extends Omit<HTMLAttributes<HTMLElement>, "title">
 }
 
 export function Callout({ ref, tone = "note", title, icon, children, className, ...rest }: CalloutProps) {
-  const hasHeader = (title != null && title !== false) || (icon != null && icon !== false);
+  const hasTitle = title != null && title !== false;
+  const hasIcon = icon != null && icon !== false;
+  const hasHeader = hasTitle || hasIcon;
   return (
     <aside ref={ref} className={cx("rk-callout", className)} data-rk-tone={tone} {...rest}>
       {hasHeader ? (
         <div className="rk-callout-header">
-          {icon}
-          {title}
+          {hasIcon ? icon : null}
+          {hasTitle ? <span className="rk-callout-title">{title}</span> : null}
         </div>
       ) : null}
       <div className="rk-callout-body">{children}</div>

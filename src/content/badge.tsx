@@ -32,6 +32,7 @@ export function Badge({
   ...rest
 }: BadgeProps) {
   const hasIcon = icon != null && icon !== false;
+  const hasChildren = children != null && children !== false;
   return (
     <span
       ref={ref}
@@ -42,7 +43,7 @@ export function Badge({
       {...rest}
     >
       {hasIcon ? icon : null}
-      {children}
+      {hasChildren ? <span className="rk-badge-label">{children}</span> : null}
     </span>
   );
 }
