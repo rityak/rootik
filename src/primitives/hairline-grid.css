@@ -1,0 +1,64 @@
+@layer rootik {
+  /*
+   * Signature monolithic hairline grid: 1px hairlines cast from tiles so incomplete last rows
+   * stay cleanly transparent over the workspace instead of showing solid hairline blocks.
+   */
+  .rk-hairline-grid {
+    display: grid;
+    gap: var(--rk-hairline-width);
+    background-color: transparent;
+    overflow: hidden;
+    grid-template-columns: var(--rk-hgrid-cols, minmax(0, 1fr));
+    min-width: 0;
+  }
+
+  .rk-hairline-grid[data-rk-outer-border="true"] {
+    border: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+
+  .rk-hairline-grid[data-rk-border-bottom="true"] {
+    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+
+  .rk-hairline-tile {
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+    background-color: var(--rk-bg-surface);
+    border-radius: 0;
+    padding: var(--rk-space-4);
+    box-shadow:
+      var(--rk-hairline-width) 0 0 0 var(--rk-hairline),
+      0 var(--rk-hairline-width) 0 0 var(--rk-hairline);
+    transition:
+      background-color var(--rk-dur-fast) var(--rk-ease-out),
+      box-shadow var(--rk-dur-fast) var(--rk-ease-out);
+  }
+
+  .rk-hairline-tile[data-rk-interactive="true"] {
+    cursor: pointer;
+  }
+
+  .rk-hairline-tile[data-rk-interactive="true"]:hover {
+    background-color: var(--rk-bg-surface-raised);
+  }
+
+  .rk-hairline-tile[data-rk-active="true"] {
+    background-color: color-mix(in oklch, var(--rk-primary) 9%, var(--rk-bg-surface));
+    box-shadow:
+      inset 2px 0 0 var(--rk-primary),
+      var(--rk-hairline-width) 0 0 0 var(--rk-hairline),
+      0 var(--rk-hairline-width) 0 0 var(--rk-hairline);
+  }
+
+  .rk-root[data-rk-clarity="minimal"] .rk-hairline-tile[data-rk-active="true"] {
+    background-color: var(--rk-bg-surface-raised);
+    box-shadow:
+      inset 3px 0 0 var(--rk-primary),
+      var(--rk-hairline-width) 0 0 0 var(--rk-hairline),
+      0 var(--rk-hairline-width) 0 0 var(--rk-hairline);
+  }
+}

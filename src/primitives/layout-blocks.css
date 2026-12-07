@@ -1,0 +1,213 @@
+@layer rootik {
+  /* Box */
+  .rk-box {
+    min-width: 0;
+  }
+
+  .rk-box[data-rk-pad="xs"] {
+    padding: var(--rk-space-2);
+  }
+  .rk-box[data-rk-pad="sm"] {
+    padding: var(--rk-space-3);
+  }
+  .rk-box[data-rk-pad="md"] {
+    padding: var(--rk-space-4);
+  }
+  .rk-box[data-rk-pad="lg"] {
+    padding: var(--rk-space-5);
+  }
+
+  .rk-box[data-rk-border="all"] {
+    border: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-box[data-rk-border="top"] {
+    border-top: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-box[data-rk-border="bottom"] {
+    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-box[data-rk-border="left"] {
+    border-left: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-box[data-rk-border="right"] {
+    border-right: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-box[data-rk-border="x"] {
+    border-left: var(--rk-hairline-width) solid var(--rk-hairline);
+    border-right: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-box[data-rk-border="y"] {
+    border-top: var(--rk-hairline-width) solid var(--rk-hairline);
+    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+
+  .rk-box[data-rk-radius="xs"] {
+    border-radius: var(--rk-radius-xs);
+  }
+  .rk-box[data-rk-radius="sm"] {
+    border-radius: var(--rk-radius-sm);
+  }
+  .rk-box[data-rk-radius="md"] {
+    border-radius: var(--rk-radius-md);
+  }
+  .rk-box[data-rk-radius="lg"] {
+    border-radius: var(--rk-radius-lg);
+  }
+
+  /* Stack */
+  .rk-stack {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .rk-stack[data-rk-inline="true"] {
+    display: inline-flex;
+  }
+
+  .rk-stack[data-rk-dir="row"] {
+    flex-direction: row;
+  }
+
+  .rk-stack[data-rk-wrap="true"] {
+    flex-wrap: wrap;
+  }
+
+  .rk-stack[data-rk-gap="1"] {
+    gap: var(--rk-space-1);
+  }
+  .rk-stack[data-rk-gap="2"] {
+    gap: var(--rk-space-2);
+  }
+  .rk-stack[data-rk-gap="3"] {
+    gap: var(--rk-space-3);
+  }
+  .rk-stack[data-rk-gap="4"] {
+    gap: var(--rk-space-4);
+  }
+  .rk-stack[data-rk-gap="5"] {
+    gap: var(--rk-space-5);
+  }
+  .rk-stack[data-rk-gap="6"] {
+    gap: var(--rk-space-6);
+  }
+
+  .rk-stack[data-rk-align="start"] {
+    align-items: flex-start;
+  }
+  .rk-stack[data-rk-align="center"] {
+    align-items: center;
+  }
+  .rk-stack[data-rk-align="end"] {
+    align-items: flex-end;
+  }
+  .rk-stack[data-rk-align="stretch"] {
+    align-items: stretch;
+  }
+  .rk-stack[data-rk-align="baseline"] {
+    align-items: baseline;
+  }
+
+  .rk-stack[data-rk-justify="start"] {
+    justify-content: flex-start;
+  }
+  .rk-stack[data-rk-justify="center"] {
+    justify-content: center;
+  }
+  .rk-stack[data-rk-justify="end"] {
+    justify-content: flex-end;
+  }
+  .rk-stack[data-rk-justify="between"] {
+    justify-content: space-between;
+  }
+
+  /* Grid */
+  .rk-grid {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: var(--rk-grid-cols, minmax(0, 1fr));
+  }
+
+  .rk-grid[data-rk-gap="1"] {
+    gap: var(--rk-space-1);
+  }
+  .rk-grid[data-rk-gap="2"] {
+    gap: var(--rk-space-2);
+  }
+  .rk-grid[data-rk-gap="3"] {
+    gap: var(--rk-space-3);
+  }
+  .rk-grid[data-rk-gap="4"] {
+    gap: var(--rk-space-4);
+  }
+  .rk-grid[data-rk-gap="5"] {
+    gap: var(--rk-space-5);
+  }
+  .rk-grid[data-rk-gap="6"] {
+    gap: var(--rk-space-6);
+  }
+
+  /* Divider */
+  .rk-divider {
+    flex-shrink: 0;
+    background-color: var(--rk-hairline);
+    border: 0;
+    margin: 0;
+  }
+
+  .rk-divider[data-rk-tone="subtle"] {
+    background-color: var(--rk-hairline-subtle);
+  }
+
+  .rk-divider[data-rk-tone="strong"] {
+    background-color: var(--rk-hairline-strong);
+  }
+
+  .rk-divider[data-rk-orientation="horizontal"] {
+    width: 100%;
+    height: var(--rk-hairline-width);
+  }
+
+  .rk-divider[data-rk-orientation="vertical"] {
+    width: var(--rk-hairline-width);
+    align-self: stretch;
+    min-height: 1em;
+  }
+
+  /* ScrollArea */
+  .rk-scroll {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rk-scrollbar-thumb) transparent;
+  }
+
+  .rk-scroll[data-rk-axis="y"] {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .rk-scroll[data-rk-axis="x"] {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .rk-scroll::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  .rk-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .rk-scroll::-webkit-scrollbar-thumb {
+    background-color: var(--rk-scrollbar-thumb);
+    border-radius: 2px;
+  }
+
+  .rk-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: var(--rk-scrollbar-thumb-hover);
+  }
+}

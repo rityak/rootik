@@ -2,12 +2,7 @@
 export default {
   stories: "src/**/*.stories.tsx",
   defaultStory: "overview--kit",
-  viteConfig: {
-    build: {
-      outDir: ".ladle/build",
-      emptyOutDir: true,
-    },
-  },
+  outDir: ".ladle/build",
   addons: {
     theme: { enabled: false, defaultState: "dark" },
     mode: { enabled: false },

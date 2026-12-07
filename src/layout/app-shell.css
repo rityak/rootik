@@ -1,0 +1,291 @@
+@layer rootik {
+  .rk-app-shell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    isolation: isolate;
+    background-color: var(--rk-bg-void);
+    container-type: inline-size;
+    container-name: rk-shell;
+  }
+
+  .rk-app-shell[data-rk-window-frame="true"] {
+    border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
+    border-radius: var(--rk-radius-lg);
+    box-shadow: var(--rk-monolith-shadow);
+  }
+
+  /* Translucent outer shell layer (single blur source, DEC-009) */
+  .rk-shell-chrome {
+    position: relative;
+    z-index: var(--rk-z-shell);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--rk-bg-shell);
+    backdrop-filter: blur(var(--rk-shell-blur)) saturate(var(--rk-shell-saturate));
+    -webkit-backdrop-filter: blur(var(--rk-shell-blur)) saturate(var(--rk-shell-saturate));
+  }
+
+  .rk-root[data-rk-clarity="minimal"] .rk-shell-chrome {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--rk-bg-shell-solid);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .rk-shell-chrome {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background-color: var(--rk-bg-shell-solid);
+    }
+
+    .rk-app-shell[data-rk-chrome="flush"] .rk-nav-rail {
+      background-color: var(--rk-bg-shell-solid);
+    }
+
+    .rk-section-header {
+      background-color: var(--rk-bg-recessed);
+    }
+  }
+
+  /* TopBar */
+  .rk-top-bar {
+    height: var(--rk-bar-height);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--rk-space-3);
+    padding-inline: var(--rk-space-4);
+    min-width: 0;
+  }
+
+  .rk-app-shell[data-rk-chrome="flush"] .rk-top-bar {
+    height: var(--rk-bar-height-flush);
+    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+
+  .rk-top-bar[data-rk-drag="true"] {
+    -webkit-app-region: drag;
+    user-select: none;
+  }
+
+  .rk-top-bar[data-rk-drag="true"]
+    :where(button, a, input, select, textarea, [role="button"], [data-rk-no-drag]) {
+    -webkit-app-region: no-drag;
+  }
+
+  .rk-top-bar-slot {
+    display: flex;
+    align-items: center;
+    gap: var(--rk-space-2);
+    min-width: 0;
+  }
+
+  .rk-top-bar-slot[data-rk-slot="start"] {
+    flex-shrink: 0;
+  }
+
+  .rk-top-bar-slot[data-rk-slot="center"] {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .rk-top-bar-slot[data-rk-slot="end"] {
+    flex-shrink: 0;
+    justify-content: flex-end;
+  }
+
+  /* Main middle band: NavRail + Workspace */
+  .rk-shell-body {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rk-app-shell[data-rk-chrome="framed"] .rk-shell-body {
+    padding: 0 var(--rk-space-2) var(--rk-space-2);
+    gap: var(--rk-space-2);
+  }
+
+  /* NavRail */
+  .rk-nav-rail {
+    flex-shrink: 0;
+    width: var(--rk-nav-width, calc(var(--rk-font-size) * 13.5));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+    overflow: hidden;
+    transition: width var(--rk-dur-med) var(--rk-ease-out);
+  }
+
+  .rk-nav-rail[data-rk-collapsed="true"] {
+    width: var(--rk-nav-collapsed-width, calc(var(--rk-font-size) * 3.85));
+  }
+
+  .rk-app-shell[data-rk-chrome="framed"] .rk-nav-rail {
+    padding-block: var(--rk-space-1);
+  }
+
+  .rk-app-shell[data-rk-chrome="flush"] .rk-nav-rail {
+    border-right: var(--rk-hairline-width) solid var(--rk-hairline);
+    background-color: color-mix(in oklch, var(--rk-bg-void) 20%, transparent);
+    padding: var(--rk-space-2);
+  }
+
+  .rk-root[data-rk-clarity="minimal"] .rk-app-shell[data-rk-chrome="flush"] .rk-nav-rail {
+    background-color: var(--rk-bg-shell-solid);
+  }
+
+  .rk-nav-rail-header {
+    flex-shrink: 0;
+  }
+
+  .rk-nav-rail-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+  }
+
+  .rk-nav-rail-content::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rk-nav-rail-footer {
+    flex-shrink: 0;
+    padding-top: var(--rk-space-2);
+    border-top: var(--rk-hairline-width) solid var(--rk-hairline-subtle);
+  }
+
+  /* Dense Workspace Monolith */
+  .rk-shell-workspace {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--rk-bg-workspace);
+  }
+
+  .rk-app-shell[data-rk-chrome="framed"] .rk-shell-workspace {
+    border: var(--rk-hairline-width) solid var(--rk-hairline);
+    border-radius: var(--rk-radius-lg);
+    box-shadow: var(--rk-monolith-shadow);
+  }
+
+  .rk-app-shell[data-rk-chrome="flush"] .rk-shell-workspace {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* Mobile / Compact BottomBar */
+  .rk-bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: var(--rk-space-1);
+    flex-shrink: 0;
+    min-height: var(--rk-bottombar-height);
+    padding: var(--rk-space-1) var(--rk-space-2) calc(var(--rk-space-1) + env(safe-area-inset-bottom, 0px));
+    background-color: var(--rk-bg-statusbar);
+    border-top: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+
+  .rk-bottom-bar[data-rk-mobile-only="true"] {
+    display: none;
+  }
+
+  /* IDE StatusBar */
+  .rk-status-bar {
+    height: var(--rk-statusbar-height);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--rk-space-3);
+    padding-inline: var(--rk-space-4);
+    background-color: var(--rk-bg-statusbar);
+    border-top: var(--rk-hairline-width) solid var(--rk-hairline);
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--rk-fg-secondary);
+    overflow: hidden;
+  }
+
+  .rk-status-bar-slot {
+    display: flex;
+    align-items: center;
+    gap: var(--rk-space-2);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rk-status-bar-slot > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* SectionHeader */
+  .rk-section-header {
+    min-height: var(--rk-section-height);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--rk-space-3);
+    padding: var(--rk-space-2) var(--rk-space-4);
+    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
+    background-color: color-mix(in oklch, var(--rk-fg-primary) 1.8%, transparent);
+    min-width: 0;
+  }
+
+  .rk-root[data-rk-clarity="minimal"] .rk-section-header {
+    background-color: var(--rk-bg-recessed);
+  }
+
+  .rk-section-header-slot {
+    display: flex;
+    align-items: center;
+    gap: var(--rk-space-2);
+    min-width: 0;
+  }
+
+  /* Responsive adaptation for mobile / narrow WebView windows */
+  @container rk-shell (max-width: 680px) {
+    .rk-app-shell[data-rk-chrome="framed"] .rk-shell-body {
+      padding: 0 var(--rk-space-1) var(--rk-space-1);
+      gap: 0;
+    }
+
+    .rk-app-shell[data-rk-chrome="framed"] .rk-shell-workspace {
+      border-radius: var(--rk-radius-md);
+    }
+
+    .rk-app-shell:has(.rk-bottom-bar) .rk-nav-rail {
+      display: none;
+    }
+
+    .rk-bottom-bar[data-rk-mobile-only="true"] {
+      display: flex;
+    }
+  }
+}
