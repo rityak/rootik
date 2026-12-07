@@ -1,6 +1,6 @@
 # Plan 02 — Typography, Markdown Prose, Icons & Content Primitives
 
-- **Status:** Active
+- **Status:** Done
 - **Branch:** `reload`
 - **Stage:** Этап 2 (Information & Visual Language Layer)
 - **Decisions:** `DEC-001`..`DEC-012` (`docs/decisions.md`)

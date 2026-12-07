@@ -21,6 +21,8 @@ export interface ListRowProps extends Omit<HTMLAttributes<HTMLElement>, "title" 
   readonly ref?: Ref<HTMLButtonElement | HTMLDivElement>;
   readonly variant?: "default" | "subrow";
   readonly active?: boolean;
+  /** Allow multi-line wrapping on title/description instead of single-line truncation */
+  readonly wrap?: boolean;
   readonly leading?: ReactNode;
   readonly title?: ReactNode;
   readonly description?: ReactNode;
@@ -38,6 +40,7 @@ function renderRowBody(
   meta: ReactNode,
   trailing: ReactNode,
   children: ReactNode,
+  wrap: boolean,
 ) {
   if (children != null && children !== false) {
     return children;
@@ -51,8 +54,19 @@ function renderRowBody(
     <>
       {hasLeading ? <span className="rk-list-row-leading">{leading}</span> : null}
       <span className="rk-list-row-main">
-        {title != null && title !== false ? <span className="rk-list-row-title">{title}</span> : null}
-        {hasDesc ? <span className="rk-list-row-desc">{description}</span> : null}
+        {title != null && title !== false ? (
+          <span className="rk-list-row-title" title={!wrap && typeof title === "string" ? title : undefined}>
+            {title}
+          </span>
+        ) : null}
+        {hasDesc ? (
+          <span
+            className="rk-list-row-desc"
+            title={!wrap && typeof description === "string" ? description : undefined}
+          >
+            {description}
+          </span>
+        ) : null}
       </span>
       {hasMeta ? <span className="rk-list-row-meta">{meta}</span> : null}
       {hasTrailing ? <span className="rk-list-row-trailing">{trailing}</span> : null}
@@ -64,6 +78,7 @@ export function ListRow({
   ref,
   variant = "default",
   active,
+  wrap = false,
   leading,
   title,
   description,
@@ -86,11 +101,12 @@ export function ListRow({
         className={cx("rk-list-row", className)}
         data-rk-variant={variant === "default" ? undefined : variant}
         data-rk-active={active ? "true" : undefined}
+        data-rk-wrap={wrap ? "true" : undefined}
         data-rk-interactive="true"
         onClick={onClick}
         {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
       >
-        {renderRowBody(leading, title, description, meta, trailing, children)}
+        {renderRowBody(leading, title, description, meta, trailing, children, wrap)}
       </button>
     );
   }
@@ -101,9 +117,10 @@ export function ListRow({
       className={cx("rk-list-row", className)}
       data-rk-variant={variant === "default" ? undefined : variant}
       data-rk-active={active ? "true" : undefined}
+      data-rk-wrap={wrap ? "true" : undefined}
       {...(rest as HTMLAttributes<HTMLDivElement>)}
     >
-      {renderRowBody(leading, title, description, meta, trailing, children)}
+      {renderRowBody(leading, title, description, meta, trailing, children, wrap)}
     </div>
   );
 }

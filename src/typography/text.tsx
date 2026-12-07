@@ -34,22 +34,25 @@ export function Text<E extends TextElement = "span">({
   as,
   size = "md",
   tone = "primary",
-  weight = "normal",
+  weight,
   mono = false,
   tabular = false,
   uppercase = false,
   truncate = false,
+  title,
   className,
   ...rest
 }: TextProps<E>) {
   const Tag = (as ?? "span") as "span";
+  const resolvedTitle = title ?? (truncate && typeof rest.children === "string" ? rest.children : undefined);
   return (
     <Tag
       ref={ref as Ref<HTMLSpanElement>}
+      title={resolvedTitle}
       className={cx("rk-text", className)}
       data-rk-size={size === "md" ? undefined : size}
       data-rk-tone={tone === "primary" ? undefined : tone}
-      data-rk-weight={weight === "normal" ? undefined : weight}
+      data-rk-weight={weight}
       data-rk-mono={mono ? "true" : undefined}
       data-rk-tabular={tabular ? "true" : undefined}
       data-rk-uppercase={uppercase ? "true" : undefined}
@@ -78,13 +81,16 @@ export function Heading({
   tone = "primary",
   mono = false,
   truncate = false,
+  title,
   className,
   ...rest
 }: HeadingProps) {
   const Tag = `h${level}` as const;
+  const resolvedTitle = title ?? (truncate && typeof rest.children === "string" ? rest.children : undefined);
   return (
     <Tag
       ref={ref}
+      title={resolvedTitle}
       className={cx("rk-heading", className)}
       data-rk-size={String(size ?? level)}
       data-rk-tone={tone === "primary" ? undefined : tone}

@@ -9,6 +9,9 @@ const required = [
   "dist/icons/index.js",
   "dist/icons/index.d.ts",
   "dist/styles.css",
+  "dist/fonts.css",
+  "dist/fonts/OFL-GolosText.txt",
+  "dist/fonts/OFL-IBMPlexMono.txt",
 ] as const;
 
 let failed = false;
@@ -65,6 +68,33 @@ if (existsSync(iconsJsPath)) {
   if (!iconsJs.includes("@tabler/icons-react")) {
     console.error("dist/icons/index.js must keep @tabler/icons-react external");
     failed = true;
+  }
+}
+
+const stylesCssPath = resolve(root, "dist/styles.css");
+if (existsSync(stylesCssPath)) {
+  const stylesCss = readFileSync(stylesCssPath, "utf8");
+  if (/@font-face|\.woff2/.test(stylesCss)) {
+    console.error("dist/styles.css must stay font-free (fonts belong strictly in dist/fonts.css)");
+    failed = true;
+  }
+}
+
+const fontsCssPath = resolve(root, "dist/fonts.css");
+if (existsSync(fontsCssPath)) {
+  const fontsCss = readFileSync(fontsCssPath, "utf8");
+  const urls = Array.from(fontsCss.matchAll(/url\(["']?(\.\/fonts\/[^"')]+)["']?\)/g), (m) => m[1]);
+  if (urls.length < 10) {
+    console.error(`expected at least 10 woff2 references in dist/fonts.css, found ${urls.length}`);
+    failed = true;
+  }
+  for (const relUrl of urls) {
+    if (!relUrl) continue;
+    const target = resolve(distDir, relUrl);
+    if (!existsSync(target)) {
+      console.error(`missing font binary referenced by dist/fonts.css: ${relUrl}`);
+      failed = true;
+    }
   }
 }
 

@@ -1,22 +1,33 @@
 @layer rootik {
   :root,
   .rk-root {
-    /* Typography & Proportional Scale (default 13px, independent of host html font-size) */
-    --rk-font-size: 13px;
+    /* Typography & Proportional Scale (0.8125rem === 13px at 16px root; respects browser text-size) */
+    --rk-font-size: 0.8125rem;
     --rk-scale: 1;
     --rk-density: 1;
     --rk-font-sans:
-      "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", "Noto Sans", "Ubuntu",
-      "Cantarell", system-ui, sans-serif;
+      "Golos Text", "Golos Text Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI",
+      "Noto Sans", "Ubuntu", "Cantarell", system-ui, sans-serif;
     --rk-font-mono:
-      "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", "Segoe UI Mono", "Noto Sans Mono",
-      "Ubuntu Mono", monospace;
+      "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, "SF Mono", "Cascadia Code", "Segoe UI Mono",
+      "Noto Sans Mono", "Ubuntu Mono", monospace;
 
-    --rk-text-xs: calc(var(--rk-font-size) * 0.7692);
-    --rk-text-sm: calc(var(--rk-font-size) * 0.8846);
+    /* Unified type scale with readability floors */
+    --rk-text-xs: max(0.6875rem, calc(var(--rk-font-size) * 0.8462));
+    --rk-text-sm: max(0.75rem, calc(var(--rk-font-size) * 0.9231));
     --rk-text-md: var(--rk-font-size);
     --rk-text-lg: calc(var(--rk-font-size) * 1.1538);
     --rk-text-xl: calc(var(--rk-font-size) * 1.3846);
+
+    /* Shared heading scale consumed by both .rk-heading and .rk-prose */
+    --rk-heading-1: calc(var(--rk-font-size) * 1.4615);
+    --rk-heading-2: calc(var(--rk-font-size) * 1.2308);
+    --rk-heading-3: calc(var(--rk-font-size) * 1.0769);
+    --rk-heading-4: var(--rk-text-md);
+
+    /* Prose measure (60-75 chars/line) and standardized uppercase tracking */
+    --rk-prose-measure: 58ch;
+    --rk-tracking-upper: 0.05em;
 
     /* Spacing scale derived from --rk-font-size and --rk-density */
     --rk-space-1: calc(var(--rk-font-size) * 0.2308 * var(--rk-density));

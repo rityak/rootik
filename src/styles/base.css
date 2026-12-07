@@ -21,6 +21,16 @@
     box-sizing: border-box;
   }
 
+  .rk-root ::selection {
+    background-color: color-mix(in oklch, var(--rk-primary) 34%, var(--rk-bg-surface));
+    color: var(--rk-fg-primary);
+  }
+
+  .rk-root[data-rk-clarity="minimal"] ::selection {
+    background-color: var(--rk-primary);
+    color: var(--rk-on-primary);
+  }
+
   .rk-root :where(button, input, textarea, select) {
     font: inherit;
     color: inherit;
@@ -32,6 +42,11 @@
 
   .rk-root [data-rk-mono] {
     font-family: var(--rk-font-mono);
+    font-variant-numeric: slashed-zero;
+  }
+
+  .rk-root [data-rk-mono][data-rk-tabular] {
+    font-variant-numeric: tabular-nums slashed-zero;
   }
 
   .rk-root :focus-visible {
@@ -42,5 +57,12 @@
   .rk-root[data-rk-clarity="minimal"] :focus-visible {
     outline: 2px solid var(--rk-primary);
     outline-offset: 1px;
+  }
+
+  /* Prevent iOS Safari automatic page zoom when focusing inputs under 16px on mobile touchscreens */
+  @media (pointer: coarse) and (max-width: 680px) {
+    .rk-root :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select) {
+      font-size: max(1rem, var(--rk-font-size));
+    }
   }
 }

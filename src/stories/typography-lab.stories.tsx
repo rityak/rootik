@@ -30,8 +30,9 @@ import {
 const SANS_OPTIONS = [
   {
     id: "golos",
-    label: "Golos Text",
-    stack: '"Golos Text", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", system-ui, sans-serif',
+    label: "Golos Text (Default)",
+    stack:
+      '"Golos Text", "Golos Text Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", system-ui, sans-serif',
   },
   {
     id: "onest",
@@ -53,14 +54,15 @@ const SANS_OPTIONS = [
 
 const MONO_OPTIONS = [
   {
+    id: "ibm",
+    label: "IBM Plex Mono (Default)",
+    stack:
+      '"IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, "SF Mono", "Cascadia Code", "Noto Sans Mono", monospace',
+  },
+  {
     id: "jetbrains",
     label: "JetBrains Mono",
     stack: '"JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", "Noto Sans Mono", monospace',
-  },
-  {
-    id: "ibm",
-    label: "IBM Plex Mono",
-    stack: '"IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Code", "Noto Sans Mono", monospace',
   },
   {
     id: "system",
@@ -93,7 +95,7 @@ const pillStyle = (active: boolean): CSSProperties => ({
 
 export const TypographyAndProseLab: Story = () => {
   const [sansId, setSansId] = useState<(typeof SANS_OPTIONS)[number]["id"]>("golos");
-  const [monoId, setMonoId] = useState<(typeof MONO_OPTIONS)[number]["id"]>("jetbrains");
+  const [monoId, setMonoId] = useState<(typeof MONO_OPTIONS)[number]["id"]>("ibm");
   const [fontSize, setFontSize] = useState(13);
   const [mode, setMode] = useState<ThemeMode>("dark");
   const [clarity, setClarity] = useState<ClarityMode>("rich");
@@ -162,7 +164,7 @@ export const TypographyAndProseLab: Story = () => {
         <SectionHeader
           start={<Heading level={3}>Сравнение шрифтов (Кириллица + Латиница) и Markdown Prose</Heading>}
           end={
-            <Stack direction="row" gap={2} align="center">
+            <Stack direction="row" gap={2} align="center" wrap>
               <Kbd>⌘K</Kbd>
               <Kbd>Ctrl+B</Kbd>
               <Kbd>ESC</Kbd>
@@ -174,7 +176,7 @@ export const TypographyAndProseLab: Story = () => {
           <HairlineGrid minColWidth="240px">
             <HairlineGridItem>
               <Stack gap={2}>
-                <Label>UI SANS (КИРИЛЛИЦА)</Label>
+                <Label>UI Sans (кириллица)</Label>
                 <Stack direction="row" gap={2} wrap>
                   {SANS_OPTIONS.map((opt) => (
                     <button
@@ -192,7 +194,7 @@ export const TypographyAndProseLab: Story = () => {
 
             <HairlineGridItem>
               <Stack gap={2}>
-                <Label>MONOSPACE (CODE-STYLE)</Label>
+                <Label>Monospace (code-style)</Label>
                 <Stack direction="row" gap={2} wrap>
                   {MONO_OPTIONS.map((opt) => (
                     <button
@@ -210,25 +212,25 @@ export const TypographyAndProseLab: Story = () => {
 
             <HairlineGridItem>
               <Stack gap={2}>
-                <Label>БАЗОВЫЙ РАЗМЕР ({fontSize}PX)</Label>
+                <Label>{`Базовый размер (${fontSize}\u00A0px)`}</Label>
                 <Stack direction="row" gap={2} align="center">
                   <input
                     type="range"
-                    min={11}
+                    min={12}
                     max={18}
                     step={1}
                     value={fontSize}
                     onChange={(e) => setFontSize(Number(e.target.value))}
                   />
                   <Text mono tabular size="xs" tone="secondary">
-                    11px — 18px
+                    {"12–18\u00A0px"}
                   </Text>
                 </Stack>
               </Stack>
             </HairlineGridItem>
           </HairlineGrid>
 
-          <HairlineGrid columns={2}>
+          <HairlineGrid minColWidth="340px">
             {/* Left: Atomic Typography Primitives */}
             <HairlineGridItem>
               <Stack gap={4}>
@@ -251,7 +253,8 @@ export const TypographyAndProseLab: Story = () => {
                     <Link href="#spec">на спецификацию OKLCH</Link> и быстрый вызов <Kbd>⌘K</Kbd>.
                   </Text>
                   <Text mono tabular size="sm" tone="accent">
-                    ↓ 14.82 MB/s · ↑ 642 KB/s · RTT 24.3 ms · 185.22.142.19:443
+                    {"↓ 14.82\u00A0MB/s · ↑ 642\u00A0KB/s · RTT 24.3\u00A0ms · "}
+                    <bdi>185.22.142.19:443</bdi>
                   </Text>
                 </Stack>
 
@@ -291,8 +294,8 @@ export const TypographyAndProseLab: Story = () => {
             {/* Right: Raw Markdown HTML inside <Prose> */}
             <HairlineGridItem>
               <Stack gap={3}>
-                <Label tone="accent">MARKDOWN / PROSE КОНТЕЙНЕР</Label>
-                <Prose>
+                <Label tone="accent">Markdown / Prose контейнер</Label>
+                <Prose lang="ru">
                   <h1>Руководство по архитектуре Rootik</h1>
                   <p>
                     Обёртка <code>&lt;Prose&gt;</code> предназначена для прямого рендера HTML из{" "}
@@ -352,7 +355,7 @@ export const TypographyAndProseLab: Story = () => {
                           <code>DE-FRA-02</code>
                         </td>
                         <td>VLESS · REALITY</td>
-                        <td>24 ms</td>
+                        <td>{"24\u00A0ms"}</td>
                         <td>Активен</td>
                       </tr>
                       <tr>
@@ -360,7 +363,7 @@ export const TypographyAndProseLab: Story = () => {
                           <code>NL-AMS-01</code>
                         </td>
                         <td>WireGuard</td>
-                        <td>31 ms</td>
+                        <td>{"31\u00A0ms"}</td>
                         <td>Резерв</td>
                       </tr>
                       <tr>
@@ -368,7 +371,7 @@ export const TypographyAndProseLab: Story = () => {
                           <code>CH-ZRH-01</code>
                         </td>
                         <td>Hysteria2</td>
-                        <td>36 ms</td>
+                        <td>{"36\u00A0ms"}</td>
                         <td>Стелс</td>
                       </tr>
                     </tbody>

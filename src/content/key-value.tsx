@@ -10,6 +10,8 @@ export interface KeyValueProps extends Omit<HTMLAttributes<HTMLDivElement>, "chi
   readonly orientation?: "horizontal" | "vertical";
   readonly monoValue?: boolean;
   readonly tabular?: boolean;
+  /** Allow multi-line wrapping instead of single-line ellipsis truncation */
+  readonly wrap?: boolean;
   readonly tone?: KeyValueTone;
 }
 
@@ -20,6 +22,7 @@ export function KeyValue({
   orientation = "horizontal",
   monoValue = true,
   tabular = true,
+  wrap = false,
   tone = "primary",
   className,
   ...rest
@@ -32,14 +35,16 @@ export function KeyValue({
       {...rest}
     >
       <span className="rk-kv-label">{label}</span>
-      <span
+      <bdi
         className="rk-kv-value"
+        title={!wrap && typeof value === "string" ? value : undefined}
+        data-rk-wrap={wrap ? "true" : undefined}
         data-rk-tone={tone === "primary" ? undefined : tone}
         data-rk-mono={monoValue ? "true" : undefined}
         data-rk-tabular={tabular ? "true" : undefined}
       >
         {value}
-      </span>
+      </bdi>
     </div>
   );
 }

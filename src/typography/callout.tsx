@@ -18,7 +18,12 @@ export function Blockquote({ ref, tone = "accent", caption, children, className,
       {...rest}
     >
       <div>{children}</div>
-      {hasCaption ? <cite className="rk-blockquote-cite">— {caption}</cite> : null}
+      {hasCaption ? (
+        <cite className="rk-blockquote-cite">
+          {"—\u00A0"}
+          {caption}
+        </cite>
+      ) : null}
     </blockquote>
   );
 }

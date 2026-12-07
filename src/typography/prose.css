@@ -2,9 +2,10 @@
   /* Markdown / Prose container for rendered HTML from react-markdown, marked, MDX, etc. */
   .rk-prose {
     color: var(--rk-fg-primary);
-    font-size: var(--rk-text-md);
+    font-size: var(--rk-prose-font-size, var(--rk-text-md));
     line-height: 1.62;
     min-width: 0;
+    overflow-wrap: break-word;
   }
 
   .rk-prose > :first-child {
@@ -15,45 +16,76 @@
     margin-bottom: 0;
   }
 
-  .rk-prose :where(h1, h2, h3, h4) {
+  /* Cap reading measure to 60-75 chars on text blocks while letting tables & code blocks use full width */
+  .rk-prose :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+    max-inline-size: var(--rk-prose-measure, 58ch);
+  }
+
+  .rk-prose[data-rk-measure="wide"] :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+    max-inline-size: 72ch;
+  }
+
+  .rk-prose[data-rk-measure="none"] :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+    max-inline-size: none;
+  }
+
+  .rk-prose :where(h1, h2, h3, h4, h5, h6) {
     color: var(--rk-fg-primary);
     font-weight: 600;
-    letter-spacing: -0.015em;
     line-height: 1.3;
+    text-wrap: balance;
     margin: 1.4em 0 0.55em;
   }
 
   .rk-prose h1 {
-    font-size: calc(var(--rk-font-size) * 1.4615);
+    font-size: var(--rk-heading-1);
+    letter-spacing: -0.015em;
     padding-bottom: var(--rk-space-2);
     border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
   }
 
   .rk-prose h2 {
-    font-size: calc(var(--rk-font-size) * 1.2308);
+    font-size: var(--rk-heading-2);
+    letter-spacing: -0.01em;
     padding-bottom: var(--rk-space-1);
     border-bottom: var(--rk-hairline-width) solid var(--rk-hairline-subtle);
   }
 
   .rk-prose h3 {
-    font-size: calc(var(--rk-font-size) * 1.0769);
+    font-size: var(--rk-heading-3);
   }
 
   .rk-prose h4 {
-    font-size: var(--rk-text-md);
+    font-size: var(--rk-heading-4);
+  }
+
+  .rk-prose h5 {
+    font-size: var(--rk-heading-4);
+    font-weight: 500;
+    color: var(--rk-fg-secondary);
+  }
+
+  .rk-prose h6 {
+    font-size: var(--rk-text-sm);
     font-family: var(--rk-font-mono);
     text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--rk-fg-secondary);
+    letter-spacing: var(--rk-tracking-upper);
+    color: var(--rk-fg-muted);
   }
 
   .rk-prose p {
     margin: 0 0 0.85em;
     color: var(--rk-fg-secondary);
+    text-wrap: pretty;
   }
 
-  .rk-prose strong {
+  .rk-prose :where(strong, b) {
     color: var(--rk-fg-primary);
+    font-weight: 600;
+  }
+
+  .rk-prose :where(strong, b) code,
+  .rk-prose code :where(strong, b) {
     font-weight: 600;
   }
 
@@ -66,12 +98,21 @@
     text-decoration-thickness: 1px;
   }
 
+  .rk-prose abbr[title] {
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 0.2em;
+    cursor: help;
+  }
+
   .rk-prose a {
     color: var(--rk-primary);
-    text-decoration: underline;
+    text-decoration-line: underline;
     text-decoration-color: var(--rk-primary-border);
+    text-underline-position: from-font;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.22em;
+    overflow-wrap: break-word;
     transition: text-decoration-color var(--rk-dur-fast) var(--rk-ease-out);
   }
 
@@ -85,7 +126,7 @@
 
   .rk-prose :where(ul, ol) {
     margin: 0 0 0.9em;
-    padding-left: 1.45em;
+    padding-inline-start: 1.45em;
     color: var(--rk-fg-secondary);
   }
 
@@ -100,19 +141,20 @@
   .rk-prose li::marker {
     color: var(--rk-fg-muted);
     font-family: var(--rk-font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
   /* GFM Task lists (tight & loose) */
   .rk-prose li:has(> input[type="checkbox"], > p > input[type="checkbox"]) {
     list-style: none;
-    margin-left: -1.3em;
+    margin-inline-start: -1.3em;
   }
 
   .rk-prose input[type="checkbox"] {
     width: 1em;
     height: 1em;
     accent-color: var(--rk-primary);
-    margin-right: 0.45em;
+    margin-inline-end: 0.45em;
     vertical-align: middle;
   }
 
@@ -122,6 +164,7 @@
     border-left: 2px solid var(--rk-primary);
     background-color: color-mix(in oklch, var(--rk-primary) 5%, var(--rk-bg-recessed));
     color: var(--rk-fg-secondary);
+    text-wrap: pretty;
   }
 
   .rk-root[data-rk-clarity="minimal"] .rk-prose blockquote {
@@ -135,8 +178,11 @@
 
   .rk-prose :not(pre) > code {
     font-family: var(--rk-font-mono);
-    font-size: 0.9em;
-    padding: 0.1em 0.36em;
+    font-size: 0.95em;
+    font-variant-numeric: tabular-nums slashed-zero;
+    unicode-bidi: isolate;
+    overflow-wrap: break-word;
+    padding: 0.08em 0.36em;
     border-radius: var(--rk-radius-xs);
     background-color: var(--rk-bg-recessed);
     border: var(--rk-hairline-width) solid var(--rk-hairline);
@@ -152,6 +198,7 @@
     border-radius: var(--rk-radius-sm);
     font-family: var(--rk-font-mono);
     font-size: var(--rk-text-sm);
+    font-variant-numeric: tabular-nums slashed-zero;
     line-height: 1.6;
     color: var(--rk-fg-primary);
     scrollbar-width: thin;
@@ -186,41 +233,41 @@
     margin: 1.3em 0;
   }
 
+  /* Scroll-contained monolithic table so 320px / 200% zoom never clips */
   .rk-prose table {
-    width: 100%;
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
     border-collapse: collapse;
     margin: 0 0 1em;
-    border: var(--rk-hairline-width) solid var(--rk-hairline);
     font-variant-numeric: tabular-nums;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rk-scrollbar-thumb) transparent;
+  }
+
+  .rk-prose :where(thead, tbody, tfoot) {
+    width: 100%;
   }
 
   .rk-prose :where(th, td) {
     padding: var(--rk-space-2) var(--rk-space-3);
-    text-align: left;
-    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline-subtle);
-    border-right: var(--rk-hairline-width) solid var(--rk-hairline-subtle);
+    text-align: start;
+    overflow-wrap: break-word;
+    border: var(--rk-hairline-width) solid var(--rk-hairline-subtle);
   }
 
   .rk-prose td {
     color: var(--rk-fg-secondary);
   }
 
-  .rk-prose :where(th, td):last-child {
-    border-right: 0;
-  }
-
-  .rk-prose tr:last-child td {
-    border-bottom: 0;
-  }
-
   .rk-prose th {
     background-color: var(--rk-bg-recessed);
-    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
+    border-color: var(--rk-hairline);
     font-family: var(--rk-font-mono);
-    font-size: var(--rk-text-xs);
+    font-size: var(--rk-text-sm);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: var(--rk-tracking-upper);
     color: var(--rk-fg-secondary);
   }
 
