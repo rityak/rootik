@@ -35,6 +35,8 @@
       "default": "./dist/icons/index.js"
     },
     "./styles.css": "./dist/styles.css",
+    "./fonts.css": "./dist/fonts.css",
+    "./fonts/*": "./dist/fonts/*",
     "./package.json": "./package.json"
   },
   "module": "./dist/index.js",

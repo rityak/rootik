@@ -4,7 +4,16 @@
     margin: 0;
     color: var(--rk-fg-primary);
     font-size: var(--rk-text-md);
+    font-weight: 400;
     line-height: 1.5;
+  }
+
+  strong.rk-text {
+    font-weight: 600;
+  }
+
+  p.rk-text {
+    text-wrap: pretty;
   }
 
   .rk-text[data-rk-size="xs"] {
@@ -21,7 +30,7 @@
   }
   .rk-text[data-rk-size="xl"] {
     font-size: var(--rk-text-xl);
-    line-height: 1.35;
+    line-height: 1.4;
   }
 
   .rk-text[data-rk-tone="secondary"],
@@ -47,6 +56,9 @@
     color: var(--rk-danger);
   }
 
+  .rk-text[data-rk-weight="normal"] {
+    font-weight: 400;
+  }
   .rk-text[data-rk-weight="medium"] {
     font-weight: 500;
   }
@@ -56,7 +68,7 @@
 
   .rk-text[data-rk-uppercase="true"] {
     text-transform: uppercase;
-    letter-spacing: 0.08em;
+    letter-spacing: var(--rk-tracking-upper);
   }
 
   .rk-text[data-rk-truncate="true"],
@@ -71,22 +83,23 @@
     margin: 0;
     color: var(--rk-fg-primary);
     font-weight: 600;
-    letter-spacing: -0.015em;
     line-height: 1.3;
+    text-wrap: balance;
   }
 
   .rk-heading[data-rk-size="1"] {
-    font-size: calc(var(--rk-font-size) * 1.4615);
+    font-size: var(--rk-heading-1);
+    letter-spacing: -0.015em;
   }
   .rk-heading[data-rk-size="2"] {
-    font-size: calc(var(--rk-font-size) * 1.2308);
+    font-size: var(--rk-heading-2);
+    letter-spacing: -0.01em;
   }
   .rk-heading[data-rk-size="3"] {
-    font-size: calc(var(--rk-font-size) * 1.0769);
+    font-size: var(--rk-heading-3);
   }
   .rk-heading[data-rk-size="4"] {
-    font-size: var(--rk-text-md);
-    letter-spacing: -0.005em;
+    font-size: var(--rk-heading-4);
   }
 
   /* Label */
@@ -97,8 +110,9 @@
     font-family: var(--rk-font-mono);
     font-size: var(--rk-text-xs);
     font-weight: 500;
-    letter-spacing: 0.08em;
+    letter-spacing: var(--rk-tracking-upper);
     text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
     color: var(--rk-fg-muted);
     line-height: 1.3;
   }
@@ -117,12 +131,14 @@
     color: var(--rk-danger);
   }
 
-  /* Link */
+  /* Link (longhand text-decoration-line preserves from-font thickness) */
   .rk-link {
     color: var(--rk-primary);
-    text-decoration: none;
-    text-decoration-thickness: 1px;
+    text-decoration-line: none;
+    text-underline-position: from-font;
+    text-decoration-thickness: from-font;
     text-underline-offset: 0.22em;
+    overflow-wrap: break-word;
     transition: color var(--rk-dur-fast) var(--rk-ease-out);
   }
 
@@ -133,21 +149,24 @@
     color: var(--rk-fg-secondary);
   }
 
-  .rk-link[data-rk-underline="always"] {
-    text-decoration: underline;
+  .rk-link[data-rk-underline="always"],
+  .rk-link[data-rk-underline="hover"]:hover,
+  .rk-root[data-rk-clarity="minimal"] .rk-link:not([data-rk-underline="none"]) {
+    text-decoration-line: underline;
   }
-  .rk-link[data-rk-underline="hover"]:hover {
-    text-decoration: underline;
-  }
+
   .rk-link[data-rk-tone="muted"]:hover {
     color: var(--rk-fg-primary);
   }
 
-  /* Inline Code */
+  /* Inline Code (0.95em aligns IBM Plex Mono x-height optically with Golos Text) */
   .rk-code {
     font-family: var(--rk-font-mono);
-    font-size: 0.9em;
-    padding: 0.1em 0.38em;
+    font-size: 0.95em;
+    font-variant-numeric: tabular-nums slashed-zero;
+    unicode-bidi: isolate;
+    overflow-wrap: break-word;
+    padding: 0.08em 0.36em;
     border-radius: var(--rk-radius-xs);
     background-color: var(--rk-bg-recessed);
     border: var(--rk-hairline-width) solid var(--rk-hairline);
@@ -194,6 +213,7 @@
     padding: var(--rk-space-3) var(--rk-space-4);
     font-family: var(--rk-font-mono);
     font-size: var(--rk-text-sm);
+    font-variant-numeric: tabular-nums slashed-zero;
     line-height: 1.6;
     color: var(--rk-fg-primary);
     tab-size: 2;
@@ -212,8 +232,8 @@
   .rk-code-block-ln {
     display: table-cell;
     width: 1%;
-    padding-right: var(--rk-space-4);
-    text-align: right;
+    padding-inline-end: var(--rk-space-4);
+    text-align: end;
     user-select: none;
     color: var(--rk-fg-muted);
     font-variant-numeric: tabular-nums;
@@ -230,9 +250,10 @@
     align-items: center;
     justify-content: center;
     min-width: 1.6em;
-    padding: 0.1em 0.42em;
+    padding: 0.12em 0.42em;
     font-family: var(--rk-font-mono);
     font-size: var(--rk-text-xs);
+    font-variant-numeric: tabular-nums;
     line-height: 1.35;
     color: var(--rk-fg-secondary);
     background-color: var(--rk-bg-recessed);
@@ -240,6 +261,13 @@
     border-radius: var(--rk-radius-xs);
     box-shadow: inset 0 -1px 0 var(--rk-hairline);
     white-space: nowrap;
+  }
+
+  @supports (text-box: trim-both cap alphabetic) {
+    .rk-kbd {
+      text-box: trim-both cap alphabetic;
+      padding-block: 0.28em;
+    }
   }
 
   .rk-root[data-rk-clarity="minimal"] .rk-kbd {
@@ -257,6 +285,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--rk-space-2);
+    overflow-wrap: break-word;
+    text-wrap: pretty;
   }
 
   .rk-blockquote[data-rk-tone="neutral"] {
@@ -282,7 +312,7 @@
   .rk-blockquote-cite {
     font-style: normal;
     font-family: var(--rk-font-mono);
-    font-size: var(--rk-text-xs);
+    font-size: var(--rk-text-sm);
     color: var(--rk-fg-muted);
   }
 
@@ -349,7 +379,7 @@
     font-family: var(--rk-font-mono);
     font-size: var(--rk-text-xs);
     font-weight: 600;
-    letter-spacing: 0.05em;
+    letter-spacing: var(--rk-tracking-upper);
     text-transform: uppercase;
     color: var(--rk-callout-fg, var(--rk-on-primary-container));
   }
@@ -357,5 +387,7 @@
   .rk-callout-body {
     color: var(--rk-fg-secondary);
     line-height: 1.5;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
   }
 }

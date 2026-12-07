@@ -99,7 +99,7 @@ export {
   type CalloutTone,
 } from "./typography/callout";
 export { Code, CodeBlock, type CodeBlockProps, type CodeProps, Kbd, type KbdProps } from "./typography/code";
-export { Prose, type ProseProps } from "./typography/prose";
+export { Prose, type ProseMeasure, type ProseProps } from "./typography/prose";
 export {
   Heading,
   type HeadingLevel,

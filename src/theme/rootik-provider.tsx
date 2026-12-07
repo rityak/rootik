@@ -38,7 +38,7 @@ export interface RootikProviderProps extends Omit<HTMLAttributes<HTMLDivElement>
   readonly clarity?: ClarityMode;
   /** Structural spacing density */
   readonly density?: DensityMode;
-  /** Base font size in px (number) or CSS length (default: 13px). Scales layout rhythm proportionally. */
+  /** Base font size in px (converted to rem to respect browser scaling) or explicit CSS length (default: 0.8125rem / 13px) */
   readonly fontSize?: number | string;
 }
 
@@ -51,12 +51,17 @@ export function RootikProvider({
   accent,
   clarity = "rich",
   density = "default",
-  fontSize = 13,
+  fontSize,
   className,
   style,
   ...rest
 }: RootikProviderProps) {
-  const resolvedFontSize = typeof fontSize === "number" ? `${fontSize}px` : fontSize;
+  const resolvedFontSize =
+    fontSize === undefined
+      ? undefined
+      : typeof fontSize === "number"
+        ? `${Number((fontSize / 16).toFixed(4))}rem`
+        : fontSize;
   const numericScale = typeof fontSize === "number" ? Number((fontSize / 13).toFixed(4)) : 1;
 
   const resolvedTheme = useMemo<RootikTheme>(() => {
@@ -88,7 +93,7 @@ export function RootikProvider({
       theme: resolvedTheme,
       clarity,
       density,
-      fontSize: resolvedFontSize,
+      fontSize: resolvedFontSize ?? "0.8125rem",
     }),
     [resolvedTheme, clarity, density, resolvedFontSize],
   );
@@ -97,11 +102,11 @@ export function RootikProvider({
     const vars = themeToCssVars(resolvedTheme);
     return {
       ...vars,
-      "--rk-font-size": resolvedFontSize,
-      "--rk-scale": String(numericScale),
+      ...(resolvedFontSize !== undefined ? { "--rk-font-size": resolvedFontSize } : undefined),
+      ...(fontSize !== undefined ? { "--rk-scale": String(numericScale) } : undefined),
       ...style,
     };
-  }, [resolvedTheme, resolvedFontSize, numericScale, style]);
+  }, [resolvedTheme, resolvedFontSize, fontSize, numericScale, style]);
 
   return (
     <RootikThemeContext value={contextValue}>

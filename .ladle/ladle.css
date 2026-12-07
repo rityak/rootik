@@ -1,4 +1,7 @@
-@import url("https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Onest:wght@400;500;600&display=swap");
+/* Default Rootik 2.0 offline font pack (Golos Text + IBM Plex Mono) */
+@import "../src/fonts/fonts.css";
+/* Optional comparison fonts for Typography Lab preview only */
+@import url("https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Onest:wght@400;500;600&display=swap");
 
 html,
 body,
