@@ -70,31 +70,32 @@
     font-size: var(--rk-text-xs);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    line-height: 1.3;
+    line-height: 1.2;
     letter-spacing: 0.03em;
     white-space: nowrap;
     vertical-align: middle;
-    padding: 0.14em 0.48em;
+    padding-block: 0.18em;
+    padding-inline: 0.48em;
     border-radius: var(--rk-radius-sm);
     border: var(--rk-hairline-width) solid var(--rk-badge-border, var(--rk-hairline));
     background-color: var(--rk-badge-bg, var(--rk-bg-recessed));
     color: var(--rk-badge-fg, var(--rk-fg-secondary));
   }
 
-  @supports (text-box: trim-both cap alphabetic) {
-    .rk-badge:not([data-rk-variant="bracket"]) {
-      text-box: trim-both cap alphabetic;
-      padding-block: 0.32em;
-    }
+  .rk-badge-label {
+    display: inline-block;
+    line-height: inherit;
   }
 
   .rk-badge[data-rk-size="xs"] {
     font-size: max(0.6875rem, calc(var(--rk-font-size) * 0.8077));
-    padding: 0.08em 0.36em;
+    padding-block: 0.12em;
+    padding-inline: 0.36em;
   }
   .rk-badge[data-rk-size="md"] {
     font-size: var(--rk-text-sm);
-    padding: 0.2em 0.6em;
+    padding-block: 0.24em;
+    padding-inline: 0.6em;
   }
 
   /* Semantic tones for soft / outline / bracket */
@@ -161,9 +162,10 @@
   /* Signature engineering bracket tag: [RULE:AI] */
   .rk-badge[data-rk-variant="bracket"] {
     background-color: transparent;
-    border-color: transparent;
+    border-width: 0;
     gap: 0.12em;
-    padding-inline: 0.08em;
+    padding-block: 0;
+    padding-inline: 0.06em;
     border-radius: 0;
   }
 
@@ -175,6 +177,26 @@
   .rk-badge[data-rk-variant="bracket"]::after {
     content: "]";
     color: var(--rk-fg-muted);
+  }
+
+  @supports (text-box: trim-both cap alphabetic) {
+    .rk-badge-label,
+    .rk-badge[data-rk-variant="bracket"]::before,
+    .rk-badge[data-rk-variant="bracket"]::after {
+      text-box: trim-both cap alphabetic;
+    }
+
+    .rk-badge:not([data-rk-variant="bracket"]) {
+      padding-block: 0.32em;
+    }
+
+    .rk-badge[data-rk-size="xs"]:not([data-rk-variant="bracket"]) {
+      padding-block: 0.26em;
+    }
+
+    .rk-badge[data-rk-size="md"]:not([data-rk-variant="bracket"]) {
+      padding-block: 0.36em;
+    }
   }
 
   .rk-root[data-rk-clarity="minimal"] .rk-badge[data-rk-variant="soft"],

@@ -56,9 +56,9 @@ export function CodeBlock({
     <div ref={ref} className={cx("rk-code-block", className)} {...rest}>
       {hasHeader ? (
         <div className="rk-code-block-header">
-          <span>{title ?? language}</span>
+          <span className="rk-code-block-title">{title ?? language}</span>
           <span className="rk-code-block-header-end">
-            {title && language ? <span>{language}</span> : null}
+            {title && language ? <span className="rk-code-block-lang">{language}</span> : null}
             {actions}
           </span>
         </div>

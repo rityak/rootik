@@ -195,7 +195,14 @@
     background-color: color-mix(in oklch, var(--rk-fg-primary) 2%, transparent);
     font-family: var(--rk-font-mono);
     font-size: var(--rk-text-xs);
+    line-height: 1.2;
     color: var(--rk-fg-secondary);
+  }
+
+  .rk-code-block-title,
+  .rk-code-block-lang {
+    display: inline-block;
+    line-height: 1.2;
   }
 
   .rk-code-block-header-end {
@@ -246,15 +253,15 @@
 
   /* Kbd */
   .rk-kbd {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: inline-block;
+    text-align: center;
+    vertical-align: middle;
     min-width: 1.6em;
-    padding: 0.12em 0.42em;
+    padding: 0.14em 0.42em;
     font-family: var(--rk-font-mono);
     font-size: var(--rk-text-xs);
     font-variant-numeric: tabular-nums;
-    line-height: 1.35;
+    line-height: 1.2;
     color: var(--rk-fg-secondary);
     background-color: var(--rk-bg-recessed);
     border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
@@ -266,7 +273,13 @@
   @supports (text-box: trim-both cap alphabetic) {
     .rk-kbd {
       text-box: trim-both cap alphabetic;
-      padding-block: 0.28em;
+      padding-block: 0.3em;
+    }
+
+    .rk-code-block-title,
+    .rk-code-block-lang,
+    .rk-callout-title {
+      text-box: trim-both cap alphabetic;
     }
   }
 
@@ -316,17 +329,29 @@
     color: var(--rk-fg-muted);
   }
 
-  /* Callout (Markdown alert / engineering notice) */
+  /* Callout (Markdown alert / engineering notice; straight ::before accent pill avoids corner hooks) */
   .rk-callout {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--rk-space-2);
     padding: var(--rk-space-3) var(--rk-space-4);
+    padding-inline-start: calc(var(--rk-space-4) + 3px);
     border: var(--rk-hairline-width) solid var(--rk-hairline);
-    border-left: 2px solid var(--rk-callout-accent, var(--rk-primary));
     border-radius: var(--rk-radius-sm);
     background-color: var(--rk-callout-bg, color-mix(in oklch, var(--rk-primary) 7%, var(--rk-bg-surface)));
     color: var(--rk-fg-primary);
+  }
+
+  .rk-callout::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 3px;
+    inset-block: var(--rk-space-2);
+    width: 2.5px;
+    border-radius: 999px;
+    background-color: var(--rk-callout-accent, var(--rk-primary));
+    pointer-events: none;
   }
 
   .rk-callout[data-rk-tone="note"] {
@@ -357,7 +382,10 @@
 
   .rk-root[data-rk-clarity="minimal"] .rk-callout {
     background-color: var(--rk-bg-recessed);
-    border-left-width: 3px;
+  }
+
+  .rk-root[data-rk-clarity="minimal"] .rk-callout::before {
+    width: 3px;
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -365,10 +393,17 @@
       background-color: var(--rk-bg-surface);
     }
 
-    .rk-blockquote,
-    .rk-callout {
+    .rk-blockquote {
       background-color: var(--rk-bg-recessed);
       border-left-width: 3px;
+    }
+
+    .rk-callout {
+      background-color: var(--rk-bg-recessed);
+    }
+
+    .rk-callout::before {
+      width: 3px;
     }
   }
 
@@ -381,7 +416,13 @@
     font-weight: 600;
     letter-spacing: var(--rk-tracking-upper);
     text-transform: uppercase;
+    line-height: 1.25;
     color: var(--rk-callout-fg, var(--rk-on-primary-container));
+  }
+
+  .rk-callout-title {
+    display: inline-block;
+    min-width: 0;
   }
 
   .rk-callout-body {
