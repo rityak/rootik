@@ -8,25 +8,22 @@
 
 - [x] **Этап 0 — Подготовка фундамента и среды** (`b43f623`)
 - [x] **Этап 1 — Цвета, фон, поверхности и лейаут** (`f96e806`, `docs/plans/01-foundation-color-and-layout.md`)
-- [x] **Этап 2 — Типографика, Markdown/Prose, иконки, контент и офлайн-шрифты** (`docs/plans/02-typography-and-content.md`, `Status: Done`):
-  - Типографика (`Text`, `Heading`, `Label`, `Link`, `Code`, `CodeBlock`, `Kbd`, `Blockquote`, `Callout`, `Prose` с `measure="default" | "wide" | "none"`, `h1–h6`, скроллируемыми таблицами, `::selection`, `text-box: trim-both`).
-  - Ядро `Icon` / `IconProvider` + опциональный tree-shakeable subpath `rootik/icons` (`@tabler/icons-react`, `optional peerDependency`).
-  - Контент-сигналы (`StatusDot`, `Badge` `soft`/`bracket`/`outline`/`solid`, `KeyValue` с `<bdi>` + `wrap`, `ProportionBar`, `List`/`ListRow` + `subrow` + `wrap`, `EmptyState`).
-  - Опциональный офлайн-пакет шрифтов **`rootik/fonts.css`**: `Golos Text` (variable `400..900`) + `IBM Plex Mono` (`400/500/600` + нативный `400-italic`), 10 `.woff2` (184 KB, SIL OFL 1.1), Strategy A без синтеза курсива в кириллице.
-  - Пройдены `bun run check`, `bun run build:stories`, аудит `api-architect` + `visual-auditor` + 2× `typography-auditor` (`jakubkrehel/skills/better-typography`) и браузерная проверка в Ladle.
+- [x] **Этап 2 — Типографика, Markdown/Prose, иконки, контент и офлайн-шрифты** (`03e8bb8`, `d44ba72`, `69bd26d`, `docs/plans/02-typography-and-content.md`)
+- [x] **Этап 3 — Интерактивные контролы, базовые формы и оконный хром** (`docs/plans/03-controls-and-window-chrome.md`, `Status: Done`, `DEC-013`):
+  - Действия: `Button` (`secondary`/`primary`/`soft`/`ghost`/`danger`/`bracket` + `prefix` для `[Route: All]` и `[⇤ Свернуть]`, `loading`, `active`), `IconButton` (обязательный `aria-label`).
+  - Навигация: `NavRailContext` (`useNavRail`), `NavItem` (прямой `::before`-индикатор, `rk-sr-only` в свёрнутом состоянии), `NavGroup`.
+  - Выбор и переключатели: `SegmentedControl` (семантические тона опций, стрелочная навигация), `Switch` (строгий скруглённый прямоугольник, нативная отправка форм), `Checkbox` (`box` + терминальный `bracket` `[x]` / `[ ]` / `[-]`, `indeterminate`).
+  - Формы и фильтрация: `Field`, `Input`, `Textarea`, `Select` (нативный стилизованный), `Slider` (`--rk-slider-pct` + прямоугольный бегунок), `SlashFilter` (`/` префикс, слот `filters`, `Esc`, opt-in `hotkey`).
+  - Оконный хром: `WindowControls` (`minimal` по умолчанию, `windows`, `macos`, `auto`, `data-rk-no-drag`).
+  - Стенды: `Controls Lab`, обновлённые `Layout Modes Lab` и `Typography Lab`.
+  - Пройдены `bun run check`, `bun run build:stories`, `bun run clean`, аудиты `api-architect` + `visual-auditor` и браузерная проверка в Ladle.
 
 ---
 
-## Следующий этап: Этап 3 — Интерактивные контролы и оконный хром
+## Следующий этап: Этап 4 — Сложные паттерны, оверлеи и визуализация
 
-- [ ] Провести обсуждение дизайна и зафиксировать план в `docs/plans/03-controls-and-window-chrome.md`
-- [ ] Спроектировать и реализовать базовые контролы (`Button`, `IconButton`, `SegmentedControl`, `Switch`, `Input`, `SlashFilter`, `NavItem`)
-- [ ] Реализовать текстовые/терминальные интерактивные контролы в скобках (`[x]` / `[ ]` чекбокс/тоггл, `[Route: All]` фильтр-переключатель, `[⇤ Свернуть]` текстовые кнопки-действия)
-- [ ] Реализовать `WindowControls` (свернуть / развернуть / закрыть под macOS / Windows / minimal для WebView/Tauri/Electron в связке с `TopBar dragRegion`)
-- [ ] Собрать интерактивный стенд `Controls Lab` в Ladle и провести Stage 3 Checkup
-
----
-
-## Backlog (будущие этапы)
-
-- [ ] **Этап 4 — Сложные паттерны и визуализация:** Command Palette (`⌘K`), модалки, тосты, тултипы/поповеры, таблицы/аккордеоны, SVG-спарклайны и графики телеметрии
+- [ ] Провести обсуждение дизайна и зафиксировать план в `docs/plans/04-overlays-and-visualization.md`
+- [ ] Спроектировать и реализовать слой оверлеев (`Modal` / `Dialog`, `Popover`, `Tooltip`, `Toast`, `CommandPalette` `⌘K`)
+- [ ] Спроектировать и реализовать сложные структуры данных (`DataTable` / `Accordion` / `Tabs`)
+- [ ] Реализовать SVG-визуализацию и телеметрию (плавные спарклайны, двухпоточные графики `Proxy` / `Direct`, кроссхейр)
+- [ ] Собрать интерактивные стенды в Ladle и провести Stage 4 Checkup

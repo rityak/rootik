@@ -1,5 +1,15 @@
-import type { HTMLAttributes, ReactNode, Ref } from "react";
+import { createContext, type HTMLAttributes, type ReactNode, type Ref, useContext, useMemo } from "react";
 import { cx, type RkStyle } from "../lib/cx";
+
+export interface NavRailContextValue {
+  readonly collapsed: boolean;
+}
+
+const NavRailContext = /*#__PURE__*/ createContext<NavRailContextValue>({ collapsed: false });
+
+export function useNavRail(): NavRailContextValue {
+  return useContext(NavRailContext);
+}
 
 export interface NavRailProps extends HTMLAttributes<HTMLElement> {
   readonly ref?: Ref<HTMLElement>;
@@ -45,18 +55,21 @@ export function NavRail({
 
   const hasHeader = header != null && header !== false;
   const hasFooter = footer != null && footer !== false;
+  const contextValue = useMemo<NavRailContextValue>(() => ({ collapsed }), [collapsed]);
 
   return (
-    <nav
-      ref={ref}
-      className={cx("rk-nav-rail", className)}
-      data-rk-collapsed={collapsed ? "true" : undefined}
-      style={mergedStyle}
-      {...rest}
-    >
-      {hasHeader ? <div className="rk-nav-rail-header">{header}</div> : null}
-      <div className="rk-nav-rail-content">{children}</div>
-      {hasFooter ? <div className="rk-nav-rail-footer">{footer}</div> : null}
-    </nav>
+    <NavRailContext value={contextValue}>
+      <nav
+        ref={ref}
+        className={cx("rk-nav-rail", className)}
+        data-rk-collapsed={collapsed ? "true" : undefined}
+        style={mergedStyle}
+        {...rest}
+      >
+        {hasHeader ? <div className="rk-nav-rail-header">{header}</div> : null}
+        <div className="rk-nav-rail-content">{children}</div>
+        {hasFooter ? <div className="rk-nav-rail-footer">{footer}</div> : null}
+      </nav>
+    </NavRailContext>
   );
 }

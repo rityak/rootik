@@ -1,24 +1,29 @@
 import type { Story } from "@ladle/react";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 import {
   AppShell,
   type AppShellChrome,
   Backdrop,
   BottomBar,
+  Button,
   type ClarityMode,
   DotGrid,
   HairlineGrid,
   HairlineGridItem,
+  NavGroup,
+  NavItem,
   NavRail,
   Pane,
   RootikProvider,
   ScrollArea,
   SectionHeader,
+  SegmentedControl,
   SplitPane,
   Stack,
   StatusBar,
   Surface,
   TopBar,
+  WindowControls,
 } from "../index";
 
 const NAV_ITEMS = [
@@ -36,17 +41,6 @@ const NODES = [
   { id: "ch", name: "CH-ZRH-01", proto: "HY2", ping: "36 ms" },
   { id: "jp", name: "JP-TYO-03", proto: "HY2", ping: "184 ms" },
 ] as const;
-
-const btnStyle = (active: boolean): CSSProperties => ({
-  padding: "0.28em 0.65em",
-  borderRadius: "var(--rk-radius-sm)",
-  border: `1px solid ${active ? "var(--rk-primary-border)" : "var(--rk-hairline)"}`,
-  background: active ? "var(--rk-primary-container)" : "transparent",
-  color: active ? "var(--rk-on-primary-container)" : "var(--rk-fg-secondary)",
-  cursor: "pointer",
-  fontFamily: "var(--rk-font-mono)",
-  fontSize: "var(--rk-text-xs)",
-});
 
 export const LayoutModesLab: Story = () => {
   const [chrome, setChrome] = useState<AppShellChrome>("framed");
@@ -73,29 +67,40 @@ export const LayoutModesLab: Story = () => {
     >
       {/* External demo toolbar */}
       <Stack direction="row" gap={2} align="center" wrap>
-        <button type="button" style={btnStyle(chrome === "framed")} onClick={() => setChrome("framed")}>
-          chrome=&quot;framed&quot; (VPN Client)
-        </button>
-        <button type="button" style={btnStyle(chrome === "flush")} onClick={() => setChrome("flush")}>
-          chrome=&quot;flush&quot; (Web Panel)
-        </button>
-        <button type="button" style={btnStyle(windowFrame)} onClick={() => setWindowFrame((v) => !v)}>
+        <SegmentedControl
+          size="xs"
+          aria-label="Режим оболочки"
+          value={chrome}
+          onValueChange={setChrome}
+          options={[
+            { value: "framed", label: 'chrome="framed" (VPN)' },
+            { value: "flush", label: 'chrome="flush" (Web)' },
+          ]}
+        />
+        <Button
+          size="xs"
+          variant={windowFrame ? "soft" : "secondary"}
+          active={windowFrame}
+          onClick={() => setWindowFrame((v) => !v)}
+        >
           windowFrame: {windowFrame ? "ON" : "OFF"}
-        </button>
-        <button
-          type="button"
-          style={btnStyle(viewport === "mobile")}
+        </Button>
+        <Button
+          size="xs"
+          variant={viewport === "mobile" ? "soft" : "secondary"}
+          active={viewport === "mobile"}
           onClick={() => setViewport((v) => (v === "desktop" ? "mobile" : "desktop"))}
         >
           viewport: {viewport.toUpperCase()}
-        </button>
-        <button
-          type="button"
-          style={btnStyle(clarity === "minimal")}
+        </Button>
+        <Button
+          size="xs"
+          variant={clarity === "minimal" ? "soft" : "secondary"}
+          active={clarity === "minimal"}
           onClick={() => setClarity((c) => (c === "rich" ? "minimal" : "rich"))}
         >
           clarity: {clarity.toUpperCase()}
-        </button>
+        </Button>
       </Stack>
 
       {/* Shell container */}
@@ -116,14 +121,14 @@ export const LayoutModesLab: Story = () => {
               dragRegion
               start={
                 <Stack direction="row" gap={2} align="center">
-                  <button
-                    type="button"
+                  <Button
+                    size="xs"
+                    variant="ghost"
                     onClick={() => setCollapsed((c) => !c)}
-                    style={btnStyle(false)}
                     title="Toggle NavRail"
                   >
                     ☰
-                  </button>
+                  </Button>
                   <span data-rk-mono="" style={{ fontWeight: 600 }}>
                     <span style={{ color: "var(--rk-primary)" }}>rootik</span>
                     <span style={{ color: "var(--rk-fg-muted)" }}>{" // "}</span>
@@ -132,104 +137,53 @@ export const LayoutModesLab: Story = () => {
                 </Stack>
               }
               end={
-                <span
-                  data-rk-mono=""
-                  data-rk-tabular=""
-                  style={{ color: "var(--rk-fg-secondary)", fontSize: "var(--rk-text-xs)" }}
-                >
-                  DE-FRA-02 · 24ms
-                </span>
+                <Stack direction="row" gap={3} align="center">
+                  <span
+                    data-rk-mono=""
+                    data-rk-tabular=""
+                    style={{ color: "var(--rk-fg-secondary)", fontSize: "var(--rk-text-xs)" }}
+                  >
+                    DE-FRA-02 · 24ms
+                  </span>
+                  {windowFrame ? <WindowControls variant="minimal" /> : null}
+                </Stack>
               }
             />
           }
           navRail={
             <NavRail
               collapsed={collapsed}
-              header={
-                !collapsed ? (
-                  <div
-                    data-rk-mono=""
-                    style={{
-                      padding: "var(--rk-space-2) var(--rk-space-3)",
-                      fontSize: "var(--rk-text-xs)",
-                      color: "var(--rk-fg-muted)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                    }}
-                  >
-                    Разделы
-                  </div>
-                ) : null
-              }
               footer={
-                <button
-                  type="button"
-                  onClick={() => setCollapsed((c) => !c)}
-                  style={{ ...btnStyle(false), width: "100%" }}
-                >
-                  {collapsed ? "⇥" : "[⇤ Свернуть]"}
-                </button>
+                <Button variant="bracket" fullWidth onClick={() => setCollapsed((c) => !c)}>
+                  {collapsed ? "⇥" : "⇤ Свернуть"}
+                </Button>
               }
             >
-              <Stack gap={1}>
-                {NAV_ITEMS.map((item) => {
-                  const active = activeNav === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActiveNav(item.id)}
-                      style={{
-                        position: "relative",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: collapsed ? "center" : "flex-start",
-                        gap: "var(--rk-space-2)",
-                        width: "100%",
-                        padding: "var(--rk-space-2) var(--rk-space-3)",
-                        border: "none",
-                        borderRadius: "var(--rk-radius-sm)",
-                        background: active ? "var(--rk-primary-container)" : "transparent",
-                        color: active ? "var(--rk-on-primary-container)" : "var(--rk-fg-secondary)",
-                        cursor: "pointer",
-                        textAlign: "left",
-                      }}
-                    >
-                      {active ? (
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            position: "absolute",
-                            insetInlineStart: 0,
-                            top: "50%",
-                            transform: "translateY(-50%)",
-                            width: "2.5px",
-                            height: "56%",
-                            borderRadius: "999px",
-                            backgroundColor: "var(--rk-primary)",
-                            pointerEvents: "none",
-                          }}
-                        />
-                      ) : null}
-                      <span data-rk-mono="">{item.icon}</span>
-                      {!collapsed ? <span>{item.label}</span> : null}
-                    </button>
-                  );
-                })}
-              </Stack>
+              <NavGroup title="Разделы">
+                {NAV_ITEMS.map((item) => (
+                  <NavItem
+                    key={item.id}
+                    icon={<span data-rk-mono="">{item.icon}</span>}
+                    label={item.label}
+                    active={activeNav === item.id}
+                    onClick={() => setActiveNav(item.id)}
+                  />
+                ))}
+              </NavGroup>
             </NavRail>
           }
           bottomBar={
             <BottomBar mobileOnly>
               {NAV_ITEMS.map((item) => (
-                <button
+                <Button
                   key={item.id}
-                  type="button"
+                  size="xs"
+                  variant={activeNav === item.id ? "soft" : "ghost"}
+                  active={activeNav === item.id}
                   onClick={() => setActiveNav(item.id)}
-                  style={btnStyle(activeNav === item.id)}
                 >
                   {item.icon} {item.label}
-                </button>
+                </Button>
               ))}
             </BottomBar>
           }
