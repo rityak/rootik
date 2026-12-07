@@ -20,6 +20,45 @@ export {
 } from "./content/proportion-bar";
 export { StatusDot, type StatusDotProps, type StatusDotTone } from "./content/status-dot";
 
+// Interactive controls & window chrome
+export {
+  Button,
+  type ButtonProps,
+  type ButtonSize,
+  type ButtonTone,
+  type ButtonVariant,
+  IconButton,
+  type IconButtonProps,
+  type IconButtonVariant,
+} from "./controls/button";
+export { Checkbox, type CheckboxProps, type CheckboxVariant } from "./controls/checkbox";
+export {
+  Field,
+  type FieldProps,
+  Input,
+  type InputProps,
+  Select,
+  type SelectProps,
+  Textarea,
+  type TextareaProps,
+} from "./controls/form";
+export { NavGroup, type NavGroupProps, NavItem, type NavItemProps } from "./controls/nav-item";
+export {
+  SegmentedControl,
+  type SegmentedControlProps,
+  type SegmentedOption,
+  type SegmentedTone,
+} from "./controls/segmented-control";
+export { SlashFilter, type SlashFilterProps } from "./controls/slash-filter";
+export { Slider, type SliderProps } from "./controls/slider";
+export { Switch, type SwitchProps } from "./controls/switch";
+export {
+  WindowControls,
+  type WindowControlsLabels,
+  type WindowControlsProps,
+  type WindowControlsVariant,
+} from "./controls/window-controls";
+
 // Core icon wrapper (zero-dep; Tabler adapter lives in "rootik/icons")
 export {
   Icon,
@@ -36,7 +75,7 @@ export {
 // Layout shell & window structure
 export { AppShell, type AppShellChrome, type AppShellProps } from "./layout/app-shell";
 export { BottomBar, type BottomBarProps } from "./layout/bottom-bar";
-export { NavRail, type NavRailProps } from "./layout/nav-rail";
+export { NavRail, type NavRailContextValue, type NavRailProps, useNavRail } from "./layout/nav-rail";
 export { SectionHeader, type SectionHeaderProps } from "./layout/section-header";
 export { Pane, type PaneProps, SplitPane, type SplitPaneProps } from "./layout/split-pane";
 export { StatusBar, type StatusBarProps } from "./layout/status-bar";

@@ -20,6 +20,7 @@ import {
   RootikProvider,
   ScrollArea,
   SectionHeader,
+  Slider,
   Stack,
   StatusBar,
   Text,
@@ -214,13 +215,13 @@ export const TypographyAndProseLab: Story = () => {
               <Stack gap={2}>
                 <Label>{`Базовый размер (${fontSize}\u00A0px)`}</Label>
                 <Stack direction="row" gap={2} align="center">
-                  <input
-                    type="range"
+                  <Slider
+                    aria-label="Базовый размер шрифта"
                     min={12}
                     max={18}
                     step={1}
                     value={fontSize}
-                    onChange={(e) => setFontSize(Number(e.target.value))}
+                    onValueChange={setFontSize}
                   />
                   <Text mono tabular size="xs" tone="secondary">
                     {"12–18\u00A0px"}
