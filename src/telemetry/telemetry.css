@@ -1,0 +1,207 @@
+@layer rootik {
+  /* =========================================================================
+     Sparkline (Smooth cubic Bezier + gradient fill + live beacon)
+     ========================================================================= */
+  .rk-sparkline {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    color: var(--rk-primary);
+    vertical-align: middle;
+  }
+
+  .rk-sparkline > svg {
+    display: block;
+    overflow: visible;
+  }
+
+  .rk-sparkline[data-rk-tone="info"],
+  .rk-area-chart-series[data-rk-tone="info"],
+  .rk-area-chart-legend-item[data-rk-tone="info"] {
+    color: var(--rk-info);
+  }
+  .rk-sparkline[data-rk-tone="success"],
+  .rk-area-chart-series[data-rk-tone="success"],
+  .rk-area-chart-legend-item[data-rk-tone="success"] {
+    color: var(--rk-success);
+  }
+  .rk-sparkline[data-rk-tone="warning"],
+  .rk-area-chart-series[data-rk-tone="warning"],
+  .rk-area-chart-legend-item[data-rk-tone="warning"] {
+    color: var(--rk-warning);
+  }
+  .rk-sparkline[data-rk-tone="danger"],
+  .rk-area-chart-series[data-rk-tone="danger"],
+  .rk-area-chart-legend-item[data-rk-tone="danger"] {
+    color: var(--rk-danger);
+  }
+  .rk-sparkline[data-rk-tone="secondary"],
+  .rk-area-chart-series[data-rk-tone="secondary"],
+  .rk-area-chart-legend-item[data-rk-tone="secondary"] {
+    color: var(--rk-secondary);
+  }
+  .rk-sparkline[data-rk-tone="tertiary"],
+  .rk-area-chart-series[data-rk-tone="tertiary"],
+  .rk-area-chart-legend-item[data-rk-tone="tertiary"] {
+    color: var(--rk-tertiary);
+  }
+
+  /* =========================================================================
+     AreaChart (Multi-series Bezier telemetry + dashed crosshair)
+     ========================================================================= */
+  .rk-area-chart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rk-space-2);
+    width: 100%;
+    min-width: 0;
+  }
+
+  .rk-area-chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--rk-space-2) var(--rk-space-4);
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rk-area-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--rk-space-4);
+  }
+
+  .rk-area-chart-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rk-space-2);
+    color: var(--rk-primary);
+  }
+
+  .rk-area-chart-swatch {
+    width: 10px;
+    height: 2.5px;
+    border-radius: 999px;
+    background-color: currentColor;
+    flex-shrink: 0;
+  }
+
+  .rk-area-chart-legend-item[data-rk-dashed="true"] .rk-area-chart-swatch {
+    width: 12px;
+    height: 0;
+    border-radius: 0;
+    background-color: transparent;
+    border-top: 2px dashed currentColor;
+  }
+
+  .rk-area-chart-series-name {
+    color: var(--rk-fg-secondary);
+  }
+
+  .rk-area-chart-series-val {
+    color: var(--rk-fg-primary);
+    font-weight: 600;
+  }
+
+  .rk-area-chart-time {
+    color: var(--rk-fg-muted);
+  }
+
+  .rk-area-chart-time[data-rk-hovered="true"] {
+    color: var(--rk-primary);
+  }
+
+  .rk-area-chart-plot {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    cursor: crosshair;
+    user-select: none;
+  }
+
+  .rk-area-chart-plot > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .rk-area-chart-series {
+    color: var(--rk-primary);
+  }
+
+  .rk-area-chart-grid-line {
+    stroke: var(--rk-hairline);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+
+  .rk-area-chart-axis {
+    fill: var(--rk-fg-muted);
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rk-area-chart-crosshair {
+    stroke: var(--rk-fg-muted);
+    stroke-width: 1;
+    stroke-dasharray: 2 2;
+    pointer-events: none;
+  }
+
+  /* Clarity: Minimal (A11y) — disable gradient fills, thicken strokes, dash secondary series */
+  .rk-root[data-rk-clarity="minimal"] .rk-sparkline-area,
+  .rk-root[data-rk-clarity="minimal"] .rk-area-chart-fill {
+    display: none;
+  }
+
+  .rk-root[data-rk-clarity="minimal"] .rk-sparkline-line,
+  .rk-root[data-rk-clarity="minimal"] .rk-area-chart-line {
+    stroke-width: 2;
+  }
+
+  .rk-root[data-rk-clarity="minimal"] .rk-area-chart-series[data-rk-series-idx="1"] .rk-area-chart-line {
+    stroke-dasharray: 5 3;
+  }
+
+  .rk-root[data-rk-clarity="minimal"]
+    .rk-area-chart-series:not([data-rk-series-idx="0"]):not([data-rk-series-idx="1"])
+    .rk-area-chart-line {
+    stroke-dasharray: 2 3;
+  }
+
+  .rk-root[data-rk-clarity="minimal"]
+    .rk-area-chart-legend-item[data-rk-series-idx="1"]
+    .rk-area-chart-swatch {
+    width: 12px;
+    height: 0;
+    border-radius: 0;
+    background-color: transparent;
+    border-top: 2px dashed currentColor;
+  }
+
+  .rk-root[data-rk-clarity="minimal"]
+    .rk-area-chart-legend-item:not([data-rk-series-idx="0"]):not([data-rk-series-idx="1"])
+    .rk-area-chart-swatch {
+    width: 12px;
+    height: 0;
+    border-radius: 0;
+    background-color: transparent;
+    border-top: 2px dotted currentColor;
+  }
+
+  .rk-root[data-rk-clarity="minimal"] .rk-area-chart-crosshair {
+    stroke: var(--rk-fg-primary);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .rk-sparkline-area,
+    .rk-area-chart-fill {
+      display: none;
+    }
+  }
+}

@@ -24,7 +24,7 @@ export const ROOTIK_ICON_DEFAULTS: RootikIconConfig = {
   strokeWidth: 1.45,
 };
 
-const RootikIconContext = createContext<RootikIconConfig>(ROOTIK_ICON_DEFAULTS);
+const RootikIconContext = /*#__PURE__*/ createContext<RootikIconConfig>(ROOTIK_ICON_DEFAULTS);
 
 export function useRootikIcons(): RootikIconConfig {
   return useContext(RootikIconContext);
