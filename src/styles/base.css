@@ -59,6 +59,11 @@
     outline-offset: 1px;
   }
 
+  /* Portal host inside .rk-root: zero layout box so flex/grid gap is unaffected */
+  .rk-portal-root {
+    display: contents;
+  }
+
   /* Screen-reader only visually hidden text */
   .rk-sr-only {
     position: absolute;

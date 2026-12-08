@@ -1,4 +1,12 @@
-import { createContext, type HTMLAttributes, type ReactNode, type Ref, useContext, useMemo } from "react";
+import {
+  createContext,
+  type HTMLAttributes,
+  type ReactNode,
+  type Ref,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 import { cx, type RkStyle } from "../lib/cx";
 import { createTheme, getPresetTheme, themePresets, themeToCssVars } from "./presets";
 import type { ClarityMode, DensityMode, OklchColor, RootikPresetName, RootikTheme, ThemeMode } from "./types";
@@ -8,15 +16,21 @@ export interface RootikThemeContextValue {
   readonly clarity: ClarityMode;
   readonly density: DensityMode;
   readonly fontSize: string;
+  /** Portal container mounted inside `.rk-root` so overlays inherit local theme tokens & clarity mode */
+  readonly portalContainer: HTMLElement | null;
+  /** True when rendered inside a `<RootikProvider>` */
+  readonly hasProvider: boolean;
 }
 
-const DEFAULT_THEME = getPresetTheme("oneDarkNight", { mode: "dark" });
+const DEFAULT_THEME = /*#__PURE__*/ getPresetTheme("oneDarkNight", { mode: "dark" });
 
-const RootikThemeContext = createContext<RootikThemeContextValue>({
+const RootikThemeContext = /*#__PURE__*/ createContext<RootikThemeContextValue>({
   theme: DEFAULT_THEME,
   clarity: "rich",
   density: "default",
-  fontSize: "13px",
+  fontSize: "0.8125rem",
+  portalContainer: null,
+  hasProvider: false,
 });
 
 export function useRootikTheme(): RootikThemeContextValue {
@@ -88,14 +102,18 @@ export function RootikProvider({
     return theme;
   }, [theme, mode, pureBlack, accent]);
 
+  const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
+
   const contextValue = useMemo<RootikThemeContextValue>(
     () => ({
       theme: resolvedTheme,
       clarity,
       density,
       fontSize: resolvedFontSize ?? "0.8125rem",
+      portalContainer,
+      hasProvider: true,
     }),
-    [resolvedTheme, clarity, density, resolvedFontSize],
+    [resolvedTheme, clarity, density, resolvedFontSize, portalContainer],
   );
 
   const mergedStyle = useMemo<RkStyle>(() => {
@@ -121,6 +139,7 @@ export function RootikProvider({
         {...rest}
       >
         {children}
+        <div ref={setPortalContainer} className="rk-portal-root" />
       </div>
     </RootikThemeContext>
   );

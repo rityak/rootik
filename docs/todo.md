@@ -20,10 +20,13 @@
 
 ---
 
-## Следующий этап: Этап 4 — Сложные паттерны, оверлеи и визуализация
+## Текущий этап: Этап 4 — Оверлеи, структуры данных и SVG-телеметрия (`docs/plans/04-overlays-and-visualization.md`)
 
-- [ ] Провести обсуждение дизайна и зафиксировать план в `docs/plans/04-overlays-and-visualization.md`
-- [ ] Спроектировать и реализовать слой оверлеев (`Modal` / `Dialog`, `Popover`, `Tooltip`, `Toast`, `CommandPalette` `⌘K`)
-- [ ] Спроектировать и реализовать сложные структуры данных (`DataTable` / `Accordion` / `Tabs`)
-- [ ] Реализовать SVG-визуализацию и телеметрию (плавные спарклайны, двухпоточные графики `Proxy` / `Direct`, кроссхейр)
-- [ ] Собрать интерактивные стенды в Ladle и провести Stage 4 Checkup
+- [x] Провести обсуждение дизайна и зафиксировать план в `docs/plans/04-overlays-and-visualization.md` (+ `DEC-014`)
+- [ ] Добавить `portalContainer` (`.rk-portal-root`) в `RootikProvider` и написать zero-dep позиционер `src/lib/floating.ts`
+- [ ] Реализовать оверлеи: `Modal`, `CommandPalette` (`⌘K`), `Tooltip`, `Popover`, `Menu`, `ToastProvider` + `useToast()` (`src/overlays/`)
+- [ ] Реализовать структуры данных: `Tabs`, `Accordion`, композиционную `Table` (`src/data/`)
+- [ ] Реализовать SVG-телеметрию: `Sparkline` и многопоточный `AreaChart` с интерактивным кроссхейром (`src/telemetry/`)
+- [ ] Написать стили `overlays.css`, `data.css`, `telemetry.css` в `@layer rootik` и обновить `src/styles/styles.css` + `src/index.ts`
+- [ ] Собрать стенды `Overlays & Data Lab`, `Telemetry Lab` и финальную витрину `Full App Showcase` в Ladle
+- [ ] Провести Stage 4 Checkup (`bun run check`, `build:stories`, `api-architect`, `visual-auditor`, браузерная проверка, чистка `docs/`)

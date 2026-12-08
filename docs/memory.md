@@ -6,10 +6,13 @@
 
 ## Активный этап
 
-**Этап 3 завершён (`Status: Done`) → готовность к обсуждению Этапа 4 (Оверлеи, сложные паттерны и визуализация)**
+**Этап 4 — Оверлеи, структуры данных и SVG-телеметрия (`Status: Active`, план: `docs/plans/04-overlays-and-visualization.md`)**
 
-- Бандл после Этапа 3: `dist/styles.css` ~84.95 kB (12.11 kB gzip, 0 `@font-face`), `dist/index.js` ~72.26 kB (18.09 kB gzip, 0 `@tabler/icons-react`), `dist/icons/index.js` ~2.73 kB (1.05 kB gzip), `dist/fonts.css` + 10 `.woff2` (184 KB, SIL OFL 1.1).
-- Ladle dev-сервер работает на `http://localhost:61000/` (7 стендов: `Overview`, `Theme Wallpaper Lab`, `Surfaces Lab`, `Layout Modes Lab`, `Typography Lab`, `Content Lab`, `Controls Lab`).
+- Решения зафиксированы в `DEC-014`:
+  - `RootikProvider` отдаёт `portalContainer` (`.rk-portal-root` с `display: contents`) для всех оверлеев.
+  - Zero-dep позиционер (`src/lib/floating.ts`) + нативный `<dialog>` для `Modal` и `CommandPalette` (`hotkey` opt-in).
+  - Композиционная `Table`, `Tabs`, `Accordion`, `Sparkline` + `AreaChart` на кубических кривых Безье + `Full App Showcase`.
+- Ladle dev-сервер работает на `http://localhost:61000/`.
 
 ## Переиспользуемые строительные блоки (Этапы 1–3)
 
