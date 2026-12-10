@@ -1,0 +1,216 @@
+@layer rootik {
+  .rk-breadcrumbs {
+    min-width: 0;
+    color: var(--rk-fg-secondary);
+    font-size: var(--rk-text-sm);
+  }
+  .rk-breadcrumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--rk-space-2);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .rk-breadcrumbs li {
+    display: inline-flex;
+    gap: var(--rk-space-2);
+    align-items: baseline;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rk-breadcrumbs a,
+  .rk-breadcrumbs li > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .rk-breadcrumbs a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .rk-breadcrumbs a:hover {
+    text-decoration: underline;
+  }
+  .rk-breadcrumbs [aria-current="page"] {
+    color: var(--rk-fg-primary);
+  }
+  .rk-breadcrumb-separator {
+    color: var(--rk-fg-muted);
+  }
+  .rk-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rk-space-1);
+    align-items: center;
+  }
+  .rk-pagination-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rk-space-1);
+  }
+  .rk-pagination-gap {
+    color: var(--rk-fg-muted);
+    padding-inline: var(--rk-space-1);
+  }
+  .rk-pagination-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2em;
+    min-height: 2.3em;
+    padding-inline: var(--rk-space-2);
+    border: var(--rk-hairline-width) solid transparent;
+    border-radius: var(--rk-radius-xs);
+    color: var(--rk-fg-secondary);
+    text-decoration: none;
+    font-family: var(--rk-font-mono);
+  }
+  .rk-pagination-link[aria-current="page"] {
+    color: var(--rk-on-primary-container);
+    background: var(--rk-primary-container);
+    border-color: var(--rk-hairline-strong);
+  }
+  .rk-pagination-link:hover {
+    color: var(--rk-fg-primary);
+    border-color: var(--rk-hairline);
+  }
+  .rk-stepper-wrap {
+    container: rk-steps / inline-size;
+    min-width: 0;
+    width: 100%;
+  }
+  .rk-stepper {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  .rk-stepper > li {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .rk-stepper > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 0.9em;
+    inset-inline-start: 1em;
+    inset-inline-end: 0;
+    height: 1px;
+    background: var(--rk-hairline-strong);
+    z-index: 0;
+  }
+  .rk-step-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--rk-space-2);
+    width: 100%;
+    padding: 0 var(--rk-space-2) var(--rk-space-3) 0;
+    border: 0;
+    background: transparent;
+    color: var(--rk-fg-secondary);
+    text-align: start;
+  }
+  button.rk-step-body {
+    cursor: pointer;
+  }
+  button.rk-step-body:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .rk-step-marker {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.8em;
+    height: 1.8em;
+    border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
+    border-radius: var(--rk-radius-xs);
+    background: var(--rk-bg-surface);
+    font-family: var(--rk-font-mono);
+  }
+  .rk-stepper .rk-control-copy {
+    position: relative;
+    background: var(--rk-bg-surface);
+    padding-inline-end: var(--rk-space-2);
+    overflow-wrap: anywhere;
+  }
+  .rk-stepper [data-rk-state="current"] .rk-step-marker {
+    color: var(--rk-on-primary);
+    background: var(--rk-primary);
+    border-color: var(--rk-primary);
+  }
+  .rk-stepper [data-rk-state="complete"] .rk-step-marker {
+    color: var(--rk-success);
+  }
+  .rk-stepper [data-rk-state="error"] .rk-step-marker {
+    color: var(--rk-danger);
+  }
+  .rk-stepper[data-rk-orientation="vertical"] {
+    flex-direction: column;
+  }
+  .rk-stepper[data-rk-orientation="vertical"] > li:not(:last-child)::after {
+    top: 1em;
+    bottom: 0;
+    inset-inline-start: 0.9em;
+    width: 1px;
+    height: auto;
+  }
+  @container rk-steps (width < 28em) {
+    .rk-stepper[data-rk-orientation="horizontal"] {
+      flex-direction: column;
+    }
+    .rk-stepper[data-rk-orientation="horizontal"] > li:not(:last-child)::after {
+      top: 1em;
+      bottom: 0;
+      inset-inline-start: 0.9em;
+      width: 1px;
+      height: auto;
+    }
+  }
+  .rk-drawer.rk-modal {
+    position: fixed;
+    margin: 0;
+    padding: 0;
+    width: min(28rem, 100vw);
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    inset: 0 0 0 auto;
+  }
+  .rk-drawer.rk-modal[data-rk-size="sm"] {
+    width: min(22rem, 100vw);
+    max-width: 100vw;
+  }
+  .rk-drawer.rk-modal[data-rk-size="lg"] {
+    width: min(40rem, 100vw);
+    max-width: 100vw;
+  }
+  .rk-drawer .rk-modal-panel {
+    height: 100%;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .rk-drawer[data-rk-side="left"] {
+    inset: 0 auto 0 0;
+  }
+  .rk-drawer.rk-modal[data-rk-side="top"],
+  .rk-drawer.rk-modal[data-rk-side="bottom"] {
+    inset: 0 0 auto;
+    width: 100vw;
+    max-width: 100vw;
+    height: auto;
+    max-height: 80dvh;
+  }
+  .rk-drawer.rk-modal[data-rk-side="bottom"] {
+    inset: auto 0 0;
+  }
+  .rk-drawer[data-rk-side="top"] .rk-modal-panel,
+  .rk-drawer[data-rk-side="bottom"] .rk-modal-panel {
+    max-height: 80dvh;
+  }
+}

@@ -114,3 +114,100 @@
   - **Нативный top-layer и ноль зависимостей:** `Modal` и `CommandPalette` строятся поверх нативного `<dialog>` (`showModal()`), а `Tooltip`/`Popover`/`Menu` используют собственный zero-dep позиционер с авто-переворотом и ограничением по границам viewport (`DEC-006`). Глобальный хоткей `⌘K` в `CommandPalette` — opt-in (`hotkey={false}` по умолчанию).
   - **Композиционная `Table`:** декларативный JSX (`Table`, `TableHead`, `TableBody`, `TableRow`, `TableHeaderCell`, `TableCell`) для свободной вложенности контролов и телеметрии внутри ячеек.
   - **Инженерная SVG-телеметрия:** `Sparkline` и `AreaChart` строятся исключительно на плавных кубических кривых Безье (`C cx,y0 cx,y1 x1,y1`) без ломаных полилиний, с градиентной заливкой в `rich` и штриховым различением серий без градиентов в `clarity="minimal"`.
+
+## DEC-015 — Нативные формы и редактируемый выбор с отдельными value/query
+
+- **Статус:** принято в реализации согласованного Этапа 6
+- **Суть:**
+  - `Field` сохраняет обычные children/htmlFor и дополнительно предлагает явный render-prop binding ID/ARIA. `Fieldset` использует native fieldset/legend; Radio/CheckboxGroup и NumberInput сохраняют нативные form/validity-контракты.
+  - `Combobox` и `MultiSelect` используют общий приватный picker поверх native input, listbox, positioner и Provider/Modal portal scope. Фокус редактирования остаётся в input; query и выбранные строковые ID имеют отдельные состояния.
+  - Options, loading/error и сетевой lifecycle задаёт приложение. MultiSelect выбирает известные значения немедленно; произвольные токены и Apply/Cancel filter panel относятся к отдельным сценариям.
+  - FormData содержит выбранные ID, required проверяется на фокусируемом input. Native reset сохраняет controlled ownership и восстанавливает defaults у uncontrolled; отключение Fieldset учитывает нативное исключение первого legend.
+  - Публичные API входят в текущий core; новых runtime-зависимостей и обязательных расширений нет. Визуальный слой строится на существующих токенах, поверхностях и масштабе.
+
+## DEC-016 — Состояния приложения и композиции Workbench
+
+- **Статус:** принято в реализации Этапа 7
+- **Суть:**
+  - Native progress/meter задают разные семантики выполнения и измерения; декоративные Spinner/Skeleton не подменяют доступный статус. DataState принимает явное состояние, запросами и кэшем владеет приложение.
+  - BusyOverlay сохраняет дочерний DOM через native inert и локальный PortalScope. Общие dismissal/hotkey обработчики исключают inert-слои, учитывая исключение native modal dialog; явный Portal container остаётся решением приложения.
+  - Drawer — геометрическая композиция Modal, SplitButton — ButtonGroup + Menu, PasswordInput — реальный Input с отдельным reveal state. Дублирующие focus traps и хранение значения пароля не вводятся.
+  - Навигация использует настоящие ссылки/управляемые индексы без router dependency. Highlight рендерит literal text/mark, Truncate измеряет overflow после hydration, Timeline получает даты от приложения без собственных часов. Все 20 API входят в core с текущими токенами и без новых runtime-зависимостей.
+
+## DEC-017 — Рабочие данные, date-only формы и ограниченные инспекторы
+
+- **Статус:** принято в реализации согласованного Этапа 8
+- **Суть:**
+  - DataTable сохраняет native table семантику и generic columns. Controlled ownership независим от client/manual сортировки/пагинации; rows/filtering/transport/persistence принадлежат приложению. Выбор хранит стабильные ID и не теряет другие страницы.
+  - Tree имеет раздельные selection/focus и один roving tab stop. Фильтры SelectPanel применяют draft явно; TokenField принимает свободные строки, MultiSelect — известные options. Editable проверяет draft и инвалидирует устаревшие async commits.
+  - Calendar/DatePicker/DateRange используют строгий ISO day без timezone conversion и требуют явную referenceDate. DateRange — полная упорядоченная пара либо пустая пара. RangeSlider сохраняет два native input и общий step base. FileDrop владеет реальным FileList, chooser/drop проходят одну atomic validation; чтение/сеть остаются приложению.
+  - JsonView ограничивает глубину/узлы, не вызывает getters/toJSON и не копирует усечённые данные как полный JSON. LogView показывает bounded app-owned tail. StickToBottom сохраняет anchor при паузе. RelativeTime получает явный SSR reference; автообновление opt-in, один visibility-aware clock на Document с cleanup последнего подписчика.
+  - Все 16 компонентов входят в core, без новых runtime deps, цветов, blur-слоёв или legacy aliases. CopyButton дополнен ленивой value factory с теми же generation/unmount guards.
+
+## DEC-018 — Общий lifecycle desktop-меню и клавиатурных панелей
+
+- **Статус:** принято в реализации Этапа 9 в рамках полной итеративной цели
+- **Суть:**
+  - Menu, ContextMenu, MenuSub и Menubar используют один private MenuList: own-level roving/typeahead, root selection close, отдельное закрытие дочернего уровня, pointer sibling switching и очистка таймеров. Позиционирование и dismissal остаются общими с существующими Popover/Modal; дополнительных focus traps нет.
+  - MenuRadioGroup/Item задают menuitemradio, существующий MenuItem selected сохраняет checkbox semantics. Menubar владеет одной открытой строковой value независимо от фокуса. Native disabled пункты пропускаются текущей клавиатурой.
+  - ContextMenu принимает render-prop region с явно типизированным native ref. Pointer использует viewport coordinates, keyboard — live bounds; outside click не возвращает старый фокус. IDREF menu triggers направлены к реально смонтированному role=menu и очищаются с portal.
+  - Toolbar ограничивает Tab одним доступным control, сохраняет native editing keys и чинит DOM changes через observer с восстановлением исходных tabIndex при unmount. Menubar переиспользует этот механизм; стили остаются в текущем rootik layer, новых runtime dependencies/blur нет.
+
+## DEC-019 — Иерархический выбор, draft-порядок и измеряемый overflow
+
+- **Статус:** принято в реализации Этапа 10
+- **Суть:**
+  - TreeSelect отделяет accepted ID от query, использует настоящие Tree и dialog popup с реальным перемещением фокуса. Native input/custom validity и hidden accepted value сохраняют form/reset/disabled ownership. Tree.onItemActivate сообщает activation отдельно от selection change; Popover.autoFocus позволяет сохранить editing focus до явного входа в popup.
+  - SortableList получает immutable generic items и отдельный order. Native handle ведёт snapshot draft, commit/cancel инвалидируется при смене keys/order/disabled. Disabled slots закреплены. Pointer draft меняет CSS order через custom property, сохраняя capture; keyboard draft меняет DOM с восстановлением focus. Drop announcement сообщает принятый порядок, включая controlled rejection.
+  - OverflowList измеряет один DOM экземпляр каждого действия, резервирует реальный overflow trigger и приоритизирует только помещающиеся items. Hidden wrappers исключаются через inert/aria-hidden/visibility; PortalScope сохраняет popup ownership. Владелец открытого/монтирующегося Rootik Modal удерживается в layout до закрытия, сохраняя native top-layer и focus; затем вычисление возвращается к приоритетам.
+  - Resize/mutation/font observers и frame/capture cleanup принадлежат компонентам; данные, порядок запроса/подтверждения и бизнес-действия — приложению. Новых runtime deps, blur/анимаций и legacy aliases нет.
+
+
+## DEC-020 — Finite OKLCH editor и именованные палитры
+
+- **Статус:** принято в реализации Этапа 11
+- **Суть:**
+  - ColorValue расширяет OKLCH обязательной alpha. Строгий private parser принимает только документированные hex/rgb/oklch/transparent и не подменяет ошибку theme fallback. Theme OklchColor/parser остаются прежними.
+  - ColorPicker отделяет accepted canonical CSS value от локальных text/channel drafts. Форма сериализует один принятый цвет, validity остаётся на фокусируемых native controls. Native chooser редактирует sRGB-проекцию с сохранением alpha; отображение проекции не меняет исходный OKLCH.
+  - ColorSwatches выбирает stable ID через named RadioGroup. Invalid цвета отключаются, duplicate IDs дают явную ошибку, а required требует существующий доступный выбор. Пустая required палитра сохраняет фокусируемый native validation candidate без возможности выбрать пустой вариант.
+  - Reset учитывает controlled/uncontrolled ownership, cancelled default action и invalid внешние значения. Preview прозрачности использует статическую геометрию на semantic tokens, без нового gradient/blur/dependency. Переводы и бизнес-применение цвета принадлежат приложению.
+
+
+## DEC-021 — Часы отображения, measured clamp и anchored сигналы
+
+- **Статус:** принято в реализации Этапа 12
+- **Суть:**
+  - Timer получает явный referenceTime/initialElapsed для deterministic SSR и использует существующий общий visibility-aware clock с RelativeTime. running opt-in; pause сохраняет миллисекунды, reset/configuration меняет generation, countdown завершает её один раз после запуска. Бизнес-время и синхронизация с сервером принадлежат приложению; ticks по умолчанию не live announcements.
+  - Spoiler измеряет один DOM экземпляр содержимого и CSS height limit; Resize/Mutation/font observers освобождаются при unmount. Visual clamp оставляет полный текст доступным SR. Controlled expanded задаёт предпочтение; actual expansion временно удерживается фокусом до выхода, включая local portals, чтобы external collapse/rejection не обрезал активный control.
+  - Indicator оборачивает содержимое без clone и anchor-ит Badge/StatusDot по logical start/end. Label сохраняет полное значение при max display; visible управляет marker, native hidden — всем wrapper. Pointer/focus ребёнка не меняются.
+  - Геометрия статична, в текущем rootik layer и semantic tokens, без новых runtime deps, gradients/blur или legacy aliases.
+
+
+## DEC-022 — Scoped сервисы и container-aware навигация
+
+- **Статус:** принято в реализации Этапа 13
+- **Суть:**
+  - MasterDetail использует SplitPane, измеряет реальную ширину контейнера и сохраняет один DOM обеих панелей. Compact navigation отделена от выбранного ресурса приложения. Hidden/inert/local PortalScope исключают неактивную панель; owner native Modal удерживается до закрытия, включая восстановление начального focus при одновременном mount и switch.
+  - ConfirmHost владеет локальной React-context FIFO очередью, useConfirm возвращает Promise-based confirm/prompt/cancelAll. Global singleton и window fallback не вводятся. AbortSignal/host unmount отменяют ожидания; StrictMode replay не считается окончательным unmount. Prompt валидирует native форму и sync/async результат с generation/abort/unmount guards; продолжение и бизнес-действие остаются приложению.
+  - ShortcutsSheet — searchable reference Modal/Kbd без регистрации hotkeys. TableOfContents получает явные IDs, сохраняет native fragment href/modified clicks и application history state, а custom navigation учитывает scroll container/offset/focus. Controlled active location принадлежит приложению; scroll/resize/mutations объединены RAF с cleanup, временный heading tabindex восстанавливается.
+  - Все четыре API входят в core с текущим rootik CSS/token подходом, без новых runtime deps, blur/gradient или legacy aliases. SSR не читает geometry/browser globals до mount и не рендерит dialog portals.
+
+
+## DEC-023 — Общая Cartesian геометрия и native chart controls
+
+- **Статус:** принято в реализации Этапа 14
+- **Суть:**
+  - AreaChart/LineChart используют private Cartesian renderer. Area сохраняет default smooth/fill/min=0 и number[]; Line получает default linear/auto bounds, nullable samples и полную accessible table без area/gradient nodes. Три curve режима не соединяют missing segments. Shared X domain не сдвигается при visibility filtering.
+  - Palette назначается до фильтрации, Legend — native fieldset/list/button controls с pressed/disabled semantics и controlled/default hidden IDs. Unknown IDs сохраняются как app preferences. Line/square/dot marker shape остаётся независимой от minimal line dash rules.
+  - BarChart использует stable category IDs, grouped signed geometry от zero baseline и отдельный zero marker; missing не рисуется. Private finite/overflow-safe domains, ratios, axis label formatting и measured DOM geometry переиспользуются следующими chart groups. Axis ticks дедуплицируются при floating-point совпадении.
+  - BarsList сортирует отдельный view immutable data; Tracker использует native buttons/Toolbar roving, текст status и glyph, без собственного transport/clock. Значения и labels сохраняются в HTML независимо от визуальной геометрии.
+  - Native data table скрывается внешним clipped div, поскольку таблица сама сохраняет intrinsic minimum width. Geometry/ARIA IDs детерминированы при SSR; observers/fonts/resize listeners привязаны к фактическому plot и очищаются при unmount. Новых runtime deps/blur нет; minimal/reduced остаются статичными и сохраняют marker semantics.
+
+## DEC-024 — Состав, signed stacks и независимые измерения/цели
+
+- **Статус:** принято в реализации группы 15 полной согласованной roadmap
+- **Суть:**
+  - StackedBarChart переиспользует private categorical renderer с BarChart. Signed absolute stacks складываются в масштабированном пространстве без overflow; percent нормализует положительную и отрицательную стороны независимо, включая резко разные порядки величин. Исходные samples сохраняются в native table через formatter; aggregate ticks вне диапазона Number показываются научной записью.
+  - DonutChart/WaffleChart принимают finite nonnegative quantities; invalid/negative — missing, не ноль. Shares нормализуются до суммирования; Waffle использует bounded largest-remainder allocation с input-order ties. Все исходные категории остаются в native legend/table даже при нулевой площади/числе клеток; visibility исключает их из текущего состава, сохраняя palette/preferences.
+  - BulletChart/Gauge различают measurement, optional target и scale. Clamped geometry и native meter используют finite normalized domain, а summary/table/aria-valuetext получают исходное измерение через formatter. Missing не создаёт meter/measurement geometry. Bullet именует интервалы в static Legend; target не подменяет progress semantics.
+  - Все пять API входят в core. SVG статичны и SSR-детерминированы, controls/table находятся отдельно от image plot; новые radial/scalar charts не требуют DOM observers, gradients/blur или runtime dependencies.

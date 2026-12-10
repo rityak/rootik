@@ -50,8 +50,10 @@
     animation: rk-pulse-dot 2.2s ease-in-out infinite;
   }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-status-dot[data-rk-pulse="true"] {
-    animation: none;
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-status-dot[data-rk-pulse="true"] {
+      animation: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -199,14 +201,16 @@
     }
   }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-badge[data-rk-variant="soft"],
-  .rk-root[data-rk-clarity="minimal"] .rk-badge[data-rk-variant="outline"] {
-    background-color: var(--rk-bg-recessed);
-    border-color: var(--rk-badge-solid-bg, var(--rk-hairline-strong));
-  }
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-badge[data-rk-variant="soft"],
+    :scope[data-rk-clarity="minimal"] .rk-badge[data-rk-variant="outline"] {
+      background-color: var(--rk-bg-recessed);
+      border-color: var(--rk-badge-solid-bg, var(--rk-hairline-strong));
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-badge[data-rk-variant="outline"] {
-    background-color: transparent;
+    :scope[data-rk-clarity="minimal"] .rk-badge[data-rk-variant="outline"] {
+      background-color: transparent;
+    }
   }
 
   /* KeyValue */
@@ -389,14 +393,16 @@
     background-color: color-mix(in oklch, var(--rk-primary) 12%, transparent);
   }
 
-  .rk-root[data-rk-clarity="minimal"]
-    .rk-list-row[data-rk-interactive="true"]:not([data-rk-active="true"]):hover {
-    background-color: var(--rk-bg-recessed);
-  }
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"]
+      .rk-list-row[data-rk-interactive="true"]:not([data-rk-active="true"]):hover {
+      background-color: var(--rk-bg-recessed);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-list-row[data-rk-active="true"] {
-    background-color: var(--rk-bg-surface-raised);
-    box-shadow: inset 3px 0 0 var(--rk-primary);
+    :scope[data-rk-clarity="minimal"] .rk-list-row[data-rk-active="true"] {
+      background-color: var(--rk-bg-surface-raised);
+      box-shadow: inset 3px 0 0 var(--rk-primary);
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {

@@ -12,7 +12,10 @@ import {
 import { cx } from "../lib/cx";
 import { useMergedRefs } from "../lib/merge-refs";
 import { Kbd } from "../typography/code";
-import { Portal } from "./portal";
+import { useCommandHotkey } from "./command-hotkey";
+import { useDismissableLayer } from "./dismissable-layer";
+import { useNativeDialog } from "./native-dialog";
+import { Portal, PortalScope } from "./portal";
 
 export interface CommandPaletteItem {
   readonly id: string;
@@ -59,39 +62,21 @@ export function CommandPalette({
   hotkey = false,
   className,
   onCancel,
+  onClose,
   "aria-label": ariaLabel,
   ...rest
 }: CommandPaletteProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const mergedRef = useMergedRefs(dialogRef, ref);
-  const latestRef = useRef({ open, onOpenChange });
-  latestRef.current = { open, onOpenChange };
+  const mergedRef = useMergedRefs(setDialog, ref);
   const listboxId = useId();
 
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
-  useEffect(() => {
-    if (hotkey !== "mod+k") {
-      return;
-    }
-    const handleGlobalKey = (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) {
-        return;
-      }
-      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        latestRef.current.onOpenChange(!latestRef.current.open);
-      }
-    };
-    window.addEventListener("keydown", handleGlobalKey);
-    return () => {
-      window.removeEventListener("keydown", handleGlobalKey);
-    };
-  }, [hotkey]);
+  useCommandHotkey({ enabled: hotkey === "mod+k", dialog, open, onOpenChange });
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -135,52 +120,29 @@ export function CommandPalette({
     return map;
   }, [flatOrdered]);
 
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const dialog = dialogRef.current;
-    if (!dialog) {
-      return;
-    }
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  useNativeDialog(dialog, open, () => {
     setQuery("");
     setActiveIndex(0);
-    if (!dialog.open && typeof dialog.showModal === "function") {
-      dialog.showModal();
-    }
     inputRef.current?.focus();
-
-    const onPointerDown = (event: PointerEvent) => {
+  });
+  useDismissableLayer({
+    element: dialog,
+    open,
+    modal: true,
+    onPointerOutside: () => onOpenChange(false),
+    containsPointer: (event) => {
       if (event.target !== dialog || !panelRef.current) {
-        return;
+        return true;
       }
       const rect = panelRef.current.getBoundingClientRect();
-      const inside =
+      return (
         event.clientX >= rect.left &&
         event.clientX <= rect.right &&
         event.clientY >= rect.top &&
-        event.clientY <= rect.bottom;
-      if (!inside) {
-        latestRef.current.onOpenChange(false);
-      }
-    };
-
-    dialog.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      dialog.removeEventListener("pointerdown", onPointerDown);
-      if (dialog.open && typeof dialog.close === "function") {
-        dialog.close();
-      }
-      if (previousFocus) {
-        window.setTimeout(() => {
-          if (previousFocus.isConnected) {
-            previousFocus.focus();
-          }
-        }, 0);
-      }
-    };
-  }, [open]);
+        event.clientY <= rect.bottom
+      );
+    },
+  });
 
   const resolvedIndex = useMemo(() => {
     if (flatOrdered.length === 0) {
@@ -232,6 +194,9 @@ export function CommandPalette({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.defaultPrevented) {
+      return;
+    }
     if (event.key === "ArrowDown") {
       event.preventDefault();
       move(1);
@@ -265,119 +230,129 @@ export function CommandPalette({
         aria-label={ariaLabel ?? "Command palette"}
         className={cx("rk-modal", "rk-command-dialog", className)}
         onCancel={(event) => {
+          event.stopPropagation();
           onCancel?.(event);
           if (!event.defaultPrevented) {
             event.preventDefault();
             onOpenChange(false);
           }
         }}
+        onClose={(event) => {
+          event.stopPropagation();
+          onClose?.(event);
+          if (open && !event.currentTarget.open) {
+            onOpenChange(false);
+          }
+        }}
         {...rest}
       >
-        <div ref={panelRef} className="rk-command-panel">
-          <div className="rk-command-search">
-            <span className="rk-command-prompt" aria-hidden="true">
-              &gt;_
-            </span>
-            <input
-              ref={inputRef}
-              type="search"
-              role="combobox"
-              aria-autocomplete="list"
-              aria-expanded="true"
-              aria-controls={listboxId}
-              aria-activedescendant={resolvedIndex >= 0 ? `${listboxId}-opt-${resolvedIndex}` : undefined}
-              aria-label={placeholder}
-              placeholder={placeholder}
-              value={query}
-              className="rk-command-input"
-              onChange={(e) => {
-                setQuery(e.currentTarget.value);
-                setActiveIndex(0);
-              }}
-              onKeyDown={handleKeyDown}
-            />
-            <Kbd>ESC</Kbd>
-          </div>
-
-          {flatOrdered.length === 0 ? (
-            <div role="status" className="rk-command-empty">
-              {emptyText}
+        <PortalScope>
+          <div ref={panelRef} className="rk-command-panel">
+            <div className="rk-command-search">
+              <span className="rk-command-prompt" aria-hidden="true">
+                &gt;_
+              </span>
+              <input
+                ref={inputRef}
+                type="search"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={flatOrdered.length > 0}
+                aria-controls={flatOrdered.length > 0 ? listboxId : undefined}
+                aria-activedescendant={resolvedIndex >= 0 ? `${listboxId}-opt-${resolvedIndex}` : undefined}
+                aria-label={placeholder}
+                placeholder={placeholder}
+                value={query}
+                className="rk-command-input"
+                onChange={(e) => {
+                  setQuery(e.currentTarget.value);
+                  setActiveIndex(0);
+                }}
+                onKeyDown={handleKeyDown}
+              />
+              <Kbd>ESC</Kbd>
             </div>
-          ) : (
-            <div
-              ref={listRef}
-              id={listboxId}
-              role="listbox"
-              aria-label={ariaLabel ?? "Commands"}
-              className="rk-command-list"
-            >
-              {grouped.map((section, gIdx) => {
-                const headingId = `${listboxId}-grp-${gIdx}`;
-                return (
-                  <div key={section.group ?? `grp-${gIdx}`} className="rk-command-group">
-                    {section.group ? (
-                      <div id={headingId} className="rk-command-group-title" aria-hidden="true">
-                        {section.group}
-                      </div>
-                    ) : null}
-                    {section.items.map((item) => {
-                      const idx = indexMap.get(item.id) ?? 0;
-                      const isActive = idx === resolvedIndex;
-                      const hasIcon = item.icon != null && item.icon !== false;
-                      const hasShortcut = item.shortcut != null && item.shortcut !== false;
 
-                      return (
-                        <button
-                          key={item.id}
-                          id={`${listboxId}-opt-${idx}`}
-                          type="button"
-                          role="option"
-                          tabIndex={-1}
-                          aria-selected={isActive}
-                          aria-disabled={item.disabled || undefined}
-                          disabled={item.disabled}
-                          data-rk-cmd-idx={idx}
-                          data-rk-active={isActive ? "true" : undefined}
-                          data-rk-tone={item.tone === "danger" ? "danger" : undefined}
-                          className="rk-command-item"
-                          onMouseEnter={() => {
-                            if (!item.disabled) {
-                              setActiveIndex(idx);
-                            }
-                          }}
-                          onClick={() => runItem(item)}
-                        >
-                          {hasIcon ? <span className="rk-command-item-icon">{item.icon}</span> : null}
-                          <span className="rk-command-item-main">
-                            <span className="rk-command-item-label">{item.label}</span>
-                            {item.description ? (
-                              <span className="rk-command-item-desc">{item.description}</span>
+            {flatOrdered.length === 0 ? (
+              <div role="status" className="rk-command-empty">
+                {emptyText}
+              </div>
+            ) : (
+              <div
+                ref={listRef}
+                id={listboxId}
+                role="listbox"
+                aria-label={ariaLabel ?? "Commands"}
+                className="rk-command-list"
+              >
+                {grouped.map((section, gIdx) => {
+                  const headingId = `${listboxId}-grp-${gIdx}`;
+                  return (
+                    <div key={section.group ?? `grp-${gIdx}`} className="rk-command-group">
+                      {section.group ? (
+                        <div id={headingId} className="rk-command-group-title" aria-hidden="true">
+                          {section.group}
+                        </div>
+                      ) : null}
+                      {section.items.map((item) => {
+                        const idx = indexMap.get(item.id) ?? 0;
+                        const isActive = idx === resolvedIndex;
+                        const hasIcon = item.icon != null && item.icon !== false;
+                        const hasShortcut = item.shortcut != null && item.shortcut !== false;
+
+                        return (
+                          <button
+                            key={item.id}
+                            id={`${listboxId}-opt-${idx}`}
+                            type="button"
+                            role="option"
+                            tabIndex={-1}
+                            aria-selected={isActive}
+                            aria-disabled={item.disabled || undefined}
+                            disabled={item.disabled}
+                            data-rk-cmd-idx={idx}
+                            data-rk-active={isActive ? "true" : undefined}
+                            data-rk-tone={item.tone === "danger" ? "danger" : undefined}
+                            className="rk-command-item"
+                            onMouseEnter={() => {
+                              if (!item.disabled) {
+                                setActiveIndex(idx);
+                              }
+                            }}
+                            onClick={() => runItem(item)}
+                          >
+                            {hasIcon ? <span className="rk-command-item-icon">{item.icon}</span> : null}
+                            <span className="rk-command-item-main">
+                              <span className="rk-command-item-label">{item.label}</span>
+                              {item.description ? (
+                                <span className="rk-command-item-desc">{item.description}</span>
+                              ) : null}
+                            </span>
+                            {hasShortcut ? (
+                              <span className="rk-command-item-shortcut">{item.shortcut}</span>
                             ) : null}
-                          </span>
-                          {hasShortcut ? (
-                            <span className="rk-command-item-shortcut">{item.shortcut}</span>
-                          ) : null}
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
-          <div className="rk-command-footer" aria-hidden="true">
-            <span>
-              <Kbd>↑↓</Kbd> navigate
-            </span>
-            <span>
-              <Kbd>↵</Kbd> run
-            </span>
-            <span>
-              <Kbd>ESC</Kbd> close
-            </span>
+            <div className="rk-command-footer" aria-hidden="true">
+              <span>
+                <Kbd>↑↓</Kbd> navigate
+              </span>
+              <span>
+                <Kbd>↵</Kbd> run
+              </span>
+              <span>
+                <Kbd>ESC</Kbd> close
+              </span>
+            </div>
           </div>
-        </div>
+        </PortalScope>
       </dialog>
     </Portal>
   );

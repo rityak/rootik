@@ -2,6 +2,7 @@ import { type HTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef
 import { cx } from "../lib/cx";
 import { type FloatingAlign, type FloatingSide, useFloating } from "../lib/floating";
 import { useMergedRefs } from "../lib/merge-refs";
+import { useDismissableLayer } from "./dismissable-layer";
 import { Portal } from "./portal";
 
 export interface TooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, "content" | "children"> {
@@ -26,6 +27,7 @@ export function Tooltip({
   delay = 220,
   disabled = false,
   children,
+  id,
   className,
   style,
   ...rest
@@ -34,7 +36,8 @@ export function Tooltip({
   const anchorRef = useRef<HTMLSpanElement>(null);
   const [floatingEl, setFloatingEl] = useState<HTMLDivElement | null>(null);
   const mergedFloatingRef = useMergedRefs<HTMLDivElement>(setFloatingEl, ref);
-  const tipId = useId();
+  const generatedId = useId();
+  const tipId = id ?? generatedId;
 
   useEffect(() => {
     const node = anchorRef.current;
@@ -61,36 +64,82 @@ export function Tooltip({
     };
     const hide = () => {
       clear();
-      setOpen(false);
+      // Check after focus has moved, and keep hover content reachable across the small gap.
+      timer = window.setTimeout(() => {
+        if (
+          !node.contains(node.ownerDocument.activeElement) &&
+          !node.matches(":hover") &&
+          !floatingEl?.matches(":hover")
+        ) {
+          setOpen(false);
+        }
+      }, 100);
+    };
+    const showOnFocus = () => {
+      clear();
+      setOpen(true);
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (!node.contains(event.relatedTarget as Node | null)) {
+        hide();
+      }
     };
 
     node.addEventListener("pointerenter", show);
     node.addEventListener("pointerleave", hide);
-    node.addEventListener("focusin", show);
-    node.addEventListener("focusout", hide);
+    node.addEventListener("focusin", showOnFocus);
+    node.addEventListener("focusout", onFocusOut);
+    floatingEl?.addEventListener("pointerenter", clear);
+    floatingEl?.addEventListener("pointerleave", hide);
     return () => {
       clear();
       node.removeEventListener("pointerenter", show);
       node.removeEventListener("pointerleave", hide);
-      node.removeEventListener("focusin", show);
-      node.removeEventListener("focusout", hide);
+      node.removeEventListener("focusin", showOnFocus);
+      node.removeEventListener("focusout", onFocusOut);
+      floatingEl?.removeEventListener("pointerenter", clear);
+      floatingEl?.removeEventListener("pointerleave", hide);
     };
-  }, [delay, disabled]);
+  }, [delay, disabled, floatingEl]);
 
   useEffect(() => {
-    if (!open) {
+    const anchor = anchorRef.current;
+    if (!open || disabled || children == null || children === false || !anchor || !floatingEl) {
       return;
     }
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
+    const triggers = Array.from(
+      anchor.querySelectorAll<HTMLElement>(
+        'button, a[href], input, select, textarea, [tabindex], [contenteditable="true"]',
+      ),
+    );
+    const described = triggers.length > 0 ? triggers : [anchor];
+    // Work on the actual DOM targets without cloning user components or replacing their refs.
+    for (const trigger of described) {
+      const tokens = new Set(trigger.getAttribute("aria-describedby")?.split(/\s+/).filter(Boolean));
+      tokens.add(tipId);
+      trigger.setAttribute("aria-describedby", Array.from(tokens).join(" "));
+    }
+    return () => {
+      for (const trigger of described) {
+        const remaining = trigger
+          .getAttribute("aria-describedby")
+          ?.split(/\s+/)
+          .filter((token) => token && token !== tipId);
+        if (remaining?.length) {
+          trigger.setAttribute("aria-describedby", remaining.join(" "));
+        } else {
+          trigger.removeAttribute("aria-describedby");
+        }
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  }, [open, disabled, children, floatingEl, tipId]);
+
+  useDismissableLayer({
+    element: floatingEl,
+    anchorRef,
+    open: open && !disabled,
+    onEscape: () => setOpen(false),
+  });
 
   const pos = useFloating({
     open: open && !disabled,
@@ -105,11 +154,7 @@ export function Tooltip({
 
   return (
     <>
-      <span
-        ref={anchorRef}
-        className="rk-tooltip-anchor"
-        aria-describedby={open && !disabled ? tipId : undefined}
-      >
+      <span ref={anchorRef} className="rk-tooltip-anchor">
         {children}
       </span>
       {open && !disabled ? (

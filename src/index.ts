@@ -10,17 +10,23 @@ export { DotGrid, type DotGridProps } from "./backdrop/dot-grid";
 // Content signals & structured display
 export { Badge, type BadgeProps, type BadgeTone, type BadgeVariant } from "./content/badge";
 export { EmptyState, type EmptyStateProps } from "./content/empty-state";
+export { Highlight, type HighlightProps } from "./content/highlight";
+export { JsonView, type JsonViewProps } from "./content/json-view";
 export { KeyValue, type KeyValueProps, type KeyValueTone } from "./content/key-value";
 export { List, type ListProps, ListRow, type ListRowProps } from "./content/list";
+export { type LogEntry, type LogLevel, LogView, type LogViewProps } from "./content/log-view";
 export {
   ProportionBar,
   type ProportionBarProps,
   type ProportionSegment,
   type ProportionTone,
 } from "./content/proportion-bar";
+export { RelativeTime, type RelativeTimeProps } from "./content/relative-time";
+export { Spoiler, type SpoilerProps } from "./content/spoiler";
 export { StatusDot, type StatusDotProps, type StatusDotTone } from "./content/status-dot";
-
-// Interactive controls & window chrome
+export { Timeline, type TimelineItem, type TimelineProps } from "./content/timeline";
+export { Timer, type TimerProps } from "./content/timer";
+export { Truncate, type TruncateProps } from "./content/truncate";
 export {
   Button,
   type ButtonProps,
@@ -31,9 +37,29 @@ export {
   type IconButtonProps,
   type IconButtonVariant,
 } from "./controls/button";
+export { ButtonGroup, type ButtonGroupProps } from "./controls/button-group";
+export { Calendar, type CalendarProps } from "./controls/calendar";
 export { Checkbox, type CheckboxProps, type CheckboxVariant } from "./controls/checkbox";
+export { CheckboxGroup, type CheckboxGroupProps } from "./controls/checkbox-group";
+// Native OKLCH and palette editing
+export { ColorPicker, type ColorPickerProps } from "./controls/color-picker";
+export { ColorSwatches, type ColorSwatchesProps, type ColorSwatchOption } from "./controls/color-swatches";
+export type { ColorValue } from "./controls/color-value";
+export { Combobox, type ComboboxProps, type SelectionOption } from "./controls/combobox";
+export { CopyButton, type CopyButtonProps } from "./controls/copy-button";
+export { DatePicker, type DatePickerProps } from "./controls/date-picker";
+export {
+  DateRange,
+  type DateRangePreset,
+  type DateRangeProps,
+  type DateRangeValue,
+} from "./controls/date-range";
+export { Editable, type EditableProps } from "./controls/editable";
+export { Fieldset, type FieldsetProps } from "./controls/fieldset";
+export { FileDrop, type FileDropProps, type FileRejection } from "./controls/file-drop";
 export {
   Field,
+  type FieldControlProps,
   type FieldProps,
   Input,
   type InputProps,
@@ -42,7 +68,19 @@ export {
   Textarea,
   type TextareaProps,
 } from "./controls/form";
+export { InputAddon, type InputAddonProps, InputGroup, type InputGroupProps } from "./controls/input-group";
+export { MultiSelect, type MultiSelectProps } from "./controls/multi-select";
 export { NavGroup, type NavGroupProps, NavItem, type NavItemProps } from "./controls/nav-item";
+export { NumberInput, type NumberInputProps } from "./controls/number-input";
+export { PasswordInput, type PasswordInputProps } from "./controls/password-input";
+export {
+  type ChoiceOption,
+  Radio,
+  RadioGroup,
+  type RadioGroupProps,
+  type RadioProps,
+} from "./controls/radio";
+export { RangeSlider, type RangeSliderProps, type RangeSliderValue } from "./controls/range-slider";
 export {
   SegmentedControl,
   type SegmentedControlProps,
@@ -51,7 +89,9 @@ export {
 } from "./controls/segmented-control";
 export { SlashFilter, type SlashFilterProps } from "./controls/slash-filter";
 export { Slider, type SliderProps } from "./controls/slider";
+export { SplitButton, type SplitButtonProps } from "./controls/split-button";
 export { Switch, type SwitchProps } from "./controls/switch";
+export { TokenField, type TokenFieldProps } from "./controls/token-field";
 export {
   WindowControls,
   type WindowControlsLabels,
@@ -67,6 +107,13 @@ export {
   type AccordionProps,
   type AccordionVariant,
 } from "./data/accordion";
+export { type ColumnOption, ColumnsMenu, type ColumnsMenuProps } from "./data/columns-menu";
+// Data workspace
+export { type DataColumn, DataTable, type DataTableProps, type DataTableSort } from "./data/data-table";
+export { OverflowList, type OverflowListProps } from "./data/overflow-list";
+export { SelectPanel, type SelectPanelOption, type SelectPanelProps } from "./data/select-panel";
+export { SelectionBar, type SelectionBarProps } from "./data/selection-bar";
+export { type SortableAnnouncement, SortableList, type SortableListProps } from "./data/sortable-list";
 export {
   Table,
   type TableAlign,
@@ -94,6 +141,18 @@ export {
   type TabsProps,
   type TabsVariant,
 } from "./data/tabs";
+export { Tree, type TreeNode, type TreeProps } from "./data/tree";
+// Collection selection, order and measured overflow
+export { TreeSelect, type TreeSelectProps } from "./data/tree-select";
+export { BusyOverlay, type BusyOverlayProps } from "./feedback/busy-overlay";
+export { DataState, type DataStateProps, type DataStatus } from "./feedback/data-state";
+export { Indicator, type IndicatorPlacement, type IndicatorProps } from "./feedback/indicator";
+export { Meter, type MeterProps } from "./feedback/meter";
+export { Progress, type ProgressProps, ProgressRing, type ProgressRingProps } from "./feedback/progress";
+export type { FeedbackTone } from "./feedback/range";
+export { Skeleton, type SkeletonProps } from "./feedback/skeleton";
+// Interactive controls & window chrome
+export { Spinner, type SpinnerProps } from "./feedback/spinner";
 // Core icon wrapper (zero-dep; Tabler adapter lives in "rootik/icons")
 export {
   Icon,
@@ -109,6 +168,7 @@ export {
 // Layout shell & window structure
 export { AppShell, type AppShellChrome, type AppShellProps } from "./layout/app-shell";
 export { BottomBar, type BottomBarProps } from "./layout/bottom-bar";
+export { MasterDetail, type MasterDetailProps } from "./layout/master-detail";
 export { NavRail, type NavRailContextValue, type NavRailProps, useNavRail } from "./layout/nav-rail";
 export { SectionHeader, type SectionHeaderProps } from "./layout/section-header";
 export { Pane, type PaneProps, SplitPane, type SplitPaneProps } from "./layout/split-pane";
@@ -116,11 +176,31 @@ export { StatusBar, type StatusBarProps } from "./layout/status-bar";
 export { TopBar, type TopBarProps } from "./layout/top-bar";
 // Overlays, CommandPalette (⌘K) & Toasts
 export type { FloatingAlign, FloatingSide } from "./lib/floating";
+export { type BreadcrumbItem, Breadcrumbs, type BreadcrumbsProps } from "./navigation/breadcrumbs";
+export { Pagination, type PaginationProps } from "./navigation/pagination";
+export { Stepper, type StepperItem, type StepperProps } from "./navigation/stepper";
+export {
+  TableOfContents,
+  type TableOfContentsItem,
+  type TableOfContentsProps,
+} from "./navigation/table-of-contents";
+export { Toolbar, type ToolbarProps } from "./navigation/toolbar";
 export {
   CommandPalette,
   type CommandPaletteItem,
   type CommandPaletteProps,
 } from "./overlays/command-palette";
+export {
+  ConfirmHost,
+  type ConfirmHostProps,
+  type ConfirmOptions,
+  type ConfirmService,
+  type PromptOptions,
+  useConfirm,
+} from "./overlays/confirm";
+// Desktop actions
+export { ContextMenu, type ContextMenuProps, type ContextMenuTriggerProps } from "./overlays/context-menu";
+export { Drawer, type DrawerProps, type DrawerSide } from "./overlays/drawer";
 export {
   Menu,
   MenuItem,
@@ -130,10 +210,25 @@ export {
   type MenuProps,
   MenuSeparator,
   type MenuSeparatorProps,
+  type MenuTriggerProps,
 } from "./overlays/menu";
+export {
+  MenuRadioGroup,
+  type MenuRadioGroupProps,
+  MenuRadioItem,
+  type MenuRadioItemProps,
+} from "./overlays/menu-radio";
+export { MenuSub, type MenuSubProps } from "./overlays/menu-sub";
+export { Menubar, MenubarMenu, type MenubarMenuProps, type MenubarProps } from "./overlays/menubar";
 export { Modal, type ModalProps, type ModalSize } from "./overlays/modal";
 export { Popover, type PopoverProps, type PopoverTriggerProps } from "./overlays/popover";
 export { Portal, type PortalProps } from "./overlays/portal";
+export {
+  type ShortcutGroup,
+  type ShortcutItem,
+  ShortcutsSheet,
+  type ShortcutsSheetProps,
+} from "./overlays/shortcuts-sheet";
 export {
   type ToastAction,
   type ToastContextValue,
@@ -158,6 +253,7 @@ export {
 } from "./primitives/hairline-grid";
 export { ScrollArea, type ScrollAreaProps } from "./primitives/scroll-area";
 export { type SpaceToken, Stack, type StackProps } from "./primitives/stack";
+export { StickToBottom, type StickToBottomProps } from "./primitives/stick-to-bottom";
 export {
   Surface,
   type SurfaceBorder,
@@ -168,7 +264,28 @@ export {
 } from "./primitives/surface";
 // Engineering SVG telemetry
 export { AreaChart, type AreaChartProps, type AreaChartSeries } from "./telemetry/area-chart";
+export {
+  BarChart,
+  type BarChartCategory,
+  type BarChartProps,
+  type BarChartSeries,
+} from "./telemetry/bar-chart";
+export { BarsList, type BarsListItem, type BarsListProps } from "./telemetry/bars-list";
+export { BulletChart, type BulletChartProps, type BulletChartRange } from "./telemetry/bullet-chart";
+export type { ChartCurve } from "./telemetry/chart-model";
+export type { CompositionChartItem, CompositionChartProps } from "./telemetry/composition-chart";
+export { DonutChart, type DonutChartProps } from "./telemetry/donut-chart";
+export { Gauge, type GaugeProps } from "./telemetry/gauge";
+export { Histogram, type HistogramProps } from "./telemetry/histogram";
+export { ScatterChart, type ScatterChartProps, type ScatterChartPoint, type ScatterChartSeries } from "./telemetry/scatter-chart";
+export { Heatmap, type HeatmapProps, type HeatmapAxis, type HeatmapCell } from "./telemetry/heatmap";
+export { Treemap, type TreemapProps, type TreemapNode } from "./telemetry/treemap";
+export { Legend, type LegendItem, type LegendProps } from "./telemetry/legend";
+export { LineChart, type LineChartProps, type LineChartSeries } from "./telemetry/line-chart";
 export { Sparkline, type SparklineProps, type TelemetryTone } from "./telemetry/sparkline";
+export { StackedBarChart, type StackedBarChartProps } from "./telemetry/stacked-bar-chart";
+export { Tracker, type TrackerItem, type TrackerProps } from "./telemetry/tracker";
+export { WaffleChart, type WaffleChartProps } from "./telemetry/waffle-chart";
 // Theme & OKLCH engine
 export { contrastRatio, formatOklch, oklchToSrgb, parseColorToOklch, srgbToOklch } from "./theme/color";
 export {
@@ -195,7 +312,6 @@ export type {
   RootikThemeTokens,
   ThemeMode,
 } from "./theme/types";
-
 // Typography & Markdown Prose
 export {
   Blockquote,

@@ -120,8 +120,10 @@
     text-decoration-color: var(--rk-primary);
   }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-prose a {
-    text-decoration-color: currentColor;
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-prose a {
+      text-decoration-color: currentColor;
+    }
   }
 
   .rk-prose :where(ul, ol) {
@@ -167,9 +169,11 @@
     text-wrap: pretty;
   }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-prose blockquote {
-    background-color: var(--rk-bg-recessed);
-    border-left-width: 3px;
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-prose blockquote {
+      background-color: var(--rk-bg-recessed);
+      border-left-width: 3px;
+    }
   }
 
   .rk-prose blockquote > :last-child {

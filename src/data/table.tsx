@@ -1,4 +1,11 @@
-import type { HTMLAttributes, Ref, TableHTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from "react";
+import type {
+  CSSProperties,
+  HTMLAttributes,
+  Ref,
+  TableHTMLAttributes,
+  TdHTMLAttributes,
+  ThHTMLAttributes,
+} from "react";
 import { cx } from "../lib/cx";
 
 export type TableSortDirection = "asc" | "desc" | "none";
@@ -7,6 +14,8 @@ export type TableAlign = "start" | "center" | "end";
 export interface TableProps extends TableHTMLAttributes<HTMLTableElement> {
   readonly ref?: Ref<HTMLTableElement>;
   readonly stickyHeader?: boolean;
+  /** Bounds the table's scroll wrapper; sticky headers default to min(60dvh, 30rem). */
+  readonly maxHeight?: CSSProperties["maxHeight"];
   readonly compact?: boolean;
   readonly bordered?: boolean;
   readonly wrapperClassName?: string;
@@ -15,6 +24,7 @@ export interface TableProps extends TableHTMLAttributes<HTMLTableElement> {
 export function Table({
   ref,
   stickyHeader = false,
+  maxHeight,
   compact = false,
   bordered = false,
   className,
@@ -26,6 +36,7 @@ export function Table({
       className={cx("rk-table-wrap", wrapperClassName)}
       data-rk-sticky={stickyHeader ? "true" : undefined}
       data-rk-bordered={bordered ? "true" : undefined}
+      style={maxHeight !== undefined ? { maxHeight } : undefined}
     >
       <table
         ref={ref}

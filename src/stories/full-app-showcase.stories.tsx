@@ -25,12 +25,16 @@ import {
   Badge,
   Button,
   type ClarityMode,
+  Combobox,
   CommandPalette,
   type CommandPaletteItem,
+  CopyButton,
+  DatePicker,
+  Drawer,
   Field,
+  FileDrop,
   Heading,
   IconButton,
-  Input,
   Kbd,
   KeyValue,
   Label,
@@ -39,17 +43,18 @@ import {
   Menu,
   MenuItem,
   MenuLabel,
-  Modal,
+  MultiSelect,
   NavGroup,
   NavItem,
   NavRail,
+  NumberInput,
   Pane,
+  PasswordInput,
   ProportionBar,
   RootikProvider,
   ScrollArea,
   SectionHeader,
   SegmentedControl,
-  Select,
   SlashFilter,
   Sparkline,
   SplitPane,
@@ -175,7 +180,7 @@ function ShowcaseApp({
   const [processes, setProcesses] = useState<readonly ProcessItem[]>(INITIAL_PROCESSES);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [mtu, setMtu] = useState("1420");
+  const [mtu, setMtu] = useState<number | null>(1420);
 
   const filteredProcesses = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -603,7 +608,7 @@ function ShowcaseApp({
         items={commands}
       />
 
-      <Modal
+      <Drawer
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         size="sm"
@@ -627,18 +632,69 @@ function ShowcaseApp({
         }
       >
         <Stack gap={3}>
+          <CopyButton value="rootik://interface/utun4" copiedLabel="Скопировано">
+            Копировать адрес интерфейса
+          </CopyButton>
+          <Field label="Ключ доступа">
+            {(field) => (
+              <PasswordInput
+                {...field}
+                defaultValue="rootik-local"
+                showLabel="Показать ключ"
+                hideLabel="Скрыть ключ"
+              />
+            )}
+          </Field>
+          <Field label="Дата обслуживания">
+            {(field) => (
+              <DatePicker
+                {...field}
+                referenceDate="2026-12-09"
+                calendarLabel="Дата обслуживания"
+                openCalendarLabel="Открыть календарь"
+              />
+            )}
+          </Field>
+          <FileDrop
+            label="Файл конфигурации"
+            accept=".json,application/json"
+            onFilesChange={(files) => {
+              if (files[0]) toast({ title: "Файл выбран", description: files[0].name });
+            }}
+          />
           <Field label="MTU" htmlFor="showcase-mtu">
-            <Input id="showcase-mtu" mono value={mtu} onChange={(e) => setMtu(e.currentTarget.value)} />
+            {(field) => (
+              <NumberInput {...field} mono value={mtu} onValueChange={setMtu} min={576} max={9000} unit="B" />
+            )}
           </Field>
           <Field label="DNS-резолвер" htmlFor="showcase-dns">
-            <Select id="showcase-dns" mono defaultValue="cf">
-              <option value="cf">Cloudflare DoH (1.1.1.1)</option>
-              <option value="q9">Quad9 DoT (9.9.9.9)</option>
-              <option value="local">System Resolver</option>
-            </Select>
+            {(field) => (
+              <Combobox
+                {...field}
+                mono
+                defaultValue="cf"
+                options={[
+                  { value: "cf", label: "Cloudflare DoH (1.1.1.1)" },
+                  { value: "q9", label: "Quad9 DoT (9.9.9.9)" },
+                  { value: "local", label: "System Resolver" },
+                ]}
+              />
+            )}
+          </Field>
+          <Field label="Протоколы маршрутизации">
+            {(field) => (
+              <MultiSelect
+                {...field}
+                defaultValue={["tcp"]}
+                options={[
+                  { value: "tcp", label: "TCP" },
+                  { value: "udp", label: "UDP" },
+                ]}
+              />
+            )}
           </Field>
         </Stack>
-      </Modal>
+      </Drawer>
     </>
   );
 }

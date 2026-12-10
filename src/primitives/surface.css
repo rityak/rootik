@@ -54,10 +54,12 @@
   }
 
   /* Minimalism / High-Clarity & reduced-transparency override */
-  .rk-root[data-rk-clarity="minimal"] .rk-surface[data-rk-surface="shell"] {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background-color: var(--rk-bg-shell-solid);
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-surface[data-rk-surface="shell"] {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background-color: var(--rk-bg-shell-solid);
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {

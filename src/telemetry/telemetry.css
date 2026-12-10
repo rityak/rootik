@@ -72,14 +72,20 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--rk-space-4);
+    gap: var(--rk-space-2) var(--rk-space-4);
+    flex: 1 1 24em;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .rk-area-chart-legend-item {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--rk-space-2);
     color: var(--rk-primary);
+    min-width: 0;
+    max-width: 100%;
   }
 
   .rk-area-chart-swatch {
@@ -90,7 +96,7 @@
     flex-shrink: 0;
   }
 
-  .rk-area-chart-legend-item[data-rk-dashed="true"] .rk-area-chart-swatch {
+  .rk-area-chart-legend-item[data-rk-dashed="true"] .rk-area-chart-swatch[data-rk-marker="line"] {
     width: 12px;
     height: 0;
     border-radius: 0;
@@ -99,16 +105,26 @@
   }
 
   .rk-area-chart-series-name {
+    min-width: 0;
+    flex: 0 1 auto;
     color: var(--rk-fg-secondary);
+    overflow-wrap: anywhere;
   }
 
   .rk-area-chart-series-val {
+    flex: 0 0 auto;
+    min-width: 0;
+    max-width: 100%;
     color: var(--rk-fg-primary);
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   .rk-area-chart-time {
+    min-width: 0;
+    max-width: 100%;
     color: var(--rk-fg-muted);
+    overflow-wrap: anywhere;
   }
 
   .rk-area-chart-time[data-rk-hovered="true"] {
@@ -133,6 +149,12 @@
     color: var(--rk-primary);
   }
 
+  .rk-area-chart-sample {
+    fill: var(--rk-bg-surface);
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+
   .rk-area-chart-grid-line {
     stroke: var(--rk-hairline);
     stroke-width: 1;
@@ -154,48 +176,50 @@
   }
 
   /* Clarity: Minimal (A11y) — disable gradient fills, thicken strokes, dash secondary series */
-  .rk-root[data-rk-clarity="minimal"] .rk-sparkline-area,
-  .rk-root[data-rk-clarity="minimal"] .rk-area-chart-fill {
-    display: none;
-  }
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-sparkline-area,
+    :scope[data-rk-clarity="minimal"] .rk-area-chart-fill {
+      display: none;
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-sparkline-line,
-  .rk-root[data-rk-clarity="minimal"] .rk-area-chart-line {
-    stroke-width: 2;
-  }
+    :scope[data-rk-clarity="minimal"] .rk-sparkline-line,
+    :scope[data-rk-clarity="minimal"] .rk-area-chart-line {
+      stroke-width: 2;
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-area-chart-series[data-rk-series-idx="1"] .rk-area-chart-line {
-    stroke-dasharray: 5 3;
-  }
+    :scope[data-rk-clarity="minimal"] .rk-area-chart-series[data-rk-series-idx="1"] .rk-area-chart-line {
+      stroke-dasharray: 5 3;
+    }
 
-  .rk-root[data-rk-clarity="minimal"]
-    .rk-area-chart-series:not([data-rk-series-idx="0"]):not([data-rk-series-idx="1"])
-    .rk-area-chart-line {
-    stroke-dasharray: 2 3;
-  }
+    :scope[data-rk-clarity="minimal"]
+      .rk-area-chart-series:not([data-rk-series-idx="0"]):not([data-rk-series-idx="1"])
+      .rk-area-chart-line {
+      stroke-dasharray: 2 3;
+    }
 
-  .rk-root[data-rk-clarity="minimal"]
-    .rk-area-chart-legend-item[data-rk-series-idx="1"]
-    .rk-area-chart-swatch {
-    width: 12px;
-    height: 0;
-    border-radius: 0;
-    background-color: transparent;
-    border-top: 2px dashed currentColor;
-  }
+    :scope[data-rk-clarity="minimal"]
+      .rk-area-chart-legend-item[data-rk-series-idx="1"]
+      .rk-area-chart-swatch[data-rk-marker="line"] {
+      width: 12px;
+      height: 0;
+      border-radius: 0;
+      background-color: transparent;
+      border-top: 2px dashed currentColor;
+    }
 
-  .rk-root[data-rk-clarity="minimal"]
-    .rk-area-chart-legend-item:not([data-rk-series-idx="0"]):not([data-rk-series-idx="1"])
-    .rk-area-chart-swatch {
-    width: 12px;
-    height: 0;
-    border-radius: 0;
-    background-color: transparent;
-    border-top: 2px dotted currentColor;
-  }
+    :scope[data-rk-clarity="minimal"]
+      .rk-area-chart-legend-item:not([data-rk-series-idx="0"]):not([data-rk-series-idx="1"])
+      .rk-area-chart-swatch[data-rk-marker="line"] {
+      width: 12px;
+      height: 0;
+      border-radius: 0;
+      background-color: transparent;
+      border-top: 2px dotted currentColor;
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-area-chart-crosshair {
-    stroke: var(--rk-fg-primary);
+    :scope[data-rk-clarity="minimal"] .rk-area-chart-crosshair {
+      stroke: var(--rk-fg-primary);
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {

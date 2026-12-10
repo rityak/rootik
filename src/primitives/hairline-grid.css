@@ -54,11 +54,13 @@
       0 var(--rk-hairline-width) 0 0 var(--rk-hairline);
   }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-hairline-tile[data-rk-active="true"] {
-    background-color: var(--rk-bg-surface-raised);
-    box-shadow:
-      inset 3px 0 0 var(--rk-primary),
-      var(--rk-hairline-width) 0 0 0 var(--rk-hairline),
-      0 var(--rk-hairline-width) 0 0 var(--rk-hairline);
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-hairline-tile[data-rk-active="true"] {
+      background-color: var(--rk-bg-surface-raised);
+      box-shadow:
+        inset 3px 0 0 var(--rk-primary),
+        var(--rk-hairline-width) 0 0 0 var(--rk-hairline),
+        0 var(--rk-hairline-width) 0 0 var(--rk-hairline);
+    }
   }
 }

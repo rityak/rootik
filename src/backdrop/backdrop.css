@@ -98,12 +98,14 @@
   }
 
   /* Minimalism / High-Clarity & reduced-transparency strip all decorative atmosphere */
-  .rk-root[data-rk-clarity="minimal"] .rk-backdrop-canvas,
-  .rk-root[data-rk-clarity="minimal"] .rk-backdrop-static,
-  .rk-root[data-rk-clarity="minimal"] .rk-backdrop-image,
-  .rk-root[data-rk-clarity="minimal"] .rk-backdrop-scrim,
-  .rk-root[data-rk-clarity="minimal"] .rk-backdrop-grain {
-    display: none;
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-backdrop-canvas,
+    :scope[data-rk-clarity="minimal"] .rk-backdrop-static,
+    :scope[data-rk-clarity="minimal"] .rk-backdrop-image,
+    :scope[data-rk-clarity="minimal"] .rk-backdrop-scrim,
+    :scope[data-rk-clarity="minimal"] .rk-backdrop-grain {
+      display: none;
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {

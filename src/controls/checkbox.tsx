@@ -9,6 +9,7 @@ import {
 } from "react";
 import { cx } from "../lib/cx";
 import { useMergedRefs } from "../lib/merge-refs";
+import { useFormReset } from "./form-control";
 
 export type CheckboxVariant = "box" | "bracket";
 
@@ -49,9 +50,17 @@ export function Checkbox({
   const inputId = id ?? autoId;
   const descId = `${inputId}-desc`;
   const innerRef = useRef<HTMLInputElement>(null);
-  const mergedRef = useMergedRefs(innerRef, ref);
+  const [input, setInput] = useState<HTMLInputElement | null>(null);
+  const mergedRef = useMergedRefs(innerRef, setInput, ref);
   const [internal, setInternal] = useState(defaultChecked);
   const isChecked = checked !== undefined ? checked : internal;
+  useFormReset(input, () => {
+    if (checked === undefined) setInternal(defaultChecked);
+    if (input) {
+      input.checked = checked ?? defaultChecked;
+      input.indeterminate = indeterminate;
+    }
+  });
 
   useEffect(() => {
     if (innerRef.current) {

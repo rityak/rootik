@@ -28,8 +28,10 @@
     -webkit-backdrop-filter: blur(4px);
   }
 
-  .rk-root[data-rk-mode="light"] .rk-modal::backdrop {
-    background-color: oklch(0.18 0.015 255 / 0.42);
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-mode="light"] .rk-modal::backdrop {
+      background-color: oklch(0.18 0.015 255 / 0.42);
+    }
   }
 
   .rk-modal-panel {
@@ -339,7 +341,9 @@
     display: inline-flex;
     align-items: center;
     gap: var(--rk-space-2);
-    max-width: 24rem;
+    max-width: min(24rem, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
     padding: var(--rk-space-1) var(--rk-space-3);
     border-radius: var(--rk-radius-sm);
     border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
@@ -348,7 +352,7 @@
     font-size: var(--rk-text-xs);
     line-height: 1.35;
     box-shadow: var(--rk-monolith-shadow);
-    pointer-events: none;
+    pointer-events: auto;
     opacity: 0;
     transition: opacity var(--rk-dur-fast) var(--rk-ease-out);
   }
@@ -373,6 +377,9 @@
   .rk-popover {
     position: fixed;
     z-index: var(--rk-z-overlay);
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow: auto;
     padding: var(--rk-space-3);
     border-radius: var(--rk-radius-md);
     border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
@@ -389,7 +396,7 @@
 
   .rk-menu-popover {
     padding: var(--rk-space-1);
-    min-width: calc(var(--rk-font-size) * 12);
+    min-width: min(calc(var(--rk-font-size) * 12), calc(100vw - 16px));
   }
 
   .rk-menu {
@@ -627,56 +634,64 @@
   /* =========================================================================
      Clarity: Minimal & Reduced Transparency
      ========================================================================= */
-  .rk-root[data-rk-clarity="minimal"] .rk-modal::backdrop,
-  .rk-root[data-rk-mode="light"][data-rk-clarity="minimal"] .rk-modal::backdrop {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    background-color: oklch(0.06 0 0 / 0.82);
-  }
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-modal::backdrop,
+    :scope[data-rk-mode="light"][data-rk-clarity="minimal"] .rk-modal::backdrop {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background-color: oklch(0.06 0 0 / 0.82);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-command-item[data-rk-active="true"],
-  .rk-root[data-rk-clarity="minimal"] .rk-menu-item:hover:not(:disabled),
-  .rk-root[data-rk-clarity="minimal"] .rk-menu-item:focus-visible:not(:disabled) {
-    background-color: var(--rk-bg-recessed);
-    box-shadow: inset 0 0 0 1px var(--rk-primary);
-    color: var(--rk-fg-primary);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-command-item[data-rk-active="true"],
+    :scope[data-rk-clarity="minimal"] .rk-menu-item:hover:not(:disabled),
+    :scope[data-rk-clarity="minimal"] .rk-menu-item:focus-visible:not(:disabled) {
+      background-color: var(--rk-bg-recessed);
+      box-shadow: inset 0 0 0 1px var(--rk-primary);
+      color: var(--rk-fg-primary);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-menu-item:focus-visible:not(:disabled) {
-    outline: 2px solid var(--rk-primary);
-    outline-offset: -2px;
-  }
+    :scope[data-rk-clarity="minimal"] .rk-menu-item:focus-visible:not(:disabled) {
+      outline: 2px solid var(--rk-primary);
+      outline-offset: -2px;
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-command-item[data-rk-tone="danger"][data-rk-active="true"],
-  .rk-root[data-rk-clarity="minimal"] .rk-menu-item[data-rk-tone="danger"]:hover:not(:disabled),
-  .rk-root[data-rk-clarity="minimal"] .rk-menu-item[data-rk-tone="danger"]:focus-visible:not(:disabled) {
-    background-color: var(--rk-bg-recessed);
-    box-shadow: inset 0 0 0 1px var(--rk-danger);
-    color: var(--rk-on-danger-container);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-command-item[data-rk-tone="danger"][data-rk-active="true"],
+    :scope[data-rk-clarity="minimal"] .rk-menu-item[data-rk-tone="danger"]:hover:not(:disabled),
+    :scope[data-rk-clarity="minimal"] .rk-menu-item[data-rk-tone="danger"]:focus-visible:not(:disabled) {
+      background-color: var(--rk-bg-recessed);
+      box-shadow: inset 0 0 0 1px var(--rk-danger);
+      color: var(--rk-on-danger-container);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-command-item[data-rk-active="true"]::before,
-  .rk-root[data-rk-clarity="minimal"] .rk-toast::before {
-    width: 3px;
-  }
+    :scope[data-rk-clarity="minimal"] .rk-command-item[data-rk-active="true"]::before,
+    :scope[data-rk-clarity="minimal"] .rk-toast::before {
+      width: 3px;
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-toast-action {
-    background-color: var(--rk-bg-recessed);
-    border-color: var(--rk-primary);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-toast-action {
+      background-color: var(--rk-bg-recessed);
+      border-color: var(--rk-primary);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-toast-action:hover,
-  .rk-root[data-rk-clarity="minimal"] .rk-modal-close:hover,
-  .rk-root[data-rk-clarity="minimal"] .rk-toast-close:hover {
-    background-color: var(--rk-bg-surface-raised);
+    :scope[data-rk-clarity="minimal"] .rk-toast-action:hover,
+    :scope[data-rk-clarity="minimal"] .rk-modal-close:hover,
+    :scope[data-rk-clarity="minimal"] .rk-toast-close:hover {
+      background-color: var(--rk-bg-surface-raised);
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    .rk-modal::backdrop,
-    .rk-root[data-rk-mode="light"] .rk-modal::backdrop {
+    .rk-modal::backdrop {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       background-color: oklch(0.06 0 0 / 0.8);
+    }
+    @scope (.rk-root) to (.rk-root) {
+      :scope[data-rk-mode="light"] .rk-modal::backdrop {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background-color: oklch(0.06 0 0 / 0.8);
+      }
     }
 
     .rk-command-item[data-rk-active="true"],

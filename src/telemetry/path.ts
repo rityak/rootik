@@ -13,6 +13,8 @@ export interface PlotBox {
   readonly padBottom?: number;
   readonly min: number;
   readonly max: number;
+  /** Shared sample domain for multiple series; shorter series stop at their last index. */
+  readonly domainLength?: number;
 }
 
 function r(n: number): string {
@@ -34,13 +36,15 @@ export function computeBounds(
       }
     }
   }
-  if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
-    return { min: explicitMin ?? 0, max: explicitMax ?? 1 };
-  }
-  const min = explicitMin ?? lo;
-  const max = explicitMax ?? hi;
-  if (max <= min) {
-    return { min, max: min + 1 };
+  let min = explicitMin !== undefined && Number.isFinite(explicitMin) ? explicitMin : lo;
+  let max = explicitMax !== undefined && Number.isFinite(explicitMax) ? explicitMax : hi;
+  if (!Number.isFinite(min)) min = Number.isFinite(max) ? Math.min(0, max) : 0;
+  if (!Number.isFinite(max)) max = Math.max(1, min);
+  if (max < min) [min, max] = [max, min];
+  if (max === min) {
+    const delta = Math.max(1, Math.abs(min) * 0.01);
+    max = Math.min(Number.MAX_VALUE, min + delta);
+    if (max === min) min = Math.max(-Number.MAX_VALUE, min - delta);
   }
   return { min, max };
 }
@@ -56,12 +60,15 @@ export function mapSeriesToPoints(values: readonly number[], box: PlotBox): read
   const padB = box.padBottom ?? 0;
   const plotW = Math.max(1, box.width - padL - padR);
   const plotH = Math.max(1, box.height - padT - padB);
-  const span = Math.max(1e-6, box.max - box.min);
+  // Dividing before subtraction avoids Infinity when finite bounds straddle ±MAX_VALUE.
+  const scale = Math.max(1, Math.abs(box.min), Math.abs(box.max));
+  const span = box.max / scale - box.min / scale;
+  const normalize = (value: number) => (span > 0 ? (value / scale - box.min / scale) / span : 0.5);
 
-  if (count === 1) {
+  if (count === 1 && box.domainLength === undefined) {
     const raw = values[0] ?? box.min;
     const v = Number.isFinite(raw) ? raw : box.min;
-    const norm = (v - box.min) / span;
+    const norm = normalize(v);
     const y = padT + (1 - Math.min(1, Math.max(0, norm))) * plotH;
     return [
       { x: padL, y, value: v },
@@ -71,8 +78,8 @@ export function mapSeriesToPoints(values: readonly number[], box: PlotBox): read
 
   return values.map((raw, i) => {
     const v = Number.isFinite(raw) ? raw : box.min;
-    const x = padL + (i / (count - 1)) * plotW;
-    const norm = (v - box.min) / span;
+    const x = padL + (i / Math.max(1, (box.domainLength ?? count) - 1)) * plotW;
+    const norm = normalize(v);
     const y = padT + (1 - Math.min(1, Math.max(0, norm))) * plotH;
     return { x, y, value: v };
   });
@@ -112,4 +119,27 @@ export function buildBezierArea(points: readonly SvgPoint[], baselineY: number):
     return "";
   }
   return `${line} L ${r(last.x)} ${r(baselineY)} L ${r(first.x)} ${r(baselineY)} Z`;
+}
+
+/** Piecewise data-preserving curves; callers split missing samples into separate segments. */
+export function buildCurveLine(points: readonly SvgPoint[], curve: "linear" | "smooth" | "step"): string {
+  if (curve === "smooth") return buildBezierLine(points);
+  const first = points[0];
+  if (!first) return "";
+  let path = `M ${r(first.x)} ${r(first.y)}`;
+  for (const point of points.slice(1))
+    path += curve === "step" ? ` H ${r(point.x)} V ${r(point.y)}` : ` L ${r(point.x)} ${r(point.y)}`;
+  return path;
+}
+export function buildCurveArea(
+  points: readonly SvgPoint[],
+  baseline: number,
+  curve: "linear" | "smooth" | "step",
+): string {
+  const first = points[0],
+    last = points.at(-1),
+    line = buildCurveLine(points, curve);
+  return first && last && line
+    ? `${line} L ${r(last.x)} ${r(baseline)} L ${r(first.x)} ${r(baseline)} Z`
+    : "";
 }
