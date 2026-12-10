@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: Typecheck, lint, build
+    name: Types, build, package and browser checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -30,8 +30,9 @@ jobs:
         run: bunx biome ci .
       - run: bun run build
       - run: bun run check:dist
-      - name: Pack
-        run: npm pack --dry-run
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run check:consumer
+      - run: bun run check:browser
 
   stories:
     name: Ladle build

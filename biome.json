@@ -4,6 +4,8 @@
     "includes": [
       "src/**",
       "scripts/**",
+      "docs/scripts/verification/**",
+      "docs/scripts/consumer-smoke/**",
       ".ladle/**",
       "!.ladle/build",
       "*.json",
@@ -29,7 +31,7 @@
   },
   "overrides": [
     {
-      "includes": ["vite.config.ts", "vite.lib.config.ts", "scripts/**"],
+      "includes": ["vite.config.ts", "vite.lib.config.ts", "scripts/**", "docs/scripts/**"],
       "linter": {
         "rules": {
           "correctness": {

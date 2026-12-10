@@ -1288,95 +1288,102 @@
   /* =========================================================================
      Clarity: Minimal (A11y) & Reduced Motion / Transparency Overrides
      ========================================================================= */
-  .rk-root[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="soft"] {
-    background-color: var(--rk-bg-recessed);
-    border-color: var(--rk-btn-accent);
-  }
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="soft"] {
+      background-color: var(--rk-bg-recessed);
+      border-color: var(--rk-btn-accent);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="soft"]:hover:not(:disabled) {
-    background-color: var(--rk-bg-surface-raised);
-    border-color: var(--rk-btn-accent);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="soft"]:hover:not(:disabled) {
+      background-color: var(--rk-bg-surface-raised);
+      border-color: var(--rk-btn-accent);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="danger"] {
-    background-color: var(--rk-bg-recessed);
-    border-color: var(--rk-danger);
-    color: var(--rk-on-danger-container);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="danger"] {
+      background-color: var(--rk-bg-recessed);
+      border-color: var(--rk-danger);
+      color: var(--rk-on-danger-container);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="danger"]:hover:not(:disabled) {
-    background-color: var(--rk-danger);
-    border-color: var(--rk-danger);
-    color: var(--rk-on-danger);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="danger"]:hover:not(:disabled) {
+      background-color: var(--rk-danger);
+      border-color: var(--rk-danger);
+      color: var(--rk-on-danger);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="secondary"][data-rk-active="true"],
-  .rk-root[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="ghost"][data-rk-active="true"] {
-    background-color: var(--rk-bg-surface-raised);
-    border-color: var(--rk-btn-accent);
-    color: var(--rk-fg-primary);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="secondary"][data-rk-active="true"],
+    :scope[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="ghost"][data-rk-active="true"] {
+      background-color: var(--rk-bg-surface-raised);
+      border-color: var(--rk-btn-accent);
+      color: var(--rk-fg-primary);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="bracket"][data-rk-active="true"] {
-    background-color: var(--rk-bg-surface-raised);
-    box-shadow: inset 0 0 0 1px var(--rk-btn-accent);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-btn[data-rk-variant="bracket"][data-rk-active="true"] {
+      background-color: var(--rk-bg-surface-raised);
+      box-shadow: inset 0 0 0 1px var(--rk-btn-accent);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-nav-item[data-rk-active="true"] {
-    background-color: var(--rk-bg-surface-raised);
-    color: var(--rk-fg-primary);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-nav-item[data-rk-active="true"] {
+      background-color: var(--rk-bg-surface-raised);
+      color: var(--rk-fg-primary);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-nav-item[data-rk-active="true"]::before {
-    width: 3px;
-  }
+    :scope[data-rk-clarity="minimal"] .rk-nav-item[data-rk-active="true"]::before {
+      width: 3px;
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-segment[data-rk-active="true"] {
-    background-color: var(--rk-bg-surface-raised);
-    border-color: var(--rk-seg-fg);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-segment[data-rk-active="true"] {
+      background-color: var(--rk-bg-surface-raised);
+      border-color: var(--rk-seg-fg);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-slash-filter {
-    background-color: var(--rk-bg-recessed);
-  }
+    :scope[data-rk-clarity="minimal"] .rk-slash-filter {
+      background-color: var(--rk-bg-recessed);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-btn-spinner {
-    animation: none;
-  }
+    :scope[data-rk-clarity="minimal"] .rk-btn-spinner {
+      animation: none;
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-window-controls[data-rk-variant="macos"] .rk-win-btn > svg {
-    opacity: 0.95;
-  }
+    /* Thumb position communicates the native value without a gradient track. */
+    :scope[data-rk-clarity="minimal"] .rk-slider::-webkit-slider-runnable-track {
+      background: var(--rk-bg-recessed);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-btn:focus-visible,
-  .rk-root[data-rk-clarity="minimal"] .rk-switch:focus-visible,
-  .rk-root[data-rk-clarity="minimal"] .rk-slider:focus-visible,
-  .rk-root[data-rk-clarity="minimal"] .rk-window-controls[data-rk-variant="macos"] .rk-win-btn:focus-visible {
-    outline: 2px solid var(--rk-primary);
-    outline-offset: 2px;
-  }
+    :scope[data-rk-clarity="minimal"] .rk-window-controls[data-rk-variant="macos"] .rk-win-btn > svg {
+      opacity: 0.95;
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-checkbox:has(.rk-checkbox-native:focus-visible) .rk-checkbox-box,
-  .rk-root[data-rk-clarity="minimal"]
-    .rk-checkbox:has(.rk-checkbox-native:focus-visible)
-    .rk-checkbox-bracket {
-    outline: 2px solid var(--rk-primary);
-    outline-offset: 2px;
-  }
+    :scope[data-rk-clarity="minimal"] .rk-btn:focus-visible,
+    :scope[data-rk-clarity="minimal"] .rk-switch:focus-visible,
+    :scope[data-rk-clarity="minimal"] .rk-slider:focus-visible,
+    :scope[data-rk-clarity="minimal"] .rk-window-controls[data-rk-variant="macos"] .rk-win-btn:focus-visible {
+      outline: 2px solid var(--rk-primary);
+      outline-offset: 2px;
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-input-shell:focus-within,
-  .rk-root[data-rk-clarity="minimal"] .rk-select-shell:focus-within,
-  .rk-root[data-rk-clarity="minimal"] .rk-textarea:focus,
-  .rk-root[data-rk-clarity="minimal"] .rk-slash-filter[data-rk-variant="inline"]:focus-within {
-    box-shadow: none;
-    outline: 2px solid var(--rk-primary);
-    outline-offset: 1px;
-  }
+    :scope[data-rk-clarity="minimal"] .rk-checkbox:has(.rk-checkbox-native:focus-visible) .rk-checkbox-box,
+    :scope[data-rk-clarity="minimal"]
+      .rk-checkbox:has(.rk-checkbox-native:focus-visible)
+      .rk-checkbox-bracket {
+      outline: 2px solid var(--rk-primary);
+      outline-offset: 2px;
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-input-shell[data-rk-invalid="true"]:focus-within,
-  .rk-root[data-rk-clarity="minimal"] .rk-select-shell[data-rk-invalid="true"]:focus-within,
-  .rk-root[data-rk-clarity="minimal"] .rk-textarea[data-rk-invalid="true"]:focus {
-    outline-color: var(--rk-danger);
+    :scope[data-rk-clarity="minimal"] .rk-input-shell:focus-within,
+    :scope[data-rk-clarity="minimal"] .rk-select-shell:focus-within,
+    :scope[data-rk-clarity="minimal"] .rk-textarea:focus,
+    :scope[data-rk-clarity="minimal"] .rk-slash-filter[data-rk-variant="inline"]:focus-within {
+      box-shadow: none;
+      outline: 2px solid var(--rk-primary);
+      outline-offset: 1px;
+    }
+
+    :scope[data-rk-clarity="minimal"] .rk-input-shell[data-rk-invalid="true"]:focus-within,
+    :scope[data-rk-clarity="minimal"] .rk-select-shell[data-rk-invalid="true"]:focus-within,
+    :scope[data-rk-clarity="minimal"] .rk-textarea[data-rk-invalid="true"]:focus {
+      outline-color: var(--rk-danger);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1386,6 +1393,10 @@
   }
 
   @media (prefers-reduced-transparency: reduce) {
+    .rk-slider::-webkit-slider-runnable-track {
+      background: var(--rk-bg-recessed);
+    }
+
     .rk-btn[data-rk-variant="soft"],
     .rk-btn[data-rk-variant="danger"] {
       background-color: var(--rk-bg-recessed);

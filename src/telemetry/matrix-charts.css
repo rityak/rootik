@@ -1,0 +1,140 @@
+@layer rootik {
+  .rk-heatmap,
+  .rk-treemap {
+    width: 100%;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .rk-heatmap-viewport {
+    max-width: 100%;
+    overflow: auto;
+  }
+  .rk-heatmap-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-xs);
+  }
+  .rk-heatmap-table caption {
+    color: var(--rk-fg-primary);
+    text-align: start;
+    padding-block-end: var(--rk-space-2);
+  }
+  .rk-heatmap-table th,
+  .rk-heatmap-table td {
+    border: 1px solid var(--rk-hairline);
+    min-width: 4em;
+    white-space: nowrap;
+  }
+  .rk-heatmap-table th {
+    padding: var(--rk-space-2) var(--rk-space-3);
+    background: var(--rk-bg-workspace);
+    color: var(--rk-fg-secondary);
+    text-align: start;
+    font-weight: 500;
+  }
+  .rk-heatmap-cell {
+    background: var(--rk-bg-workspace);
+    text-align: center;
+    padding: 0;
+  }
+  .rk-heatmap-cell[data-rk-intensity="1"] {
+    background: color-mix(in oklch, currentColor 12%, var(--rk-bg-workspace));
+  }
+  .rk-heatmap-cell[data-rk-intensity="2"] {
+    background: color-mix(in oklch, currentColor 22%, var(--rk-bg-workspace));
+  }
+  .rk-heatmap-cell[data-rk-intensity="3"] {
+    background: color-mix(in oklch, currentColor 32%, var(--rk-bg-workspace));
+  }
+  .rk-heatmap-cell[data-rk-intensity="4"] {
+    background: color-mix(in oklch, currentColor 40%, var(--rk-bg-workspace));
+  }
+  .rk-heatmap-cell[data-rk-missing] {
+    color: var(--rk-fg-muted);
+  }
+  .rk-heatmap-cell > span,
+  .rk-heatmap-button {
+    display: block;
+    width: 100%;
+    padding: var(--rk-space-2) var(--rk-space-3);
+    color: var(--rk-fg-primary);
+  }
+  .rk-heatmap-button {
+    appearance: none;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+  .rk-heatmap-button:disabled {
+    color: var(--rk-fg-disabled);
+    cursor: default;
+  }
+  .rk-heatmap-button:focus-visible,
+  .rk-heatmap-cell[data-rk-active] {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: -2px;
+  }
+  .rk-treemap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rk-space-2);
+  }
+  .rk-treemap-plot {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    background: var(--rk-bg-workspace);
+  }
+  .rk-treemap-plot:focus-visible {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: 2px;
+  }
+  .rk-treemap-plot > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .rk-treemap-leaf {
+    fill: color-mix(in oklch, currentColor 30%, var(--rk-bg-workspace));
+    stroke: var(--rk-hairline-strong);
+    stroke-width: 1;
+  }
+  .rk-treemap-leaf[data-rk-active] {
+    stroke: var(--rk-primary);
+    stroke-width: 2;
+  }
+  .rk-treemap-leaf-label {
+    position: absolute;
+    left: var(--rk-treemap-x);
+    top: var(--rk-treemap-y);
+    width: var(--rk-treemap-width);
+    height: var(--rk-treemap-height);
+    display: block;
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: var(--rk-space-2);
+    color: var(--rk-fg-primary);
+    font-size: var(--rk-text-xs);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  .rk-treemap-leaf-label > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--rk-fg-secondary);
+    font-family: var(--rk-font-mono);
+  }
+  .rk-treemap-hud {
+    min-width: 0;
+    min-height: 1.4em;
+    overflow-wrap: anywhere;
+    color: var(--rk-fg-secondary);
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-xs);
+  }
+}

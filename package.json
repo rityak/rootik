@@ -51,11 +51,13 @@
     "clean": "bun scripts/clean.ts",
     "dev": "ladle serve --port 61000",
     "build:stories": "ladle build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p docs/scripts/verification/tsconfig.json",
     "lint": "biome check .",
     "format": "biome check --write .",
     "build": "vite build --config vite.lib.config.ts && tsc -p tsconfig.build.json",
     "check:dist": "bun scripts/check-dist.ts",
+    "check:consumer": "bun scripts/check-consumer.ts",
+    "check:browser": "playwright test --config docs/scripts/verification/playwright.config.ts",
     "check": "bun run typecheck && bun run lint && bun run build && bun run check:dist",
     "prepublishOnly": "bun run check"
   },
@@ -72,6 +74,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.5.14",
     "@ladle/react": "^5.1.1",
+    "@playwright/test": "^1.65.2",
     "@tabler/icons-react": "^3.55.0",
     "@types/node": "^24.10.1",
     "@types/react": "^19.3.0",

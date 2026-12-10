@@ -1,34 +1,50 @@
-# Memory (Контекст текущего этапа)
+# Memory (Контекст проекта)
 
-Актуальный рабочий контекст. После Stage 3 Checkup черновые заметки очищены — оставлены только переиспользуемые строительные блоки и ориентиры для Этапа 4.
+Этапы 8–15 завершены; этап 15 и 33 recipes приняты 2026-12-10; пользователь поручил итеративно закрыть весь недостающий пул. Архитектурные решения — DEC-001–DEC-024.
 
----
+## Активная работа
 
-## Активный этап
+[Roadmap](plans/component-completion-roadmap.md) охватывает исходные 87 имён: 54 поведения в 12 группах + 33 recipes. Этапы 9–15 закрыты (29 поведений); все 33 recipes готовы. Активен [этап 16](plans/16-distributions-and-matrices.md): Histogram, Heatmap, ScatterChart, Treemap. Авторизация дана на полную последовательную реализацию; не останавливаться на планировании и не сужать цель до группы. Ещё **25 поведений**, затем общая приёмка всех 87 строк.
 
-**Этап 4 — Оверлеи, структуры данных и SVG-телеметрия (`Status: Active`, план: `docs/plans/04-overlays-and-visualization.md`)**
+## Каталог и следующий пул
 
-- Решения зафиксированы в `DEC-014`:
-  - `RootikProvider` отдаёт `portalContainer` (`.rk-portal-root` с `display: contents`) для всех оверлеев.
-  - Zero-dep позиционер (`src/lib/floating.ts`) + нативный `<dialog>` для `Modal` и `CommandPalette` (`hotkey` opt-in).
-  - Композиционная `Table`, `Tabs`, `Accordion`, `Sparkline` + `AreaChart` на кубических кривых Безье + `Full App Showcase`.
-- Ladle dev-сервер работает на `http://localhost:61000/`.
+- [Ревизия](component-audit.md): 148 core + 29 optional, 14 категорий. Из 163 релизных имён 105 совпадают точно; остальные 58: 33 готовых рецепта, 19 кандидатов, 6 декор. Исторические Need/Partial=0 не завершают цель: все кандидаты/декор включены в обязательный roadmap. Имена не обещают старые props/поведение.
+- Далее: распределения/матрицы; затем media/editors/desktop/decor. Все группы обязательны, прежнее «кандидат» не означает бессрочное откладывание.
+- [Срез перед этапом 8](reference/component-gap-analysis-stage-08.md) — исторический snapshot, текущие числа брать из общей ревизии.
 
-## Переиспользуемые строительные блоки (Этапы 1–3)
+## Приёмка этапа 15 и recipes
 
-- **Токены, утилиты и CSS (`src/styles/`, `src/fonts/`, `src/lib/`):**
-  - `@layer rootik`, сырые каналы `--rk-theme-*` + публичные токены `--rk-bg-*`, `--rk-fg-*`, `--rk-hairline*`, `--rk-primary*`, `--rk-secondary*`, `--rk-tertiary*`, `--rk-success/info/warning/danger*`.
-  - Шкала от `--rk-font-size: 0.8125rem` (`13px`) + `--rk-scale` + `--rk-density`, полы `--rk-text-xs >= 11px` / `--rk-text-sm >= 12px`, `--rk-heading-1..4`, `--rk-prose-measure: 58ch`, `--rk-tracking-upper: 0.05em`, iOS `16px` input guard (`:is(...)`), `.rk-sr-only`, `::selection`.
-  - Опциональные шрифты `rootik/fonts.css` (`Golos Text` variable + `IBM Plex Mono` 400/500/600 + 400-italic, Strategy A).
-  - Приватные хелперы: `src/lib/cx.ts` (`cx`, `RkStyle`), `src/lib/merge-refs.ts` (`mergeRefs`, `useMergedRefs` — React 19 cleanup-safe).
-- **Тема (`src/theme/`):** `RootikProvider`, `useRootikTheme()`, `createTheme()`, `getPresetTheme()`, `themePresets` (`oneDarkNight`, `cobaltMonolith`, `obsidianAmber`), `extractThemeFromImage()`.
-- **Фон и поверхности (`src/backdrop/`, `src/primitives/`):** `Backdrop` (5 режимов + запечённый SVG `FilmGrain`), `DotGrid`, `Surface` (8 материалов + single-blur guard `DEC-009`), `Box`, `Stack`, `Grid`, `HairlineGrid` + `HairlineGridItem`, `Divider`, `ScrollArea`.
-- **Каркас (`src/layout/`):** `AppShell` (`framed` | `flush`, `windowFrame`, container queries `rk-shell <= 680px`), `TopBar` (`dragRegion`), `NavRail` (+ `useNavRail()`), `BottomBar`, `SplitPane` + `Pane`, `StatusBar`, `SectionHeader`.
-- **Типографика и Markdown (`src/typography/`):** `Text`, `Heading`, `Label`, `Link`, `Code`, `CodeBlock`, `Kbd`, `Blockquote`, `Callout`, `Prose`.
-- **Иконки (`src/icons/`):** ядро `Icon` + `IconProvider` + `useRootikIcons()`; опциональный `rootik/icons` (`TablerIcon`, `withRootikIcon`, 28 `/*#__PURE__*/` алиасов над `@tabler/icons-react`).
-- **Контент-сигналы (`src/content/`):** `StatusDot`, `Badge` (`soft` / `bracket` / `outline` / `solid`), `KeyValue` (`<bdi>`, `wrap`), `ProportionBar`, `List` + `ListRow`, `EmptyState`.
-- **Контролы и оконный хром (`src/controls/`):** `Button` (`secondary`/`primary`/`soft`/`ghost`/`danger`/`bracket` + `prefix`), `IconButton`, `NavItem` + `NavGroup`, `SegmentedControl`, `Switch`, `Checkbox` (`box` | `bracket`), `Field`, `Input`, `Textarea`, `Select`, `Slider`, `SlashFilter`, `WindowControls`.
+- `check`, stories, **278/278 browser** (247 прежних + 31 composition), installed tarball types/SSR/hydration/native interactions/assets/tree-shaking и **43 TSX** проходят. [Guide](guides/composition-and-targets.md), [план](plans/15-composition-and-targets.md), DEC-024; baseline — consumer README. Browser suite в этой среде запускался 3 shards 93/93/92 после внешнего SIGTERM монолитного процесса без failures.
+- [33 recipes](guides/composition-recipes.md): 11 TSX modules, SSR всех 33 функций и installed forms/reset/confirm/menu checkbox/Drawer/Modal/toast undo/resize/scope. Ревизия ссылается на каждый anchor. Историческое имя не обещает старые props.
+- Live Ladle desktop dark/rich и 360px/20px light/minimal/reduced: extreme/missing/zero/clamped, document overflow 0px, horizontal axis labels без overlap, console/page errors 0. API/CSS/docs reviews и clean выполнены, созданный Ladle остановлен. Dirty worktree прежних этапов сохранён, публикации/merge нет.
+- Stacked/Bar делят private CategoryChart; signed absolute totals scaled, percent использует отдельные sign scales (иначе теряются tiny opposite-sign samples). Горизонтальные ticks адаптируют density/label budgets. Radial/scalar charts статичны без observers, shares/waffle allocation overflow-safe, native meter отсутствует для missing; raw scalar text отделён от clamped geometry.
+- Для группы 16 переиспользовать private chart-model/chart-dimensions/ChartDataTable, overflow-safe ratio/zero bounds и stable palette. Area/Line используют private Cartesian renderer; Line nullable/unfilled, Area default smooth/fill/min0. Curve builders не соединяют gaps. Legend — native fieldset/list/buttons с hidden IDs и line/square/dot; minimal dash ограничен line marker.
+- Native AT table скрывается внешним clipped div, сама table сохраняет intrinsic width. Floating-point axis ticks дедуплицируются. Signed bars/ranking различают реальный 0/missing; Tracker использует Toolbar roving и readable status/glyph, не clock.
+- MasterDetail сохраняет обе панели и фокус, native Modal pin удерживает owner; simultaneous mount/switch чинит initial focus. ConfirmHost/useConfirm — локальная FIFO очередь с cancellation/async prompt guards. ShortcutsSheet — справка без hotkey engine. TOC сохраняет fragment/history app state и возвращает temporary tabindex при cleanup.
+- Timer использует shared visibility-aware clock с RelativeTime; Spoiler сохраняет controlled preference и временный focus pin; Indicator — logical corners/RTL и marker visible отдельно от native hidden. ColorPicker strict parser не менять на fallback theme parser, native RGB projection сохраняет alpha.
 
-## Окружение
+## Переиспользуемые контракты
 
-- `bun` установлен в `~/.bun/bin/bun`; при запуске из bash добавлять `export PATH="$HOME/.bun/bin:$PATH"`.
+- **Фундамент:** `@layer rootik`; семантические `--rk-*` токены OKLCH; RootikProvider задаёт локальную тему, clarity, density и масштаб от 13px. Backdrop поддерживает animated/baked/static/image/off. Поверхности соблюдают правило одного blur; rootik/fonts.css и rootik/icons опциональны, runtime-зависимостей нет кроме React peers.
+- **Приватные хелперы:** cx, React 19 cleanup-safe mergeRefs/useMergedRefs; useFloating с flip/clamp и повторной привязкой к реально смонтированному popup. useControllableState отделяет user change от reset.
+- **Формы:** Field render prop возвращает FieldControlProps; controlDescribedBy добавляет внешние описания. Fieldset — native fieldset/legend. Группы используют нативные radio/checkbox, RadioGroup требует name. NumberInput передаёт finite number/null; badInput остаётся нативной ошибкой. CheckboxGroup required означает хотя бы один доступный выбранный вариант.
+- **Form lifecycle:** form-control.ts содержит useFormReset (после native default action, preventDefault, смена form owner, отмена timer на unmount), useNativeDisabled (:disabled + наблюдение за native fieldset, включая first-legend exception) и idRefs. Эти утилиты приватные; callback reset не выдаёт изменение выбранного value от имени пользователя.
+- **Выбор:** приватный Picker общий для Combobox/MultiSelect; query и value независимы. SelectionOption label — строка; renderOption задаёт статическое представление. Focus остаётся в input, IDREF появляются вместе с portal DOM. Известные disabled values сохраняются, но не отправляются. MultiSelect применяет выбор сразу; free tokens — TokenField, Apply/Cancel draft — SelectPanel.
+- **Workbench:** private feedback/range нормализует конечные диапазоны без overflow; Spinner/Progress/Skeleton отключают движение по clarity/reduced preferences. DataState не владеет запросом. BusyOverlay сохраняет DOM и local portals через inert; private isElementInert учитывает native modal exception и применяется в dismissable-layer/command-hotkey. Drawer использует Modal, SplitButton — Menu. CopyButton инвалидирует stale promise/timer при смене value/unmount; PasswordInput использует form reset/disabled helpers. Truncate наблюдает размеры/загрузку шрифтов и показывает существующий Tooltip только при overflow.
+- **Данные/инспекторы:** private table-model/collection-model валидируют ID и дают stable sort / bounded flatten. Tree разделяет selection/focus и чинит collapse/remove; renderLabel статический. JsonView ограничивает видимые ветки и copy, JSON Pointer экранируется по RFC 6901, descriptors читаются без getters. StickToBottom запоминает data-rk-scroll-anchor; LogView получает bounded app-owned tail. Shared relative-clock использует один visibility-aware interval на Document только при opt-in подписчиках.
+- **Расширенные формы:** private calendar-date использует UTC fields только для математики ISO days; referenceDate задаёт SSR начальный месяц. DatePicker отделяет draft от committed hidden value, DateRange валидирует полную ordered пару, RangeSlider сохраняет общий step base. FileDrop назначает настоящий FileList до callback и отклоняет неподходящую партию атомарно. TokenField сериализует только принятые уникальные строки. Editable и lazy CopyButton защищают async generation и unmount.
+- **Порталы/оверлеи:** публичный Portal; приватные PortalScope/usePortalTarget сохраняют local Provider и native dialog top-layer. useNativeDialog привязан к фактическому DOM и восстанавливает фокус; useDismissableLayer закрывает один верхний слой на взаимодействие; useCommandHotkey маршрутизирует явно включённый mod+k. Явный Portal container передаёт выбор DOM-области приложению; на сервере портал возвращает null.
+- **Изоляция CSS:** правила режимов потомков ограничены `@scope (.rk-root) to (.rk-root)` и `:scope[data-rk-*]`. Новые контролы используют текущую opaque/elevated шкалу без нового blur.
+- **Tabs:** объявленные вкладки/панели определяют начальную активную вкладку и ARIA уже при SSR; Unicode ID не конфликтуют. Для вкладок внутри непрозрачных пользовательских компонентов передавайте defaultValue и при необходимости явные ARIA-связи.
+- **Table:** `.rk-table-wrap` владеет scroll viewport; maxHeight ограничивает его, stickyHeader закрепляет шапку. Базовый Table не сортирует данные; DataTable добавляет typed columns, client/manual sort/page и page checkbox selection. Фильтрация/transport/persistence остаются приложению.
+- **Телеметрия:** AreaChart выравнивает серии по общим индексам от 0; домен — max длина серий и labels. Пропуски дают разрывы и «—» в HUD; Area default SVG-пути — кубические Безье; opt-in linear/step и Line используют общий renderer. Sparse series до 12 позиций показывают реальные точки; SVG title получает одну строку (React 19 SSR/hydration). tone без явного значения выбирается из текущей палитры. Data Regression включает NaN отдельным переключателем и объясняет одиночную точку/разрыв. Sparkline предназначен для отдельного компактного ряда.
+
+Каталог и остальные рецепты — [getting started](guides/getting-started.md), [Workbench](guides/application-workbench.md), [темизация](guides/theming-and-composition.md), [оверлеи и SSR](guides/overlays-and-ssr.md).
+
+## Воспроизводимые проверки
+
+- [Browser fixture](scripts/verification/README.md): исходники в StrictMode, Chromium, один worker, временный Vite на 127.0.0.1:61001. Ручной Ladle — localhost:61000.
+- [Consumer fixture и baseline](scripts/consumer-smoke/README.md): npm pack → OS-temp установка, TypeScript, Node SSR, browser hydration/forms, optional assets, документация и tree-shaking. Temp/tarball удаляются в finally. Проверяет оба формата npm pack --json (npm 11/12).
+- check-dist проверяет достижимые графы core/icons, внешние импорты, декларации, отдельные CSS/шрифты/лицензии. Проверки не входят в npm-пакет.
+- На CI: frozen install, Playwright Chromium with deps, check, build:stories, check:browser, check:consumer, clean. Приёмка этапа 8: Bun 1.4.5 / официальный Node 24.23.0; CI — Node 24.
+- В текущей среде Chromium расположен в `/tmp/rootik-browsers` (Playwright revision 1255); для browser/consumer задавать `PLAYWRIGHT_BROWSERS_PATH=/tmp/rootik-browsers`, предварительно проверив наличие файлов. Системный /usr/bin/node сейчас не запускается из-за отсутствующей libsimdjson.so.37. Для проверок использован официальный Node 24.24.0 (SHA256 проверен), временно сохранённый в /tmp/rootik-node24; задавать PATH=/tmp/rootik-node24/bin:$PATH до исправления среды. Не менять ради этого проектный config/lockfile и не подменять системные библиотеки. Старый Node 22 workaround и архивы удалены. Локальные серверы требуют разрешения sandbox на listen.

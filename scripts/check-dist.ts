@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const distDir = resolve(root, "dist");
@@ -53,20 +53,56 @@ for (const file of collectFiles(distDir)) {
   }
 }
 
-const coreJsPath = resolve(root, "dist/index.js");
-if (existsSync(coreJsPath)) {
-  const coreJs = readFileSync(coreJsPath, "utf8");
-  if (coreJs.includes("@tabler/icons-react")) {
-    console.error("dist/index.js must not reference optional peer @tabler/icons-react");
-    failed = true;
+// Rollup can move shared code into chunks. Check every reachable module instead of
+// assuming optional imports remain in the public entry file.
+function inspectGraph(entry: string, optionalPeerAllowed: boolean): Set<string> {
+  const visited = new Set<string>();
+  const pending = [entry];
+  while (pending.length > 0) {
+    const file = pending.pop();
+    if (!file || visited.has(file) || !existsSync(file)) continue;
+    visited.add(file);
+    const code = readFileSync(file, "utf8");
+    const rel = relative(root, file);
+    if (!optionalPeerAllowed && /@tabler\/icons-react|\.woff2|@font-face/.test(code)) {
+      console.error(`${rel} leaks optional icons or fonts into the core module graph`);
+      failed = true;
+    }
+    // These are literal ESM imports/re-exports produced by the library build,
+    // including lazy imports. Arbitrary source parsing is intentionally unnecessary.
+    const imports = code.matchAll(
+      /\b(?:import|export)\s*(?:[^;"']*?\bfrom\s*)?["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+    );
+    for (const match of imports) {
+      const specifier = match[1] ?? match[2];
+      if (!specifier) continue;
+      if (specifier.startsWith(".")) {
+        const target = resolve(dirname(file), specifier);
+        if (!target.startsWith(`${distDir}${sep}`) || !existsSync(target)) {
+          console.error(`${rel} imports missing or out-of-dist module ${specifier}`);
+          failed = true;
+        } else if (target.endsWith(".js")) {
+          pending.push(target);
+        }
+      } else if (
+        !/^react(?:-dom)?(?:\/|$)/.test(specifier) &&
+        !(optionalPeerAllowed && /^@tabler\/icons-react(?:\/|$)/.test(specifier))
+      ) {
+        console.error(`${rel} imports unexpected runtime dependency ${specifier}`);
+        failed = true;
+      }
+    }
   }
+  return visited;
 }
+
+const coreModules = inspectGraph(resolve(distDir, "index.js"), false);
+const iconsModules = inspectGraph(resolve(distDir, "icons/index.js"), true);
 
 const iconsJsPath = resolve(root, "dist/icons/index.js");
 if (existsSync(iconsJsPath)) {
-  const iconsJs = readFileSync(iconsJsPath, "utf8");
-  if (!iconsJs.includes("@tabler/icons-react")) {
-    console.error("dist/icons/index.js must keep @tabler/icons-react external");
+  if (![...iconsModules].some((file) => readFileSync(file, "utf8").includes("@tabler/icons-react"))) {
+    console.error("dist/icons module graph must keep @tabler/icons-react external");
     failed = true;
   }
 }
@@ -101,4 +137,4 @@ if (existsSync(fontsCssPath)) {
 if (failed) {
   process.exit(1);
 }
-console.log("dist layout ok");
+console.log(`dist layout ok (${coreModules.size} reachable core JS modules)`);

@@ -5,13 +5,23 @@ import {
   type Ref,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
+  useId,
   useRef,
 } from "react";
 import { cx } from "../lib/cx";
 import { useMergedRefs } from "../lib/merge-refs";
 import { Label } from "../typography/text";
+import { idRefs } from "./form-control";
 
-export interface FieldProps extends HTMLAttributes<HTMLDivElement> {
+export interface FieldControlProps {
+  readonly id: string;
+  readonly "aria-labelledby"?: string;
+  readonly "aria-describedby"?: string;
+  readonly "aria-invalid"?: true;
+  readonly required?: boolean;
+}
+
+export interface FieldProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   readonly ref?: Ref<HTMLDivElement>;
   readonly label?: ReactNode;
   readonly htmlFor?: string;
@@ -20,6 +30,10 @@ export interface FieldProps extends HTMLAttributes<HTMLDivElement> {
   readonly error?: ReactNode;
   /** Optional right-side slot on the label line (e.g. current value badge or hint) */
   readonly meta?: ReactNode;
+  /** Explicit binding for one labelable control; ordinary children retain manual wiring. */
+  readonly children?: ReactNode | ((props: FieldControlProps) => ReactNode);
+  /** Additional description IDs to include in render-prop bindings. */
+  readonly controlDescribedBy?: string;
 }
 
 export function Field({
@@ -31,9 +45,15 @@ export function Field({
   error,
   meta,
   children,
+  controlDescribedBy,
   className,
   ...rest
 }: FieldProps) {
+  const autoId = useId();
+  const controlId = htmlFor ?? `${autoId}-control`;
+  const labelId = `${autoId}-label`;
+  const messageId = `${autoId}-message`;
+  const bound = typeof children === "function";
   const hasLabel = label != null && label !== false;
   const hasMeta = meta != null && meta !== false;
   const hasDesc = description != null && description !== false;
@@ -49,8 +69,8 @@ export function Field({
       {hasLabel || hasMeta ? (
         <div className="rk-field-head">
           {hasLabel ? (
-            htmlFor ? (
-              <Label htmlFor={htmlFor} required={required}>
+            htmlFor || bound ? (
+              <Label id={labelId} htmlFor={controlId} required={required}>
                 {label}
               </Label>
             ) : (
@@ -62,13 +82,23 @@ export function Field({
           {hasMeta ? <span className="rk-field-meta">{meta}</span> : null}
         </div>
       ) : null}
-      {children}
+      {bound
+        ? children({
+            id: controlId,
+            "aria-labelledby": hasLabel ? labelId : undefined,
+            "aria-describedby": idRefs(controlDescribedBy, hasError || hasDesc ? messageId : undefined),
+            "aria-invalid": hasError || undefined,
+            required: required || undefined,
+          })
+        : children}
       {hasError ? (
-        <div className="rk-field-error" role="alert">
+        <div id={messageId} className="rk-field-error" role="alert">
           {error}
         </div>
       ) : hasDesc ? (
-        <div className="rk-field-desc">{description}</div>
+        <div id={messageId} className="rk-field-desc">
+          {description}
+        </div>
       ) : null}
     </div>
   );

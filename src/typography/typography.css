@@ -150,9 +150,14 @@
   }
 
   .rk-link[data-rk-underline="always"],
-  .rk-link[data-rk-underline="hover"]:hover,
-  .rk-root[data-rk-clarity="minimal"] .rk-link:not([data-rk-underline="none"]) {
+  .rk-link[data-rk-underline="hover"]:hover {
     text-decoration-line: underline;
+  }
+
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-link:not([data-rk-underline="none"]) {
+      text-decoration-line: underline;
+    }
   }
 
   .rk-link[data-rk-tone="muted"]:hover {
@@ -211,8 +216,10 @@
     gap: var(--rk-space-2);
   }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-code-block-header {
-    background-color: var(--rk-bg-surface);
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-code-block-header {
+      background-color: var(--rk-bg-surface);
+    }
   }
 
   .rk-code-block-pre {
@@ -283,9 +290,11 @@
     }
   }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-kbd {
-    box-shadow: none;
-    color: var(--rk-fg-primary);
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-kbd {
+      box-shadow: none;
+      color: var(--rk-fg-primary);
+    }
   }
 
   /* Blockquote */
@@ -317,9 +326,11 @@
     background-color: color-mix(in oklch, var(--rk-warning) 5%, var(--rk-bg-recessed));
   }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-blockquote {
-    background-color: var(--rk-bg-recessed);
-    border-left-width: 3px;
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-blockquote {
+      background-color: var(--rk-bg-recessed);
+      border-left-width: 3px;
+    }
   }
 
   .rk-blockquote-cite {
@@ -380,12 +391,14 @@
     --rk-callout-bg: color-mix(in oklch, var(--rk-danger) 8%, var(--rk-bg-surface));
   }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-callout {
-    background-color: var(--rk-bg-recessed);
-  }
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-callout {
+      background-color: var(--rk-bg-recessed);
+    }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-callout::before {
-    width: 3px;
+    :scope[data-rk-clarity="minimal"] .rk-callout::before {
+      width: 3px;
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {

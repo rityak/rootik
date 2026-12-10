@@ -1,0 +1,57 @@
+@layer rootik {
+  .rk-composition-chart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rk-space-3);
+    width: 100%;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rk-composition-plot {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .rk-composition-plot > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .rk-donut-track {
+    fill: none;
+    stroke: var(--rk-hairline);
+  }
+
+  .rk-donut-segment {
+    fill: currentColor;
+    stroke: var(--rk-bg-workspace);
+    stroke-width: 0.6;
+    stroke-linejoin: round;
+  }
+
+  .rk-waffle-cell {
+    fill: var(--rk-hairline);
+  }
+
+  .rk-waffle-cell[data-rk-item] {
+    fill: currentColor;
+  }
+
+  .rk-composition-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--rk-space-3);
+    color: var(--rk-fg-secondary);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .rk-composition-plot[data-rk-empty] > svg {
+    visibility: hidden;
+  }
+}

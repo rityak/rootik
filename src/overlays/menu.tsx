@@ -1,29 +1,25 @@
 import {
-  createContext,
+  type ButtonHTMLAttributes,
   type HTMLAttributes,
-  type KeyboardEvent,
+  type KeyboardEventHandler,
   type ReactNode,
   type Ref,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
+  useId,
+  useState,
 } from "react";
+import { useControllableState } from "../lib/controllable";
 import { cx } from "../lib/cx";
 import type { FloatingAlign, FloatingSide } from "../lib/floating";
+import { MenuList, useMenuContext } from "./menu-list";
 import { Popover, type PopoverTriggerProps } from "./popover";
 
-interface MenuContextValue {
-  readonly close: () => void;
+export interface MenuTriggerProps extends PopoverTriggerProps {
+  readonly onKeyDown: KeyboardEventHandler<HTMLButtonElement>;
 }
-
-const MenuContext = /*#__PURE__*/ createContext<MenuContextValue>({
-  close: () => undefined,
-});
 
 export interface MenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   readonly ref?: Ref<HTMLDivElement>;
-  readonly trigger: (props: PopoverTriggerProps) => ReactNode;
+  readonly trigger: (props: MenuTriggerProps) => ReactNode;
   readonly children: ReactNode;
   readonly open?: boolean;
   readonly defaultOpen?: boolean;
@@ -32,55 +28,12 @@ export interface MenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "childre
   readonly align?: FloatingAlign;
   readonly offset?: number;
   readonly matchTriggerWidth?: boolean;
-}
-
-const MENU_ITEM_SELECTOR = '[role="menuitem"]:not(:disabled), [role="menuitemcheckbox"]:not(:disabled)';
-
-function MenuList({ children, close }: { readonly children: ReactNode; readonly close: () => void }) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const ctx = useMemo<MenuContextValue>(() => ({ close }), [close]);
-
-  useEffect(() => {
-    const first = listRef.current?.querySelector<HTMLButtonElement>(MENU_ITEM_SELECTOR);
-    first?.focus();
-  }, []);
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const items = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>(MENU_ITEM_SELECTOR) ?? []);
-    if (items.length === 0) {
-      return;
-    }
-    const active = document.activeElement as HTMLButtonElement | null;
-    const idx = active ? items.indexOf(active) : -1;
-
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      items[(idx + 1 + items.length) % items.length]?.focus();
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      items[(idx - 1 + items.length) % items.length]?.focus();
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      items[0]?.focus();
-    } else if (event.key === "End") {
-      event.preventDefault();
-      items[items.length - 1]?.focus();
-    } else if (event.key === "Tab") {
-      close();
-    }
-  };
-
-  return (
-    <MenuContext value={ctx}>
-      <div ref={listRef} role="menu" className="rk-menu" onKeyDown={handleKeyDown}>
-        {children}
-      </div>
-    </MenuContext>
-  );
+  readonly initialFocus?: "first" | "last" | "none";
 }
 
 export function Menu({
   ref,
+  id,
   trigger,
   children,
   open,
@@ -90,16 +43,39 @@ export function Menu({
   align = "start",
   offset = 6,
   matchTriggerWidth = false,
+  initialFocus = "first",
   className,
   ...rest
 }: MenuProps) {
+  const autoId = useId();
+  const popupId = id ?? autoId;
+  const menuId = `${popupId}-menu`;
+  const state = useControllableState(open, defaultOpen ?? false, onOpenChange);
+  const [keyboardEntry, setKeyboardEntry] = useState<"first" | "last" | null>(null);
   return (
     <Popover
       ref={ref}
-      trigger={trigger}
-      open={open}
-      defaultOpen={defaultOpen}
-      onOpenChange={onOpenChange}
+      id={popupId}
+      trigger={(props) =>
+        trigger({
+          ...props,
+          "aria-controls": props["aria-controls"] ? menuId : undefined,
+          onClick: () => {
+            setKeyboardEntry(null);
+            props.onClick();
+          },
+          onKeyDown: (event) => {
+            if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              setKeyboardEntry(event.key === "ArrowUp" ? "last" : "first");
+              state.set(true);
+            }
+          },
+        })
+      }
+      open={state.current}
+      onOpenChange={state.set}
       side={side}
       align={align}
       offset={offset}
@@ -108,12 +84,21 @@ export function Menu({
       className={cx("rk-menu-popover", className)}
       {...rest}
     >
-      {({ close }) => <MenuList close={close}>{children}</MenuList>}
+      {({ close }) => (
+        <MenuList
+          id={menuId}
+          close={close}
+          initialFocus={keyboardEntry ?? initialFocus}
+          label={rest["aria-label"]}
+        >
+          {children}
+        </MenuList>
+      )}
     </Popover>
   );
 }
 
-export interface MenuItemProps extends Omit<HTMLAttributes<HTMLButtonElement>, "onSelect"> {
+export interface MenuItemProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onSelect"> {
   readonly ref?: Ref<HTMLButtonElement>;
   readonly icon?: ReactNode;
   readonly shortcut?: ReactNode;
@@ -131,6 +116,7 @@ export function MenuItem({
   selected,
   tone = "default",
   disabled = false,
+  tabIndex = -1,
   closeOnSelect = true,
   onSelect,
   onClick,
@@ -138,7 +124,7 @@ export function MenuItem({
   className,
   ...rest
 }: MenuItemProps) {
-  const { close } = useContext(MenuContext);
+  const { closeRoot: close } = useMenuContext();
   const hasIcon = icon != null && icon !== false;
   const hasShortcut = shortcut != null && shortcut !== false;
   const isCheckable = selected !== undefined;
@@ -175,6 +161,7 @@ export function MenuItem({
         type="button"
         role="menuitemcheckbox"
         aria-checked={selected}
+        tabIndex={tabIndex}
         disabled={disabled}
         className={cx("rk-menu-item", className)}
         data-rk-selected={selected ? "true" : undefined}
@@ -192,6 +179,7 @@ export function MenuItem({
       ref={ref}
       type="button"
       role="menuitem"
+      tabIndex={tabIndex}
       disabled={disabled}
       className={cx("rk-menu-item", className)}
       data-rk-tone={tone === "danger" ? "danger" : undefined}

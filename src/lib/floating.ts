@@ -19,6 +19,7 @@ export interface UseFloatingOptions {
   readonly align?: FloatingAlign;
   readonly offset?: number;
   readonly padding?: number;
+  readonly getAnchorRect?: () => DOMRect;
 }
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -100,6 +101,7 @@ export function useFloating({
   align = "start",
   offset = 6,
   padding = 8,
+  getAnchorRect,
 }: UseFloatingOptions): FloatingPosition {
   const [pos, setPos] = useState<FloatingPosition>({
     top: 0,
@@ -114,7 +116,7 @@ export function useFloating({
       return;
     }
     const next = computePosition(
-      anchor.getBoundingClientRect(),
+      getAnchorRect?.() ?? anchor.getBoundingClientRect(),
       floatingElement.getBoundingClientRect(),
       side,
       align,
@@ -126,7 +128,7 @@ export function useFloating({
         ? prev
         : next,
     );
-  }, [anchorRef, floatingElement, side, align, offset, padding]);
+  }, [anchorRef, floatingElement, side, align, offset, padding, getAnchorRect]);
 
   useIsomorphicLayoutEffect(() => {
     if (!open || !floatingElement) {

@@ -5,3 +5,6 @@
 - Скрипты отсюда не публикуются в npm (`package.json` → `files`).
 - Постоянные скрипты сборки/релиза живут в корневом `scripts/`.
 - Во время Stage Checkup одноразовые скрипты, потерявшие актуальность, удаляются.
+
+
+Воспроизводимые проверки: [browser/StrictMode](verification/README.md) и [installed tarball/SSR/consumer](consumer-smoke/README.md). Их fixtures сохраняются между этапами, одноразовые визуальные команды и кадры — нет.

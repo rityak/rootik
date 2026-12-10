@@ -8,8 +8,10 @@
     background-image: radial-gradient(var(--rk-hairline) 1px, transparent 1px);
   }
 
-  .rk-root[data-rk-clarity="minimal"] .rk-dot-grid {
-    background-image: none;
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-dot-grid {
+      background-image: none;
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {

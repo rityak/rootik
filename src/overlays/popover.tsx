@@ -11,13 +11,14 @@ import {
 import { cx } from "../lib/cx";
 import { type FloatingAlign, type FloatingSide, useFloating } from "../lib/floating";
 import { useMergedRefs } from "../lib/merge-refs";
+import { useDismissableLayer } from "./dismissable-layer";
 import { Portal } from "./portal";
 
 export interface PopoverTriggerProps {
   readonly ref: Ref<HTMLButtonElement>;
   readonly onClick: () => void;
   readonly "aria-expanded": boolean;
-  readonly "aria-controls": string;
+  readonly "aria-controls"?: string;
   readonly "aria-haspopup": "dialog" | "menu";
 }
 
@@ -33,6 +34,7 @@ export interface PopoverProps extends Omit<HTMLAttributes<HTMLDivElement>, "chil
   readonly offset?: number;
   readonly matchTriggerWidth?: boolean;
   readonly hasPopup?: "dialog" | "menu";
+  readonly autoFocus?: boolean;
 }
 
 export function Popover({
@@ -49,8 +51,10 @@ export function Popover({
   offset = 6,
   matchTriggerWidth = false,
   hasPopup = "dialog",
+  autoFocus = true,
   className,
   style,
+  tabIndex = -1,
   ...rest
 }: PopoverProps) {
   const [internal, setInternal] = useState(defaultOpen);
@@ -74,9 +78,7 @@ export function Popover({
 
   const close = useCallback(() => {
     setOpen(false);
-    window.setTimeout(() => {
-      anchorRef.current?.focus();
-    }, 0);
+    anchorRef.current?.focus({ preventScroll: true });
   }, [setOpen]);
 
   const pos = useFloating({
@@ -88,42 +90,44 @@ export function Popover({
     offset,
   });
 
+  useDismissableLayer({
+    element: floatingEl,
+    anchorRef,
+    open: isOpen,
+    onEscape: close,
+    onPointerOutside: () => setOpen(false),
+  });
+
   useEffect(() => {
-    if (!isOpen) {
+    const anchor = anchorRef.current;
+    if (!isOpen || !matchTriggerWidth || !anchor) {
       return;
     }
-    if (matchTriggerWidth && anchorRef.current) {
-      setTriggerWidth(anchorRef.current.getBoundingClientRect().width);
+    const updateWidth = () => setTriggerWidth(anchor.getBoundingClientRect().width);
+    updateWidth();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateWidth);
+    observer?.observe(anchor);
+    return () => observer?.disconnect();
+  }, [isOpen, matchTriggerWidth]);
+
+  useEffect(() => {
+    if (!isOpen || !floatingEl || hasPopup !== "dialog" || !autoFocus) {
+      return;
     }
-
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (!target) {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || !floatingEl.isConnected || floatingEl.contains(floatingEl.ownerDocument.activeElement)) {
         return;
       }
-      if (anchorRef.current?.contains(target) || floatingEl?.contains(target)) {
-        return;
-      }
-      setOpen(false);
-    };
-
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented) {
-        return;
-      }
-      if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-      }
-    };
-
-    document.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("keydown", onKeyDown);
+      const first = floatingEl.querySelector<HTMLElement>(
+        'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+      );
+      (first ?? floatingEl).focus({ preventScroll: true });
+    });
     return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
-      window.removeEventListener("keydown", onKeyDown);
+      active = false;
     };
-  }, [isOpen, floatingEl, matchTriggerWidth, setOpen, close]);
+  }, [isOpen, floatingEl, hasPopup, autoFocus]);
 
   return (
     <>
@@ -131,7 +135,7 @@ export function Popover({
         ref: anchorRef,
         onClick: () => setOpen(!isOpen),
         "aria-expanded": isOpen,
-        "aria-controls": resolvedId,
+        "aria-controls": isOpen && floatingEl ? resolvedId : undefined,
         "aria-haspopup": hasPopup,
       })}
       {isOpen ? (
@@ -140,6 +144,7 @@ export function Popover({
             ref={mergedFloatingRef}
             id={resolvedId}
             role={role ?? (hasPopup === "dialog" ? "dialog" : undefined)}
+            tabIndex={tabIndex}
             className={cx("rk-popover", className)}
             data-rk-side={pos.side}
             data-rk-ready={pos.ready ? "true" : undefined}

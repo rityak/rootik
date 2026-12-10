@@ -26,9 +26,11 @@
     color: var(--rk-fg-primary);
   }
 
-  .rk-root[data-rk-clarity="minimal"] ::selection {
-    background-color: var(--rk-primary);
-    color: var(--rk-on-primary);
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] ::selection {
+      background-color: var(--rk-primary);
+      color: var(--rk-on-primary);
+    }
   }
 
   .rk-root :where(button, input, textarea, select) {
@@ -54,9 +56,11 @@
     outline-offset: -1.5px;
   }
 
-  .rk-root[data-rk-clarity="minimal"] :focus-visible {
-    outline: 2px solid var(--rk-primary);
-    outline-offset: 1px;
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] :focus-visible {
+      outline: 2px solid var(--rk-primary);
+      outline-offset: 1px;
+    }
   }
 
   /* Portal host inside .rk-root: zero layout box so flex/grid gap is unaffected */

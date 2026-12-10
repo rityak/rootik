@@ -1,13 +1,17 @@
 import {
   type ButtonHTMLAttributes,
+  Children,
   createContext,
   type HTMLAttributes,
+  isValidElement,
   type KeyboardEvent,
   type ReactNode,
   type Ref,
   useCallback,
   useContext,
+  useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -17,27 +21,71 @@ import { useMergedRefs } from "../lib/merge-refs";
 
 export type TabsVariant = "line" | "bracket";
 
+interface TabRegistration {
+  readonly value: string;
+  readonly id: string;
+  readonly disabled: boolean;
+}
+
 interface TabsContextValue {
   readonly baseId: string;
-  readonly value: string;
+  readonly value: string | undefined;
+  readonly focusValue: string | undefined;
+  readonly tabs: readonly TabRegistration[];
+  readonly panels: ReadonlyMap<string, string>;
   readonly variant: TabsVariant;
   readonly select: (next: string) => void;
+  readonly registerTab: (tab: TabRegistration) => () => void;
+  readonly registerPanel: (value: string, id: string) => () => void;
 }
 
 const TabsContext = /*#__PURE__*/ createContext<TabsContextValue>({
   baseId: "rk-tabs",
-  value: "",
+  value: undefined,
+  focusValue: undefined,
+  tabs: [],
+  panels: new Map(),
   variant: "line",
   select: () => undefined,
+  registerTab: () => () => undefined,
+  registerPanel: () => () => undefined,
 });
 
-function sanitizeIdPart(raw: string): string {
-  return raw.replace(/[^a-zA-Z0-9_-]/g, "_");
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+/** Codepoint encoding is injective for Unicode values, including punctuation and whitespace. */
+function encodeIdPart(raw: string): string {
+  return Array.from(raw, (character) => character.codePointAt(0)?.toString(16)).join("-") || "empty";
+}
+
+/** Resolve declared relationships on the server without invoking consumer components. */
+function collectInitialItems(children: ReactNode, baseId: string) {
+  const tabs: TabRegistration[] = [];
+  const panels = new Map<string, string>();
+  const visit = (nodes: ReactNode) => {
+    Children.forEach(nodes, (node) => {
+      if (!isValidElement<{ readonly children?: ReactNode }>(node) || node.type === Tabs) {
+        return;
+      }
+      if (isValidElement<TabProps>(node) && node.type === Tab) {
+        const { value, id, disabled = false } = node.props;
+        tabs.push({ value, id: id ?? `${baseId}-tab-${encodeIdPart(value)}`, disabled });
+      } else if (isValidElement<TabPanelProps>(node) && node.type === TabPanel) {
+        const { value, id } = node.props;
+        panels.set(value, id ?? `${baseId}-panel-${encodeIdPart(value)}`);
+      } else {
+        visit(node.props.children);
+      }
+    });
+  };
+  visit(children);
+  return { tabs, panels };
 }
 
 export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, "defaultValue"> {
   readonly ref?: Ref<HTMLDivElement>;
   readonly value?: string;
+  /** Defaults to the first enabled declared tab, with opaque component children resolved after mount. */
   readonly defaultValue?: string;
   readonly onValueChange?: (value: string) => void;
   readonly variant?: TabsVariant;
@@ -46,7 +94,7 @@ export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, "default
 export function Tabs({
   ref,
   value,
-  defaultValue = "",
+  defaultValue,
   onValueChange,
   variant = "line",
   className,
@@ -54,8 +102,41 @@ export function Tabs({
   ...rest
 }: TabsProps) {
   const baseId = useId();
+  const initialItems = useMemo(() => collectInitialItems(children, baseId), [children, baseId]);
   const [internal, setInternal] = useState(defaultValue);
-  const current = value !== undefined ? value : internal;
+  const [registeredTabs, setTabs] = useState<readonly TabRegistration[]>([]);
+  const [registeredPanels, setPanels] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [mounted, setMounted] = useState(false);
+  useIsomorphicLayoutEffect(() => setMounted(true), []);
+  const tabs = mounted ? registeredTabs : initialItems.tabs;
+  const panels = mounted ? registeredPanels : initialItems.panels;
+  const firstEnabled = tabs.find((tab) => !tab.disabled)?.value;
+  const requested = value !== undefined ? value : internal;
+  const current =
+    value !== undefined || tabs.length === 0 || tabs.some((tab) => tab.value === requested && !tab.disabled)
+      ? requested
+      : firstEnabled;
+  const focusValue =
+    tabs.length === 0 || tabs.some((tab) => tab.value === current && !tab.disabled) ? current : firstEnabled;
+
+  const registerTab = useCallback((tab: TabRegistration) => {
+    setTabs((previous) => [...previous.filter((entry) => entry.value !== tab.value), tab]);
+    return () => {
+      setTabs((previous) => previous.filter((entry) => entry !== tab));
+    };
+  }, []);
+
+  const registerPanel = useCallback((panelValue: string, id: string) => {
+    setPanels((previous) => new Map(previous).set(panelValue, id));
+    return () => {
+      setPanels((previous) => {
+        if (previous.get(panelValue) !== id) return previous;
+        const next = new Map(previous);
+        next.delete(panelValue);
+        return next;
+      });
+    };
+  }, []);
 
   const select = useCallback(
     (next: string) => {
@@ -70,8 +151,8 @@ export function Tabs({
   );
 
   const ctx = useMemo<TabsContextValue>(
-    () => ({ baseId, value: current, variant, select }),
-    [baseId, current, variant, select],
+    () => ({ baseId, value: current, focusValue, tabs, panels, variant, select, registerTab, registerPanel }),
+    [baseId, current, focusValue, tabs, panels, variant, select, registerTab, registerPanel],
   );
 
   return (
@@ -99,7 +180,7 @@ export function TabList({ ref, className, onKeyDown, ...rest }: TabListProps) {
     }
     const tabs = Array.from(
       listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)') ?? [],
-    );
+    ).filter((tab) => tab.closest('[role="tablist"]') === listRef.current);
     if (tabs.length === 0) {
       return;
     }
@@ -108,9 +189,10 @@ export function TabList({ ref, className, onKeyDown, ...rest }: TabListProps) {
       return;
     }
     let nextIdx = -1;
-    if (event.key === "ArrowRight") {
+    const vertical = rest["aria-orientation"] === "vertical";
+    if (event.key === (vertical ? "ArrowDown" : "ArrowRight")) {
       nextIdx = (currentIdx + 1) % tabs.length;
-    } else if (event.key === "ArrowLeft") {
+    } else if (event.key === (vertical ? "ArrowUp" : "ArrowLeft")) {
       nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
     } else if (event.key === "Home") {
       nextIdx = 0;
@@ -161,18 +243,23 @@ export function Tab({
   const selected = ctx.value === value;
   const hasIcon = icon != null && icon !== false;
   const hasBadge = badge != null && badge !== false;
-  const safeVal = sanitizeIdPart(value);
-  const resolvedTabIndex = tabIndex ?? (disabled ? -1 : selected || ctx.value === "" ? 0 : -1);
+  const encodedValue = encodeIdPart(value);
+  const resolvedId = id ?? `${ctx.baseId}-tab-${encodedValue}`;
+  const { registerTab } = ctx;
+  useIsomorphicLayoutEffect(
+    () => registerTab({ value, id: resolvedId, disabled }),
+    [registerTab, value, resolvedId, disabled],
+  );
 
   return (
     <button
       ref={ref}
-      id={id ?? `${ctx.baseId}-tab-${safeVal}`}
+      id={resolvedId}
       type="button"
       role="tab"
       aria-selected={selected}
-      aria-controls={selected ? `${ctx.baseId}-panel-${safeVal}` : undefined}
-      tabIndex={resolvedTabIndex}
+      aria-controls={selected ? ctx.panels.get(value) : undefined}
+      tabIndex={tabIndex ?? (!disabled && ctx.focusValue === value ? 0 : -1)}
       disabled={disabled}
       className={cx("rk-tab", className)}
       data-rk-variant={ctx.variant}
@@ -211,7 +298,10 @@ export function TabPanel({
 }: TabPanelProps) {
   const ctx = useContext(TabsContext);
   const selected = ctx.value === value;
-  const safeVal = sanitizeIdPart(value);
+  const encodedValue = encodeIdPart(value);
+  const resolvedId = id ?? `${ctx.baseId}-panel-${encodedValue}`;
+  const { registerPanel } = ctx;
+  useIsomorphicLayoutEffect(() => registerPanel(value, resolvedId), [registerPanel, value, resolvedId]);
 
   if (!selected && !keepMounted) {
     return null;
@@ -220,9 +310,9 @@ export function TabPanel({
   return (
     <div
       ref={ref}
-      id={id ?? `${ctx.baseId}-panel-${safeVal}`}
+      id={resolvedId}
       role="tabpanel"
-      aria-labelledby={`${ctx.baseId}-tab-${safeVal}`}
+      aria-labelledby={ctx.tabs.find((tab) => tab.value === value)?.id}
       tabIndex={selected ? tabIndex : -1}
       hidden={!selected}
       className={cx("rk-tab-panel", className)}

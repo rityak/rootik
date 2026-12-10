@@ -1,0 +1,34 @@
+@layer rootik {
+  .rk-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--rk-space-1);
+    min-width: 0;
+  }
+  .rk-toolbar[aria-orientation="vertical"] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rk-menubar {
+    gap: 0;
+    border-block-end: 1px solid var(--rk-hairline);
+  }
+  .rk-menubar-trigger {
+    padding: var(--rk-space-2) var(--rk-space-3);
+    border: 0;
+    background: transparent;
+    color: var(--rk-fg-primary);
+    font: inherit;
+    cursor: pointer;
+  }
+  .rk-menubar-trigger:hover:not(:disabled),
+  .rk-menubar-trigger[aria-expanded="true"] {
+    background: var(--rk-primary-container);
+    color: var(--rk-on-primary-container);
+  }
+  .rk-menubar-trigger:disabled {
+    color: var(--rk-fg-disabled);
+    cursor: not-allowed;
+  }
+}
