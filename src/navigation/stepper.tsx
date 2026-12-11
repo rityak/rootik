@@ -1,116 +1,91 @@
-import type { HTMLAttributes, ReactNode } from "react";
-import { SvgControlFrame, useSvgControlBorder } from "../components/svg-control-frame";
+import type { OlHTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../lib/cx";
-import { CheckIcon, XIcon } from "../lib/icons";
-import { useLabels } from "../lib/labels";
-import type { SvgControlBorder } from "../lib/svg-geometry";
 
-export interface Step {
-  id: string;
-  label: ReactNode;
-  description?: ReactNode;
-  /** Mark a step as failed (validation errors) regardless of position. */
-  error?: boolean;
-  disabled?: boolean;
+export interface StepperItem {
+  readonly id: string;
+  readonly label: ReactNode;
+  readonly description?: ReactNode;
+  readonly disabled?: boolean;
+  readonly status?: "complete" | "error" | "pending";
 }
-
-export interface StepperProps extends Omit<HTMLAttributes<HTMLOListElement>, "onChange"> {
-  svgBorder?: SvgControlBorder;
-  steps: ReadonlyArray<Step>;
-  /** Index of the current step; earlier steps count as completed. */
-  current: number;
-  /** Makes steps clickable (completed ones, plus later ones when `linear` is off). */
-  onStepClick?: (index: number) => void;
-  /** Only completed steps (and the current one) can be clicked. */
-  linear?: boolean;
-  orientation?: "horizontal" | "vertical";
-  size?: "sm" | "md";
+export interface StepperProps extends Omit<OlHTMLAttributes<HTMLOListElement>, "children" | "onChange"> {
+  readonly ref?: Ref<HTMLOListElement>;
+  readonly steps: readonly StepperItem[];
+  readonly activeStep: number;
+  readonly onStepChange?: (index: number) => void;
+  readonly orientation?: "horizontal" | "vertical";
+  readonly label?: string;
+  readonly completedLabel?: string;
+  readonly currentLabel?: string;
+  readonly pendingLabel?: string;
+  readonly errorLabel?: string;
 }
-
-/**
- * Progress through a multi-step flow (wizard, import, setup): numbered markers turn into checks as
- * steps complete, the track to come is hatched. Clickable steps are buttons; the current one carries
- * aria-current="step" and each step's state is spelled out for screen readers.
- */
 export function Stepper({
+  ref,
   steps,
-  svgBorder,
-  current,
-  onStepClick,
-  linear = true,
+  activeStep,
+  onStepChange,
   orientation = "horizontal",
-  size = "md",
+  label = "Steps",
+  completedLabel = "Completed",
+  currentLabel = "Current",
+  pendingLabel = "Not started",
+  errorLabel = "Error",
   className,
   ...rest
 }: StepperProps) {
-  const labels = useLabels();
-  const border = useSvgControlBorder(svgBorder);
   return (
-    <ol
-      {...rest}
-      className={cx("rk-stepper", className)}
-      data-orientation={orientation}
-      data-size={size}
-      data-svg-border={border}
-    >
-      {steps.map((step, i) => {
-        const state = step.error
-          ? "error"
-          : i < current
-            ? "complete"
-            : i === current
-              ? "current"
-              : "upcoming";
-        const clickable = onStepClick !== undefined && !step.disabled && (!linear || i <= current);
-        const srState =
-          state === "error"
-            ? labels.stepError
-            : state === "complete"
-              ? labels.stepComplete
-              : state === "current"
-                ? labels.stepCurrent
-                : undefined;
-        const inner = (
-          <>
-            <span className="rk-step-marker" aria-hidden="true">
-              {border && <SvgControlFrame border={border} />}
-              <span className="rk-step-symbol">
-                {state === "complete" ? <CheckIcon /> : state === "error" ? <XIcon /> : i + 1}
+    <div className="rk-stepper-wrap">
+      <ol
+        ref={ref}
+        aria-label={label}
+        className={cx("rk-stepper", className)}
+        data-rk-orientation={orientation}
+        {...rest}
+      >
+        {steps.map((step, index) => {
+          const current = index === activeStep;
+          const status = step.status ?? (index < activeStep ? "complete" : "pending");
+          const stateLabel = current
+            ? currentLabel
+            : status === "complete"
+              ? completedLabel
+              : status === "error"
+                ? errorLabel
+                : pendingLabel;
+          const content = (
+            <>
+              <span className="rk-step-marker" aria-hidden="true">
+                {status === "complete" ? "✓" : status === "error" ? "!" : index + 1}
               </span>
-            </span>
-            <span className="rk-step-text">
-              <span className="rk-step-label">{step.label}</span>
-              {step.description && <span className="rk-step-desc">{step.description}</span>}
-              {srState && <span className="rk-sr-only">, {srState}</span>}
-            </span>
-          </>
-        );
-        return (
-          <li
-            key={step.id}
-            className="rk-step"
-            data-state={state}
-            data-done={i < current || undefined}
-            aria-current={i === current ? "step" : undefined}
-          >
-            {clickable ? (
-              <button
-                type="button"
-                className="rk-step-inner"
-                onClick={() => {
-                  if (i !== current) onStepClick(i);
-                }}
-              >
-                {inner}
-              </button>
-            ) : (
-              <div className="rk-step-inner" data-disabled={step.disabled || undefined}>
-                {inner}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+              <span className="rk-control-copy">
+                <span className="rk-control-label">{step.label}</span>
+                {step.description ? <span className="rk-control-desc">{step.description}</span> : null}
+                <span className="rk-sr-only">{stateLabel}</span>
+              </span>
+            </>
+          );
+          return (
+            <li key={step.id} data-rk-state={current ? "current" : status}>
+              {onStepChange ? (
+                <button
+                  type="button"
+                  className="rk-step-body"
+                  disabled={step.disabled}
+                  aria-current={current ? "step" : undefined}
+                  onClick={() => onStepChange(index)}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div className="rk-step-body" aria-current={current ? "step" : undefined}>
+                  {content}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

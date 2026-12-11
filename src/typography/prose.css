@@ -1,0 +1,297 @@
+@layer rootik {
+  /* Markdown / Prose container for rendered HTML from react-markdown, marked, MDX, etc. */
+  .rk-prose {
+    color: var(--rk-fg-primary);
+    font-size: var(--rk-prose-font-size, var(--rk-text-md));
+    line-height: 1.62;
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .rk-prose > :first-child {
+    margin-top: 0;
+  }
+
+  .rk-prose > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* Cap reading measure to 60-75 chars on text blocks while letting tables & code blocks use full width */
+  .rk-prose :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+    max-inline-size: var(--rk-prose-measure, 58ch);
+  }
+
+  .rk-prose[data-rk-measure="wide"] :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+    max-inline-size: 72ch;
+  }
+
+  .rk-prose[data-rk-measure="none"] :where(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
+    max-inline-size: none;
+  }
+
+  .rk-prose :where(h1, h2, h3, h4, h5, h6) {
+    color: var(--rk-fg-primary);
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
+    margin: 1.4em 0 0.55em;
+  }
+
+  .rk-prose h1 {
+    font-size: var(--rk-heading-1);
+    letter-spacing: -0.015em;
+    padding-bottom: var(--rk-space-2);
+    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+
+  .rk-prose h2 {
+    font-size: var(--rk-heading-2);
+    letter-spacing: -0.01em;
+    padding-bottom: var(--rk-space-1);
+    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline-subtle);
+  }
+
+  .rk-prose h3 {
+    font-size: var(--rk-heading-3);
+  }
+
+  .rk-prose h4 {
+    font-size: var(--rk-heading-4);
+  }
+
+  .rk-prose h5 {
+    font-size: var(--rk-heading-4);
+    font-weight: 500;
+    color: var(--rk-fg-secondary);
+  }
+
+  .rk-prose h6 {
+    font-size: var(--rk-text-sm);
+    font-family: var(--rk-font-mono);
+    text-transform: uppercase;
+    letter-spacing: var(--rk-tracking-upper);
+    color: var(--rk-fg-muted);
+  }
+
+  .rk-prose p {
+    margin: 0 0 0.85em;
+    color: var(--rk-fg-secondary);
+    text-wrap: pretty;
+  }
+
+  .rk-prose :where(strong, b) {
+    color: var(--rk-fg-primary);
+    font-weight: 600;
+  }
+
+  .rk-prose :where(strong, b) code,
+  .rk-prose code :where(strong, b) {
+    font-weight: 600;
+  }
+
+  .rk-prose em {
+    font-style: italic;
+  }
+
+  .rk-prose del {
+    color: var(--rk-fg-muted);
+    text-decoration-thickness: 1px;
+  }
+
+  .rk-prose abbr[title] {
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 0.2em;
+    cursor: help;
+  }
+
+  .rk-prose a {
+    color: var(--rk-primary);
+    text-decoration-line: underline;
+    text-decoration-color: var(--rk-primary-border);
+    text-underline-position: from-font;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    overflow-wrap: break-word;
+    transition: text-decoration-color var(--rk-dur-fast) var(--rk-ease-out);
+  }
+
+  .rk-prose a:hover {
+    text-decoration-color: var(--rk-primary);
+  }
+
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-prose a {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  .rk-prose :where(ul, ol) {
+    margin: 0 0 0.9em;
+    padding-inline-start: 1.45em;
+    color: var(--rk-fg-secondary);
+  }
+
+  .rk-prose li {
+    margin: 0.25em 0;
+  }
+
+  .rk-prose li > :where(ul, ol) {
+    margin: 0.25em 0 0;
+  }
+
+  .rk-prose li::marker {
+    color: var(--rk-fg-muted);
+    font-family: var(--rk-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* GFM Task lists (tight & loose) */
+  .rk-prose li:has(> input[type="checkbox"], > p > input[type="checkbox"]) {
+    list-style: none;
+    margin-inline-start: -1.3em;
+  }
+
+  .rk-prose input[type="checkbox"] {
+    width: 1em;
+    height: 1em;
+    accent-color: var(--rk-primary);
+    margin-inline-end: 0.45em;
+    vertical-align: middle;
+  }
+
+  .rk-prose blockquote {
+    margin: 0 0 1em;
+    padding: var(--rk-space-3) var(--rk-space-4);
+    border-left: 2px solid var(--rk-primary);
+    background-color: color-mix(in oklch, var(--rk-primary) 5%, var(--rk-bg-recessed));
+    color: var(--rk-fg-secondary);
+    text-wrap: pretty;
+  }
+
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-prose blockquote {
+      background-color: var(--rk-bg-recessed);
+      border-left-width: 3px;
+    }
+  }
+
+  .rk-prose blockquote > :last-child {
+    margin-bottom: 0;
+  }
+
+  .rk-prose :not(pre) > code {
+    font-family: var(--rk-font-mono);
+    font-size: 0.95em;
+    font-variant-numeric: tabular-nums slashed-zero;
+    unicode-bidi: isolate;
+    overflow-wrap: break-word;
+    padding: 0.08em 0.36em;
+    border-radius: var(--rk-radius-xs);
+    background-color: var(--rk-bg-recessed);
+    border: var(--rk-hairline-width) solid var(--rk-hairline);
+    color: var(--rk-fg-primary);
+  }
+
+  .rk-prose pre {
+    margin: 0 0 1em;
+    padding: var(--rk-space-3) var(--rk-space-4);
+    overflow-x: auto;
+    background-color: var(--rk-bg-recessed);
+    border: var(--rk-hairline-width) solid var(--rk-hairline);
+    border-radius: var(--rk-radius-sm);
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-sm);
+    font-variant-numeric: tabular-nums slashed-zero;
+    line-height: 1.6;
+    color: var(--rk-fg-primary);
+    scrollbar-width: thin;
+    scrollbar-color: var(--rk-scrollbar-thumb) transparent;
+  }
+
+  .rk-prose pre::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+
+  .rk-prose pre::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .rk-prose pre::-webkit-scrollbar-thumb {
+    background-color: var(--rk-scrollbar-thumb);
+    border-radius: 2px;
+  }
+
+  .rk-prose pre code {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-size: inherit;
+  }
+
+  .rk-prose hr {
+    border: 0;
+    height: var(--rk-hairline-width);
+    background-color: var(--rk-hairline);
+    margin: 1.3em 0;
+  }
+
+  /* Scroll-contained monolithic table so 320px / 200% zoom never clips */
+  .rk-prose table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 0 0 1em;
+    font-variant-numeric: tabular-nums;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rk-scrollbar-thumb) transparent;
+  }
+
+  .rk-prose :where(thead, tbody, tfoot) {
+    width: 100%;
+  }
+
+  .rk-prose :where(th, td) {
+    padding: var(--rk-space-2) var(--rk-space-3);
+    text-align: start;
+    overflow-wrap: break-word;
+    border: var(--rk-hairline-width) solid var(--rk-hairline-subtle);
+  }
+
+  .rk-prose td {
+    color: var(--rk-fg-secondary);
+  }
+
+  .rk-prose th {
+    background-color: var(--rk-bg-recessed);
+    border-color: var(--rk-hairline);
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-sm);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: var(--rk-tracking-upper);
+    color: var(--rk-fg-secondary);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .rk-prose a {
+      text-decoration-color: currentColor;
+    }
+
+    .rk-prose blockquote {
+      background-color: var(--rk-bg-recessed);
+      border-left-width: 3px;
+    }
+  }
+
+  .rk-prose img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    border-radius: var(--rk-radius-sm);
+    border: var(--rk-hairline-width) solid var(--rk-hairline);
+    margin: 0.75em 0;
+  }
+}

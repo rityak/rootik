@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER // TUN — Technical VPN Client & Ops Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            primary: '#E6EDF3',
+            secondary: '#8B949E',
+            muted: '#5A636E',
+            amber: '#E5A93C',
+            healthy: '#3FB950',
+            direct: '#58A6FF',
+            danger: '#F85149',
+            stealth: '#A371F7',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --space-accent: #E5A93C;
+      --space-rgb: 229, 169, 60;
+      --hairline: rgba(255, 255, 255, 0.07);
+      --hairline-subtle: rgba(255, 255, 255, 0.045);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background-color: #06080B;
+      color: #E6EDF3;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Subtle film grain dither to eliminate 8-bit dark gradient banding */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Translucent Arc outer shell (titlebar + left rails) */
+    .arc-shell {
+      position: relative;
+      z-index: 2;
+      background: rgba(11, 13, 17, 0.72);
+      backdrop-filter: blur(24px) saturate(130%);
+      -webkit-backdrop-filter: blur(24px) saturate(130%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* Dense, grounded 97% opaque obsidian right workspace */
+    .dense-workspace {
+      background: rgba(13, 16, 21, 0.97);
+    }
+
+    /* Nearly solid 98% opaque IDE status bar */
+    .status-bar {
+      background: rgba(9, 11, 14, 0.98);
+      border-top: 1px solid var(--hairline);
+    }
+
+    .b-b { border-bottom: 1px solid var(--hairline); }
+    .b-t { border-top: 1px solid var(--hairline); }
+    .b-r { border-right: 1px solid var(--hairline); }
+    .b-l { border-left: 1px solid var(--hairline); }
+
+    .crisp { transition: all 135ms ease-out; }
+
+    .text-space { color: var(--space-accent); }
+    .bg-space { background-color: var(--space-accent); }
+    .bg-space-soft { background-color: rgba(var(--space-rgb), 0.13); }
+    .border-space { border-color: rgba(var(--space-rgb), 0.38); }
+
+    .row-item {
+      border-bottom: 1px solid var(--hairline-subtle);
+      transition: background-color 130ms ease-out, box-shadow 130ms ease-out;
+    }
+    .row-item:hover {
+      background-color: rgba(255, 255, 255, 0.025);
+    }
+    .row-selected {
+      background-color: rgba(var(--space-rgb), 0.075) !important;
+      box-shadow: inset 2.5px 0 0 var(--space-accent);
+    }
+
+    /* Custom slim scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    .pulse-dot { animation: pulseDot 2.3s ease-in-out infinite; }
+  </style>
+</head>
+<body class="flex flex-col h-full w-full overflow-hidden">
+
+  <!-- 1. ANTI-BANDED LUMINOUS MIST CANVAS + FILM GRAIN DITHER -->
+  <canvas id="mistCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+  <div class="film-grain"></div>
+
+  <!-- 2. TRANSLUCENT ARC OUTER SHELL -->
+  <div id="appShell" class="arc-shell flex-1 flex flex-col min-h-0 overflow-hidden">
+
+    <!-- TOP ARC WINDOW BAR (44px) -->
+    <header class="h-[44px] shrink-0 px-3.5 b-b flex items-center justify-between gap-3">
+      <!-- Left: Window Controls & Brand -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-white/15 hover:bg-danger crisp cursor-pointer"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-white/15 hover:bg-amber crisp cursor-pointer"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-white/15 hover:bg-healthy crisp cursor-pointer"></span>
+        </div>
+        <span class="h-3.5 w-[1px] bg-white/[0.08]"></span>
+        <div class="flex items-center gap-2 font-mono text-[11.5px] font-semibold tracking-wider">
+          <svg class="w-3.5 h-3.5 text-space" viewBox="0 0 16 16" fill="none">
+            <path d="M8 1.5L14 5V11L8 14.5L2 11V5L8 1.5Z" stroke="currentColor" stroke-width="1.4"/>
+            <circle cx="8" cy="8" r="2" fill="currentColor"/>
+          </svg>
+          <span class="text-secondary">AETHER<span class="text-muted mx-1">//</span><span class="text-primary">TUN</span></span>
+        </div>
+      </div>
+
+      <!-- Center: CRITICAL LAYOUT SWITCHER [ Client View ] vs [ Ops Dashboard ] -->
+      <div class="flex items-center p-[2px] rounded-[7px] bg-black/40 border border-white/[0.08] font-mono text-[11px] shrink-0">
+        <button id="btnLayoutClient" onclick="setLayoutMode('client')" class="h-[24px] px-3 rounded-[5px] flex items-center gap-1.5 crisp">
+          <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none"><path d="M8 2L13 4V8C13 11.2 10.8 13.6 8 14.5C5.2 13.6 3 11.2 3 8V4L8 2Z" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span>Client View</span>
+        </button>
+        <button id="btnLayoutOps" onclick="setLayoutMode('ops')" class="h-[24px] px-3 rounded-[5px] flex items-center gap-1.5 crisp">
+          <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none"><rect x="2" y="2.5" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2.5" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/></svg>
+          <span>Ops Dashboard</span>
+        </button>
+      </div>
+
+      <!-- Right: Mist Toggle + Active Node Pill + Cmd+K -->
+      <div class="flex items-center gap-2 font-mono text-[11px] shrink-0">
+        <button id="mistToggleBtn" title="Cycle ambient background mist intensity" class="hidden sm:flex h-[26px] px-2.5 rounded-[6px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-secondary hover:text-primary items-center gap-1.5 crisp">
+          <span class="w-1.5 h-1.5 rounded-full bg-space"></span>
+          <span>MIST: <span id="mistLabel" class="text-primary font-medium">SOFT</span></span>
+        </button>
+
+        <div class="hidden md:flex h-[26px] px-2.5 rounded-[6px] bg-white/[0.04] border border-white/[0.08] items-center gap-2">
+          <span id="topPillDot" class="w-1.5 h-1.5 rounded-full bg-healthy pulse-dot"></span>
+          <span id="topPillCode" class="text-primary font-medium">DE-FRA-02</span>
+          <span id="topPillPing" class="text-secondary tabular-nums">24ms</span>
+        </div>
+
+        <button id="topCmdBtn" class="h-[26px] px-2.5 rounded-[6px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-secondary hover:text-primary crisp">
+          ⌘K
+        </button>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- MODE 1: PORTMASTER-INSPIRED CLIENT VIEW (DEFAULT)                   -->
+    <!-- =================================================================== -->
+    <div id="clientViewContainer" class="flex-1 flex min-h-0 overflow-hidden">
+
+      <!-- 1A. SLIM LEFT ICON RAIL (52px) -->
+      <nav class="w-[52px] shrink-0 b-r flex flex-col items-center justify-between py-3 bg-black/20">
+        <div class="flex flex-col items-center gap-2 w-full">
+          <!-- Top Geometric Emblem -->
+          <div class="w-8 h-8 rounded-[8px] bg-space-soft border border-space flex items-center justify-center text-space mb-2">
+            <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none">
+              <path d="M8 1.5L13.5 4.7V11.3L8 14.5L2.5 11.3V4.7L8 1.5Z" stroke="currentColor" stroke-width="1.4"/>
+              <path d="M8 5V11M5.5 7.5L8 5L10.5 7.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Rail Navigation Icons -->
+          <div id="clientRailIcons" class="flex flex-col items-center gap-1.5 w-full"></div>
+        </div>
+
+        <!-- Bottom Kill-Switch + Settings -->
+        <div class="flex flex-col items-center gap-2 w-full">
+          <button onclick="state.killSwitch=!state.killSwitch; renderAll(); showToast('Kill Switch: ' + (state.killSwitch ? 'ARMED' : 'OFF'));" title="Toggle Global Kill-Switch" class="w-9 h-9 rounded-[8px] flex items-center justify-center crisp ${'border'} ${'bg-white/[0.03] border-white/[0.08] text-secondary hover:text-primary'}" id="railKillBtn">
+            <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none">
+              <path d="M8 2L13 4V8C13 11.2 10.8 13.6 8 14.5C5.2 13.6 3 11.2 3 8V4L8 2Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+              <path d="M8 5.5V8.5M8 10.8H8.01" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button onclick="openCmdModal()" title="Quick Settings & Commands (⌘K)" class="w-9 h-9 rounded-[8px] bg-white/[0.02] hover:bg-white/[0.07] border border-transparent hover:border-white/[0.08] flex items-center justify-center text-muted hover:text-primary crisp">
+            <svg class="w-4 h-4" viewBox="0 0 16 16" fill="none">
+              <circle cx="8" cy="8" r="2.2" stroke="currentColor" stroke-width="1.3"/>
+              <path d="M8 2V3.5M8 12.5V14M2 8H3.5M12.5 8H14M3.8 3.8L4.9 4.9M11.1 11.1L12.2 12.2M12.2 3.8L11.1 4.9M4.9 11.1L3.8 12.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </nav>
+
+      <!-- 1B. LEFT MASTER SIDEBAR (300px, separated by 1px hairline border) -->
+      <aside class="w-[300px] shrink-0 b-r flex flex-col min-h-0 overflow-hidden bg-black/15">
+
+        <!-- TOP SHIELD & TUNNEL HERO BLOCK (136px, split into two halves by 1px vertical hairline) -->
+        <div class="h-[136px] shrink-0 b-b grid grid-cols-2">
+          <!-- Left Half: Interactive Shield SVG Badge + Status -->
+          <button onclick="toggleConnection()" title="Click to toggle VPN Tunnel" class="b-r p-3 flex flex-col items-center justify-center gap-1.5 hover:bg-white/[0.025] crisp group cursor-pointer">
+            <div class="relative w-12 h-12 flex items-center justify-center">
+              <svg id="clientShieldSvg" class="w-11 h-11 crisp group-hover:scale-105" viewBox="0 0 44 44" fill="none">
+                <path d="M22 4L37 10V21.5C37 30.8 30.6 37.6 22 40.5C13.4 37.6 7 30.8 7 21.5V10L22 4Z" fill="rgba(var(--space-rgb), 0.14)" stroke="var(--space-accent)" stroke-width="1.8" stroke-linejoin="round"/>
+                <path id="clientShieldCheck" d="M16.5 22.2L20.2 25.8L28 18" stroke="var(--space-accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div id="clientShieldStatus" class="font-mono text-[11px] font-semibold tracking-wider text-space">PROTECTED</div>
+            <div id="clientShieldSub" class="font-mono text-[9.5px] text-muted">click to pause</div>
+          </button>
+
+          <!-- Right Half: Exit Node + Protocol + TUN Toggle + Live Speed Sparkline -->
+          <div class="p-3 flex flex-col justify-between min-w-0">
+            <div class="flex items-start justify-between gap-1">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span id="clientHeroNode" class="font-mono text-[12px] font-semibold text-primary truncate">DE-FRA-02</span>
+                </div>
+                <span id="clientHeroProto" class="inline-block mt-0.5 font-mono text-[9.5px] px-1.5 py-[1px] rounded-[4px] bg-space-soft text-space border border-space font-medium">VLESS</span>
+              </div>
+
+              <!-- Hardware TUN Toggle Switch -->
+              <button onclick="state.tun=!state.tun; renderAll(); showToast('TUN Interface: ' + (state.tun ? 'utun4 UP' : 'DOWN'));" title="Toggle TUN Driver" class="flex flex-col items-end gap-0.5 shrink-0">
+                <span class="font-mono text-[9px] text-muted">TUN</span>
+                <span id="clientTunSwitch" class="w-8 h-[16px] rounded-full p-[2px] flex items-center crisp bg-space-soft border border-space">
+                  <span id="clientTunKnob" class="w-2.5 h-2.5 rounded-full bg-space translate-x-3.5 crisp"></span>
+                </span>
+              </button>
+            </div>
+
+            <!-- Live RX / TX + Smooth Area Sparkline -->
+            <div class="mt-auto pt-1">
+              <div class="flex items-center justify-between font-mono text-[10px] tabular-nums mb-1">
+                <span class="text-primary font-medium">↓ <span id="clientHeroRx">6.9 MB/s</span></span>
+                <span class="text-secondary">↑ <span id="clientHeroTx">314 KB/s</span></span>
+              </div>
+              <svg id="clientHeroSpark" class="w-full h-[26px] overflow-visible" viewBox="0 0 124 26"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM MONITORED APPS LIST -->
+        <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
+          <!-- Search Header -->
+          <div class="h-[36px] px-3 b-b flex items-center justify-between gap-2 bg-white/[0.015] shrink-0">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+              <svg class="w-3.5 h-3.5 text-muted shrink-0" viewBox="0 0 16 16" fill="none">
+                <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.3"/>
+                <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+              <input id="sidebarAppSearch" type="text" autocomplete="off" placeholder="SEARCH APPS..." class="w-full bg-transparent font-mono text-[11px] text-primary placeholder-muted focus:outline-none" />
+            </div>
+            <span id="sidebarAppCount" class="font-mono text-[10px] text-muted shrink-0">8 APPS</span>
+          </div>
+
+          <!-- Scrollable Monitored Apps -->
+          <div id="clientSidebarApps" class="flex-1 overflow-y-auto"></div>
+        </div>
+      </aside>
+
+      <!-- 1C. RIGHT MAIN ACTIVITY WORKSPACE (flex-1, dense 97% opaque obsidian #0D1015) -->
+      <main class="dense-workspace flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+
+        <!-- Header Row: Title + Quick Arc Space Pills [1-4] -->
+        <div class="px-5 py-3 b-b flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h1 id="clientMainTitle" class="text-[15px] font-semibold text-primary tracking-tight">Network Activity</h1>
+              <span class="font-mono text-[10px] px-1.5 py-[1px] rounded-[4px] bg-space-soft text-space border border-space">LIVE TUNNEL</span>
+            </div>
+            <p id="clientMainSubtitle" class="font-mono text-[11px] text-secondary mt-0.5">Live tunnel telemetry &amp; per-app split routing · Last 10m</p>
+          </div>
+
+          <!-- Quick Arc Space Selector Pills -->
+          <div id="clientSpacePills" class="flex items-center gap-1.5 font-mono text-[11px]"></div>
+        </div>
+
+        <!-- Filter Strip: Slash Search + Filter Pills + Pause/Live -->
+        <div class="h-[40px] px-5 b-b flex items-center justify-between gap-3 bg-white/[0.015] shrink-0">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
+            <span class="font-mono text-[12px] font-semibold text-space shrink-0">/</span>
+            <input id="clientActivitySearch" type="text" autocomplete="off" placeholder="Search connections, domains, or IPs..." class="w-full bg-transparent font-mono text-[11.5px] text-primary placeholder-muted focus:outline-none" />
+          </div>
+
+          <div class="flex items-center gap-1.5 font-mono text-[10.5px] shrink-0">
+            <button id="pillRouteFilter" onclick="cycleClientRouteFilter()" class="h-[24px] px-2.5 rounded-[5px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-secondary hover:text-primary crisp">
+              [Route: <span id="pillRouteVal" class="text-primary">All</span>]
+            </button>
+            <button onclick="setClientSubTab('nodes')" class="hidden md:inline-flex items-center h-[24px] px-2.5 rounded-[5px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-secondary hover:text-primary crisp">
+              [Exit: <span id="pillExitVal" class="text-space">DE-FRA-02</span>]
+            </button>
+            <button id="pillSortFilter" onclick="cycleClientSortFilter()" class="hidden sm:inline-flex items-center h-[24px] px-2.5 rounded-[5px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-secondary hover:text-primary crisp">
+              [Sort: <span id="pillSortVal" class="text-primary">Activity</span>]
+            </button>
+            <button id="clientPauseBtn" onclick="state.streamPaused=!state.streamPaused; renderAll();" class="h-[24px] px-2.5 rounded-[5px] border crisp flex items-center gap-1.5">
+              <span id="clientPauseDot" class="w-1.5 h-1.5 rounded-full"></span>
+              <span id="clientPauseText">Live</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Body for Client Sub-Views ('activity' | 'nodes' | 'rules' | 'stream') -->
+        <div id="clientRightBody" class="flex-1 flex flex-col min-h-0 overflow-hidden"></div>
+      </main>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODE 2: OPS DASHBOARD VIEW (PREVIOUS ARC + IDE MONOLITH SPLIT)      -->
+    <!-- =================================================================== -->
+    <div id="opsViewContainer" class="hidden flex-1 flex min-h-0 overflow-hidden">
+      <!-- Left Spaces & Workspace Sidebar (220px) -->
+      <aside class="w-[220px] shrink-0 b-r flex flex-col justify-between p-2.5 bg-black/15 overflow-hidden">
+        <div class="space-y-5 overflow-y-auto">
+          <div>
+            <div class="px-2 mb-1.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-muted">
+              <span>Arc Spaces</span>
+              <span>1–4</span>
+            </div>
+            <div id="opsSidebarSpaces" class="space-y-0.5"></div>
+          </div>
+
+          <div>
+            <div class="px-2 mb-1.5 font-mono text-[10px] uppercase tracking-widest text-muted">
+              Ops Views
+            </div>
+            <nav id="opsSidebarNav" class="space-y-0.5"></nav>
+          </div>
+        </div>
+
+        <div class="pt-2 space-y-2">
+          <div class="px-2.5 py-2 rounded-[7px] bg-white/[0.03] border border-white/[0.07] space-y-1 font-mono text-[11px] tabular-nums">
+            <div class="flex justify-between"><span class="text-muted">TUN</span><span id="opsTunVal" class="text-primary">utun4</span></div>
+            <div class="flex justify-between"><span class="text-muted">DNS</span><span id="opsDnsVal" class="text-secondary">DoH 1.1.1.1</span></div>
+          </div>
+          <button onclick="toggleConnection()" class="w-full h-[32px] px-3 rounded-[7px] bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] flex items-center justify-between font-mono text-[11px] crisp">
+            <span class="text-primary">Tunnel Power</span>
+            <span id="opsPowerBadge" class="px-1.5 py-[1px] rounded-[4px] bg-healthy/15 text-healthy font-semibold">ON</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Dense Ops Right Workspace -->
+      <main class="dense-workspace flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+        <!-- Ops Telemetry Header -->
+        <div class="px-5 py-3 b-b flex items-center justify-between gap-4 shrink-0">
+          <div class="flex items-center gap-3">
+            <button onclick="toggleConnection()" id="opsConnectBtn" class="h-[32px] px-3 rounded-[6px] border flex items-center gap-2 font-mono text-[11px] font-semibold crisp"></button>
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="opsHeroNode" class="font-mono text-[14px] font-semibold text-primary">DE-FRA-02</span>
+                <span id="opsHeroProto" class="font-mono text-[10px] px-1.5 py-[1px] rounded-[4px] bg-space-soft text-space border border-space">VLESS · REALITY</span>
+              </div>
+              <div id="opsHeroSub" class="font-mono text-[11px] text-secondary">Frankfurt, DE · 185.22.142.19</div>
+            </div>
+          </div>
+
+          <div class="hidden md:flex items-center gap-5 font-mono tabular-nums">
+            <div class="flex items-center gap-2.5">
+              <div>
+                <div class="text-[10px] text-muted">↓ RX</div>
+                <div id="opsRxVal" class="text-[12.5px] font-semibold text-primary w-[74px]">6.90 MB/s</div>
+              </div>
+              <svg id="opsRxSpark" class="w-[96px] h-[26px] overflow-visible" viewBox="0 0 96 26"></svg>
+            </div>
+            <span class="h-6 w-[1px] bg-white/[0.07]"></span>
+            <div class="flex items-center gap-2.5">
+              <div>
+                <div class="text-[10px] text-muted">↑ TX</div>
+                <div id="opsTxVal" class="text-[12.5px] font-semibold text-primary w-[68px]">314 KB/s</div>
+              </div>
+              <svg id="opsTxSpark" class="w-[84px] h-[26px] overflow-visible" viewBox="0 0 84 26"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ops Split Body -->
+        <div id="opsSplitBody" class="flex-1 flex min-h-0 overflow-hidden"></div>
+      </main>
+    </div>
+
+    <!-- 3. BOTTOM IDE STATUS BAR (24px, 98% opaque) -->
+    <footer class="status-bar h-[24px] shrink-0 px-3.5 flex items-center justify-between font-mono text-[10.5px] text-secondary tabular-nums">
+      <div class="flex items-center gap-2.5 overflow-hidden">
+        <span class="flex items-center gap-1.5 text-primary font-medium">
+          <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-healthy pulse-dot"></span>
+          <span id="statusUptime">UP 02:15:28</span>
+        </span>
+        <span class="text-white/10">|</span>
+        <span>RX <span id="statusRx" class="text-primary">1.84 GB</span></span>
+        <span class="text-white/10 hidden sm:inline">|</span>
+        <span class="hidden sm:inline">TX <span id="statusTx" class="text-primary">315 MB</span></span>
+        <span class="text-white/10 hidden md:inline">|</span>
+        <span class="hidden md:inline">TUN <span id="statusTun" class="text-primary">utun4</span></span>
+        <span class="text-white/10 hidden lg:inline">|</span>
+        <span class="hidden lg:inline">DNS <span id="statusDns" class="text-primary">DoH 1.1.1.1</span></span>
+        <span class="text-white/10 hidden xl:inline">|</span>
+        <span class="hidden xl:inline">Leaks: <span class="text-healthy font-medium">0</span></span>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="hidden sm:inline">Mode: <span class="text-primary">Rule-Based</span></span>
+        <span class="text-white/10 hidden sm:inline">|</span>
+        <span>Space: <span id="statusSpaceBadge" class="text-space font-medium">Default</span></span>
+        <span class="text-white/10">|</span>
+        <button onclick="openCmdModal()" class="hover:text-primary crisp">⌘K</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 4. COMMAND PALETTE MODAL (Ctrl+K / Cmd+K) -->
+  <div id="cmdModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-[3px] flex items-start justify-center pt-[14vh] px-4">
+    <div class="w-full max-w-[520px] rounded-[12px] bg-[#11141A] border border-white/[0.1] shadow-2xl overflow-hidden flex flex-col">
+      <div class="h-[42px] px-4 b-b flex items-center gap-3">
+        <span class="font-mono text-[13px] font-semibold text-space">&gt;</span>
+        <input id="cmdInput" type="text" autocomplete="off" placeholder="Switch Space, layout, exit node, or app policy..." class="w-full bg-transparent font-mono text-[12px] text-primary placeholder-muted focus:outline-none" />
+        <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded-[4px] bg-white/[0.05] border border-white/[0.08] text-muted">ESC</kbd>
+      </div>
+      <div id="cmdList" class="max-h-[300px] overflow-y-auto divide-y divide-white/[0.04]"></div>
+      <div class="h-[24px] px-4 b-t bg-black/40 flex items-center justify-between font-mono text-[10px] text-muted">
+        <span>↑↓ Navigate · ↵ Execute</span>
+        <span>AETHER Command Engine</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST STACK -->
+  <div id="toastStack" class="fixed bottom-8 right-4 z-50 flex flex-col gap-1.5 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. ZERO-BANDING 12-STOP LUMINOUS MIST CANVAS
+    // =========================================================================
+    const mistCanvas = document.getElementById('mistCanvas');
+    const mistCtx = mistCanvas.getContext('2d');
+    let canvasW = 0, canvasH = 0;
+
+    const MIST_MODES = [
+      { label: 'SOFT', alpha: 0.24, count: 9 },
+      { label: 'VIVID', alpha: 0.42, count: 11 },
+      { label: 'OFF', alpha: 0.0, count: 0 }
+    ];
+
+    const mistOrbs = Array.from({ length: 11 }, (_, i) => ({
+      x: (i * 0.19 + 0.1) % 1,
+      y: (i * 0.27 + 0.15) % 1,
+      vx: Math.cos(i * 1.3) * 0.00022,
+      vy: Math.sin(i * 1.7) * 0.00022,
+      size: 0.28 + (i % 4) * 0.075,
+      phase: i * 0.9,
+      hueShift: i % 3 === 1
+    }));
+
+    function resizeMist() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = window.innerWidth;
+      canvasH = window.innerHeight;
+      mistCanvas.width = canvasW * dpr;
+      mistCanvas.height = canvasH * dpr;
+      mistCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeMist);
+    resizeMist();
+
+    const EASED_STOPS = [
+      [0.00, 1.000], [0.08, 0.920], [0.16, 0.790], [0.25, 0.640],
+      [0.35, 0.480], [0.45, 0.340], [0.55, 0.220], [0.65, 0.130],
+      [0.75, 0.068], [0.85, 0.028], [0.93, 0.008], [1.00, 0.000]
+    ];
+
+    function animateMist(now) {
+      const mode = MIST_MODES[state.mistModeIdx];
+      mistCtx.clearRect(0, 0, canvasW, canvasH);
+
+      if (mode.alpha > 0 && canvasW > 0 && canvasH > 0) {
+        const sp = getActiveSpace();
+        const [r1, g1, b1] = sp.rgb;
+        const [r2, g2, b2] = sp.secondaryRgb;
+        const baseDim = Math.max(canvasW, canvasH) * 0.65;
+
+        mistCtx.save();
+        mistCtx.globalCompositeOperation = 'screen';
+
+        for (let i = 0; i < mode.count; i++) {
+          const orb = mistOrbs[i];
+          orb.x += orb.vx + Math.sin(now * 0.00022 + orb.phase) * 0.0001;
+          orb.y += orb.vy + Math.cos(now * 0.00019 + orb.phase) * 0.0001;
+
+          if (orb.x < -0.18) orb.x = 1.18;
+          if (orb.x > 1.18) orb.x = -0.18;
+          if (orb.y < -0.18) orb.y = 1.18;
+          if (orb.y > 1.18) orb.y = -0.18;
+
+          const cx = orb.x * canvasW;
+          const cy = orb.y * canvasH;
+          const radius = baseDim * orb.size * (0.94 + 0.06 * Math.sin(now * 0.0005 + orb.phase));
+          const grad = mistCtx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+          const [r, g, b] = orb.hueShift ? [r2, g2, b2] : [r1, g1, b1];
+          const peak = mode.alpha * (orb.hueShift ? 0.72 : 1.0);
+
+          for (let s = 0; s < EASED_STOPS.length; s++) {
+            const [pos, weight] = EASED_STOPS[s];
+            grad.addColorStop(pos, `rgba(${r}, ${g}, ${b}, ${(peak * weight).toFixed(4)})`);
+          }
+
+          mistCtx.fillStyle = grad;
+          mistCtx.beginPath();
+          mistCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+          mistCtx.fill();
+        }
+        mistCtx.restore();
+      }
+      requestAnimationFrame(animateMist);
+    }
+
+    // =========================================================================
+    // 2. DATA MODELS & CRISP CUSTOM INLINE SVG ICONS (8 APPS)
+    // =========================================================================
+    const APP_ICONS = {
+      chrome: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#8B949E" stroke-width="1.3"/><circle cx="8" cy="8" r="2.3" stroke="#E5A93C" stroke-width="1.3"/><path d="M8 5.7H13.6M6 9.1L3.2 4.3M10 9.1L7.2 13.9" stroke="#8B949E" stroke-width="1.2" stroke-linecap="round"/></svg>`,
+      code: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none"><path d="M5.5 5L2.5 8L5.5 11M10.5 5L13.5 8L10.5 11M9 3.5L7 12.5" stroke="#58A6FF" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      alacritty: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="#8B949E" stroke-width="1.3"/><path d="M4.8 6.2L7 8L4.8 9.8M8 10.2H11" stroke="#E5A93C" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      discord: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3.2 4.2C4.6 3.5 6.2 3.3 8 3.3C9.8 3.3 11.4 3.5 12.8 4.2L13.8 11.2C12.3 12.2 10.7 12.7 9.5 12.7L8.8 11.5M6.5 12.7L7.2 11.5M2.2 11.2L3.2 4.2" stroke="#A371F7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="8.2" r="1" fill="#E6EDF3"/><circle cx="10" cy="8.2" r="1" fill="#E6EDF3"/></svg>`,
+      steam: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none"><circle cx="10.5" cy="5.5" r="2.7" stroke="#58A6FF" stroke-width="1.3"/><circle cx="5.2" cy="11.2" r="2" stroke="#8B949E" stroke-width="1.3"/><path d="M7.9 6.2L5.5 9.2M2.2 9.6L4.2 10.6" stroke="#8B949E" stroke-width="1.3" stroke-linecap="round"/></svg>`,
+      spotify: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#3FB950" stroke-width="1.3"/><path d="M4.8 6.3C7 5.7 9.4 5.9 11.4 7M5.3 8.4C7 7.9 9 8.1 10.6 9M5.8 10.4C7.2 10 8.7 10.2 9.9 10.9" stroke="#3FB950" stroke-width="1.25" stroke-linecap="round"/></svg>`,
+      sysdns: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="3" width="11" height="4" rx="1.2" stroke="#58A6FF" stroke-width="1.3"/><rect x="2.5" y="9" width="11" height="4" rx="1.2" stroke="#8B949E" stroke-width="1.3"/><circle cx="5" cy="5" r="0.8" fill="#3FB950"/><circle cx="5" cy="11" r="0.8" fill="#58A6FF"/></svg>`,
+      cargo: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 16 16" fill="none"><path d="M8 2L13.5 5V11L8 14L2.5 11V5L8 2Z" stroke="#E5A93C" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 8V14M8 8L13.5 5M8 8L2.5 5" stroke="#8B949E" stroke-width="1.2"/></svg>`
+    };
+
+    const SPACES = [
+      {
+        id: 'default', key: '1', name: 'Default',
+        accent: '#E5A93C', rgb: [229, 169, 60], secondaryRgb: [168, 114, 42],
+        node: 'DE-FRA-02', dns: 'DoH 1.1.1.1', killSwitch: false,
+        policies: { chrome: 'proxy', code: 'proxy', alacritty: 'proxy', discord: 'proxy', steam: 'direct', spotify: 'direct', sysdns: 'proxy', cargo: 'proxy' }
+      },
+      {
+        id: 'dev', key: '2', name: 'Dev / Work',
+        accent: '#58A6FF', rgb: [88, 166, 255], secondaryRgb: [56, 189, 248],
+        node: 'NL-AMS-01', dns: 'DoQ NextDNS', killSwitch: false,
+        policies: { chrome: 'proxy', code: 'proxy', alacritty: 'proxy', discord: 'direct', steam: 'block', spotify: 'direct', sysdns: 'proxy', cargo: 'proxy' }
+      },
+      {
+        id: 'gaming', key: '3', name: 'Gaming',
+        accent: '#3FB950', rgb: [63, 185, 80], secondaryRgb: [45, 212, 191],
+        node: 'FI-HEL-04', dns: 'UDP 1.1.1.1', killSwitch: false,
+        policies: { chrome: 'proxy', code: 'direct', alacritty: 'direct', discord: 'proxy', steam: 'direct', spotify: 'direct', sysdns: 'direct', cargo: 'direct' }
+      },
+      {
+        id: 'stealth', key: '4', name: 'Stealth',
+        accent: '#A371F7', rgb: [163, 113, 247], secondaryRgb: [99, 102, 241],
+        node: 'CH-ZRH-01', dns: 'DoH Mullvad', killSwitch: true,
+        policies: { chrome: 'proxy', code: 'proxy', alacritty: 'proxy', discord: 'proxy', steam: 'block', spotify: 'proxy', sysdns: 'proxy', cargo: 'proxy' }
+      }
+    ];
+
+    const NODES = [
+      { id: 'DE-FRA-02', region: 'EU-CENTRAL', city: 'Frankfurt, DE', ip: '185.22.142.19', proto: 'VLESS · REALITY', shortProto: 'VLESS', ping: 24, jitter: 1.4, load: 26, bars: 4, sni: 'www.microsoft.com', series: [25, 24, 23, 26, 24, 24, 25, 23, 24, 24] },
+      { id: 'NL-AMS-01', region: 'EU-WEST', city: 'Amsterdam, NL', ip: '91.198.174.112', proto: 'WireGuard · Kern', shortProto: 'WG', ping: 31, jitter: 1.8, load: 34, bars: 4, sni: 'udp-51820.ams', series: [32, 31, 30, 33, 31, 32, 30, 31, 31, 31] },
+      { id: 'CH-ZRH-01', region: 'EU-CENTRAL', city: 'Zurich, CH', ip: '194.36.24.88', proto: 'Hysteria2 · QUIC', shortProto: 'HY2', ping: 36, jitter: 2.1, load: 19, bars: 4, sni: 'cdn.cloudflare.com', series: [37, 36, 35, 38, 36, 36, 35, 37, 36, 36] },
+      { id: 'FI-HEL-04', region: 'EU-NORTH', city: 'Helsinki, FI', ip: '95.216.14.205', proto: 'VLESS · REALITY', shortProto: 'VLESS', ping: 42, jitter: 2.5, load: 41, bars: 3, sni: 'dl.google.com', series: [43, 41, 42, 44, 42, 41, 43, 42, 42, 42] },
+      { id: 'US-NYC-01', region: 'US-EAST', city: 'New York, US', ip: '45.79.132.64', proto: 'WireGuard · Kern', shortProto: 'WG', ping: 108, jitter: 4.2, load: 52, bars: 2, sni: 'udp-51820.nyc', series: [110, 108, 106, 112, 109, 107, 108, 109, 108, 108] },
+      { id: 'JP-TYO-03', region: 'AP-NORTHEAST', city: 'Tokyo, JP', ip: '139.162.84.11', proto: 'Hysteria2 · QUIC', shortProto: 'HY2', ping: 184, jitter: 6.1, load: 37, bars: 1, sni: 'aws.amazon.com', series: [186, 184, 182, 189, 185, 183, 184, 185, 184, 184] }
+    ];
+
+    // 8 Monitored Apps with live socket/domain sub-rows for Portmaster-style accordions
+    const APPS = [
+      {
+        id: 'chrome', name: 'Google Chrome', shortName: 'chrome', pids: 14, speed: '2.84 MB/s', activityScore: 95,
+        mode: 'proxy', bin: '/Applications/Google Chrome.app',
+        series: [1.4, 1.8, 2.2, 3.1, 3.8, 3.3, 2.7, 2.5, 2.9, 2.84],
+        sockets: [
+          { id: 's_ch_1', domain: 'github.com:443', ip: '140.82.121.4', rule: 'RULE:DEV', route: 'proxy', rtt: 22 },
+          { id: 's_ch_2', domain: 'linear.app:443', ip: '104.18.26.120', rule: 'RULE:WEB', route: 'proxy', rtt: 25 },
+          { id: 's_ch_3', domain: 'vercel.com:443', ip: '76.76.21.21', rule: 'RULE:WEB', route: 'proxy', rtt: 23 },
+          { id: 's_ch_4', domain: 'telemetry.mozilla.org:443', ip: '0.0.0.0', rule: 'AD-BLOCK', route: 'block', rtt: 0 },
+          { id: 's_ch_5', domain: 'local-nas.lan:445', ip: '192.168.1.40', rule: 'LAN:BYPASS', route: 'direct', rtt: 2 }
+        ]
+      },
+      {
+        id: 'code', name: 'VS Code', shortName: 'code', pids: 9, speed: '412 KB/s', activityScore: 76,
+        mode: 'proxy', bin: '/usr/local/bin/code',
+        series: [210, 320, 480, 540, 460, 390, 420, 440, 395, 412],
+        sockets: [
+          { id: 's_co_1', domain: 'api.openai.com:443', ip: '104.18.7.192', rule: 'RULE:AI', route: 'proxy', rtt: 24 },
+          { id: 's_co_2', domain: 'copilot-proxy.githubusercontent.com:443', ip: '140.82.112.21', rule: 'RULE:AI', route: 'proxy', rtt: 26 },
+          { id: 's_co_3', domain: 'marketplace.visualstudio.com:443', ip: '13.107.42.18', rule: 'RULE:DEV', route: 'proxy', rtt: 29 }
+        ]
+      },
+      {
+        id: 'steam', name: 'Steam Client', shortName: 'steam', pids: 3, speed: '1.12 MB/s', activityScore: 84,
+        mode: 'direct', bin: '/Applications/Steam.app',
+        series: [0.4, 0.7, 1.3, 1.6, 1.4, 1.1, 1.2, 1.05, 1.18, 1.12],
+        sockets: [
+          { id: 's_st_1', domain: 'cm1-ams.valve.net:27019', ip: '155.133.248.34', rule: 'APP:DIRECT', route: 'direct', rtt: 9 },
+          { id: 's_st_2', domain: 'steampipe.akamaized.net:443', ip: '23.212.54.18', rule: 'APP:DIRECT', route: 'direct', rtt: 11 },
+          { id: 's_st_3', domain: 'store.steampowered.com:443', ip: '104.96.142.12', rule: 'RULE:WEB', route: 'proxy', rtt: 25 }
+        ]
+      },
+      {
+        id: 'discord', name: 'Discord', shortName: 'discord', pids: 5, speed: '196 KB/s', activityScore: 68,
+        mode: 'proxy', bin: '/Applications/Discord.app',
+        series: [165, 190, 215, 205, 225, 198, 185, 202, 192, 196],
+        sockets: [
+          { id: 's_di_1', domain: 'gateway.discord.gg:443', ip: '162.159.135.234', rule: 'RULE:VOICE', route: 'proxy', rtt: 24 },
+          { id: 's_di_2', domain: 'rotterdam112.discord.media:50004', ip: '66.22.212.88', rule: 'RULE:VOICE', route: 'proxy', rtt: 26 },
+          { id: 's_di_3', domain: 'sentry.io:443', ip: '0.0.0.0', rule: 'AD-BLOCK', route: 'block', rtt: 0 }
+        ]
+      },
+      {
+        id: 'alacritty', name: 'Alacritty', shortName: 'alacritty', pids: 2, speed: '84 KB/s', activityScore: 54,
+        mode: 'proxy', bin: '/opt/homebrew/bin/alacritty',
+        series: [40, 85, 120, 95, 70, 110, 80, 90, 78, 84],
+        sockets: [
+          { id: 's_al_1', domain: 'registry.npmjs.org:443', ip: '104.16.24.34', rule: 'RULE:DEV', route: 'proxy', rtt: 22 },
+          { id: 's_al_2', domain: 'prod-k8s-eu.internal:22', ip: '10.24.0.14', rule: 'RULE:SSH', route: 'proxy', rtt: 24 }
+        ]
+      },
+      {
+        id: 'spotify', name: 'Spotify', shortName: 'spotify', pids: 4, speed: '148 KB/s', activityScore: 61,
+        mode: 'direct', bin: '/Applications/Spotify.app',
+        series: [110, 145, 160, 150, 138, 155, 142, 152, 144, 148],
+        sockets: [
+          { id: 's_sp_1', domain: 'ap-gew4.spotify.com:4070', ip: '35.186.224.25', rule: 'APP:MEDIA', route: 'direct', rtt: 8 },
+          { id: 's_sp_2', domain: 'audio-fa.scdn.co:443', ip: '151.101.66.248', rule: 'APP:MEDIA', route: 'direct', rtt: 10 },
+          { id: 's_sp_3', domain: 'spclient.wg.spotify.com:443', ip: '0.0.0.0', rule: 'AD-BLOCK', route: 'block', rtt: 0 }
+        ]
+      },
+      {
+        id: 'sysdns', name: 'System DNS', shortName: 'sysdns', pids: 2, speed: '42 KB/s', activityScore: 72,
+        mode: 'proxy', bin: '/usr/sbin/mDNSResponder',
+        series: [35, 48, 52, 44, 39, 46, 41, 45, 40, 42],
+        sockets: [
+          { id: 's_dn_1', domain: 'cloudflare-dns.com:443', ip: '1.1.1.1', rule: 'DNS:DOH', route: 'proxy', rtt: 19 },
+          { id: 's_dn_2', domain: 'dns.quad9.net:853', ip: '9.9.9.9', rule: 'DNS:DOT', route: 'proxy', rtt: 23 }
+        ]
+      },
+      {
+        id: 'cargo', name: 'Cargo / Rustup', shortName: 'cargo', pids: 3, speed: '620 KB/s', activityScore: 65,
+        mode: 'proxy', bin: '~/.cargo/bin/cargo',
+        series: [120, 450, 890, 740, 610, 520, 680, 590, 640, 620],
+        sockets: [
+          { id: 's_ca_1', domain: 'crates.io:443', ip: '13.226.228.44', rule: 'RULE:DEV', route: 'proxy', rtt: 24 },
+          { id: 's_ca_2', domain: 'static.rust-lang.org:443', ip: '18.67.110.91', rule: 'RULE:DEV', route: 'proxy', rtt: 26 }
+        ]
+      }
+    ];
+
+    const RULES_LIST = [
+      { id: 'r1', tag: 'RULE:AI', match: 'DOMAIN-SUFFIX, openai.com / anthropic.com', action: 'PROXY', hits: 1420 },
+      { id: 'r2', tag: 'RULE:DEV', match: 'DOMAIN-SUFFIX, github.com / crates.io / npmjs.org', action: 'PROXY', hits: 3891 },
+      { id: 'r3', tag: 'RULE:WEB', match: 'PROCESS-NAME, Google Chrome', action: 'PROXY', hits: 9412 },
+      { id: 'r4', tag: 'RULE:VOICE', match: 'PROCESS-NAME, Discord', action: 'PROXY', hits: 618 },
+      { id: 'r5', tag: 'APP:DIRECT', match: 'PROCESS-NAME, Steam Client / valve.net', action: 'DIRECT', hits: 2104 },
+      { id: 'r6', tag: 'APP:MEDIA', match: 'PROCESS-NAME, Spotify', action: 'DIRECT', hits: 845 },
+      { id: 'r7', tag: 'AD-BLOCK', match: 'RULE-SET, adguard-telemetry-list', action: 'BLOCK', hits: 12904 }
+    ];
+
+    const STABILITY_24H = Array.from({ length: 24 }, (_, i) => ({
+      hour: String(i).padStart(2, '0') + ':00',
+      ping: i === 17 ? 56 : i === 5 ? 41 : 22 + ((i * 5) % 9),
+      status: i === 17 ? 'warn' : 'ok'
+    }));
+
+    const STREAM_TEMPLATES = [
+      { app: 'code', domain: 'api.openai.com:443', rule: 'RULE:AI', ip: '104.18.7.192', route: 'proxy' },
+      { app: 'discord', domain: 'gateway.discord.gg:443', rule: 'RULE:VOICE', ip: '162.159.135.234', route: 'proxy' },
+      { app: 'alacritty', domain: 'registry.npmjs.org:443', rule: 'RULE:DEV', ip: '104.16.24.34', route: 'proxy' },
+      { app: 'spotify', domain: 'ap-gew4.spotify.com:4070', rule: 'APP:MEDIA', ip: '35.186.224.25', route: 'direct' },
+      { app: 'chrome', domain: 'github.com:443', rule: 'RULE:DEV', ip: '140.82.121.4', route: 'proxy' },
+      { app: 'steam', domain: 'cm1-ams.valve.net:27019', rule: 'APP:DIRECT', ip: '155.133.248.34', route: 'direct' },
+      { app: 'chrome', domain: 'telemetry.mozilla.org:443', rule: 'AD-BLOCK', ip: '0.0.0.0', route: 'block' },
+      { app: 'cargo', domain: 'crates.io:443', rule: 'RULE:DEV', ip: '13.226.228.44', route: 'proxy' }
+    ];
+
+    // =========================================================================
+    // 3. SHARED REACTIVE STATE
+    // =========================================================================
+    const state = {
+      layoutMode: 'client', // 'client' (Portmaster-inspired default) | 'ops'
+      clientSubTab: 'activity', // 'activity' | 'nodes' | 'rules' | 'stream'
+      opsSubTab: 'overview', // 'overview' | 'nodes' | 'split' | 'rules'
+      connected: true,
+      spaceId: 'default',
+      nodeId: 'DE-FRA-02',
+      selectedAppId: 'chrome',
+      expandedApps: { chrome: true, code: false, steam: false, discord: false, alacritty: false, spotify: false, sysdns: false, cargo: false },
+      sidebarAppQuery: '',
+      activityQuery: '',
+      routeFilter: 'All', // 'All' | 'Proxy' | 'Direct' | 'Block'
+      sortFilter: 'Activity', // 'Activity' | 'Connections' | 'Name'
+      hoverChartIdx: null,
+      streamPaused: false,
+      mistModeIdx: 0, // 0: SOFT, 1: VIVID, 2: OFF
+      cmdOpen: false,
+      cmdIndex: 0,
+      tun: true,
+      killSwitch: false,
+      lanBypass: true,
+      uptimeSec: 2 * 3600 + 15 * 60 + 28,
+      rxGB: 1.84,
+      txMB: 315,
+      // 10-minute aggregate series (20 points = 30s steps from 9m30s ago to now)
+      aggProxySeries: [2.1, 2.3, 2.6, 2.4, 2.9, 3.8, 5.2, 6.8, 7.4, 7.1, 6.2, 5.4, 4.9, 5.3, 5.8, 6.1, 5.7, 6.3, 6.6, 6.9],
+      aggDirectSeries: [0.4, 0.5, 0.45, 0.6, 0.8, 1.1, 1.5, 1.8, 1.4, 1.2, 1.0, 0.9, 1.1, 1.3, 1.2, 1.0, 1.15, 1.25, 1.1, 1.2],
+      rxSeries: [4.2, 4.9, 5.6, 5.1, 6.3, 7.1, 6.5, 5.8, 6.2, 7.4, 6.8, 6.4, 6.7, 7.0, 6.90],
+      txSeries: [210, 245, 290, 235, 340, 310, 275, 320, 295, 365, 330, 300, 315, 328, 314],
+      traces: []
+    };
+
+    function createTrace(tpl, agoSec = 0) {
+      const ts = new Date(Date.now() - agoSec * 1000).toTimeString().split(' ')[0];
+      const app = APPS.find(a => a.id === tpl.app);
+      const node = getActiveNode();
+      let route = tpl.route === 'block' ? 'block' : (app ? app.mode : tpl.route);
+      if (!state.connected && route === 'proxy') route = 'direct';
+      const target = route === 'block' ? 'BLOCKED' : route === 'direct' ? 'DIRECT' : node.id;
+      const rtt = route === 'block' ? 0 : route === 'direct' ? (7 + Math.floor(Math.random() * 5)) : (node.ping + Math.floor(Math.random() * 4 - 2));
+      return {
+        id: 'tr_' + Math.random().toString(36).slice(2, 9),
+        ts,
+        app: tpl.app,
+        domain: tpl.domain,
+        rule: route === 'block' ? 'AD-BLOCK' : tpl.rule,
+        route,
+        target,
+        rtt,
+        ip: tpl.ip
+      };
+    }
+
+    for (let i = 10; i >= 1; i--) {
+      state.traces.push(createTrace(STREAM_TEMPLATES[i % STREAM_TEMPLATES.length], i * 2));
+    }
+
+    // =========================================================================
+    // 4. HELPERS & SVG CHART BUILDERS
+    // =========================================================================
+    function getActiveSpace() {
+      return SPACES.find(s => s.id === state.spaceId) || SPACES[0];
+    }
+
+    function getActiveNode() {
+      return NODES.find(n => n.id === state.nodeId) || NODES[0];
+    }
+
+    function getAppRatios(app) {
+      const counts = { proxy: 0, direct: 0, block: 0 };
+      app.sockets.forEach(s => { counts[s.route] = (counts[s.route] || 0) + 1; });
+      const total = Math.max(app.sockets.length, 1);
+      return {
+        total: app.sockets.length,
+        proxyPct: (counts.proxy / total) * 100,
+        directPct: (counts.direct / total) * 100,
+        blockPct: (counts.block / total) * 100,
+        counts
+      };
+    }
+
+    function renderProportionalBar(app, widthClass = 'w-[28px]') {
+      const r = getAppRatios(app);
+      return `
+        <span title="Proxy: ${r.counts.proxy} | Direct: ${r.counts.direct} | Block: ${r.counts.block}" class="${widthClass} h-[4px] rounded-[2px] bg-white/[0.08] overflow-hidden inline-flex shrink-0">
+          ${r.proxyPct > 0 ? `<span style="width:${r.proxyPct}%" class="h-full bg-space crisp"></span>` : ''}
+          ${r.directPct > 0 ? `<span style="width:${r.directPct}%" class="h-full bg-direct crisp"></span>` : ''}
+          ${r.blockPct > 0 ? `<span style="width:${r.blockPct}%" class="h-full bg-danger crisp"></span>` : ''}
+        </span>
+      `;
+    }
+
+    function buildSmoothSparkline(data, color, w, h, uid, showDot = true) {
+      const max = Math.max(...data, 1) * 1.15;
+      const min = Math.min(...data, 0) * 0.85;
+      const span = Math.max(max - min, 0.1);
+      const step = w / (data.length - 1);
+
+      const pts = data.map((v, i) => [
+        i * step,
+        h - ((v - min) / span) * (h - 4) - 2
+      ]);
+
+      let d = `M ${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, y0] = pts[i];
+        const [x1, y1] = pts[i + 1];
+        const cx = (x0 + x1) / 2;
+        d += ` C ${cx.toFixed(1)},${y0.toFixed(1)} ${cx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+      }
+      const area = `${d} L ${w},${h} L 0,${h} Z`;
+      const last = pts[pts.length - 1];
+
+      return `
+        <defs>
+          <linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${color}" stop-opacity="0.26" />
+            <stop offset="100%" stop-color="${color}" stop-opacity="0.0" />
+          </linearGradient>
+        </defs>
+        <path d="${area}" fill="url(#${uid})" />
+        <path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" />
+        ${showDot ? `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2" fill="${color}" />` : ''}
+      `;
+    }
+
+    function buildDualAreaChartSvg(proxyData, directData, accentColor) {
+      const w = 720, h = 84;
+      const maxVal = Math.max(...proxyData, ...directData, 1) * 1.18;
+      const step = w / (proxyData.length - 1);
+
+      const makePath = (arr) => {
+        const pts = arr.map((v, i) => [i * step, h - (v / maxVal) * (h - 8) - 2]);
+        let d = `M ${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x0, y0] = pts[i];
+          const [x1, y1] = pts[i + 1];
+          const cx = (x0 + x1) / 2;
+          d += ` C ${cx.toFixed(1)},${y0.toFixed(1)} ${cx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+        }
+        return { line: d, area: `${d} L ${w},${h} L 0,${h} Z`, pts };
+      };
+
+      const pSeries = makePath(proxyData);
+      const dSeries = makePath(directData);
+
+      let crosshairHtml = '';
+      if (state.hoverChartIdx !== null && pSeries.pts[state.hoverChartIdx]) {
+        const idx = state.hoverChartIdx;
+        const [cx, py] = pSeries.pts[idx];
+        const [, dy] = dSeries.pts[idx];
+        crosshairHtml = `
+          <line x1="${cx}" y1="0" x2="${cx}" y2="${h}" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="2 2" />
+          <circle cx="${cx}" cy="${py}" r="3.2" fill="${accentColor}" stroke="#0D1015" stroke-width="1.5" />
+          <circle cx="${cx}" cy="${dy}" r="2.8" fill="#58A6FF" stroke="#0D1015" stroke-width="1.5" />
+        `;
+      }
+
+      return `
+        <svg id="aggAreaSvg" class="w-full h-[84px] overflow-visible cursor-crosshair" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="aggProxyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${accentColor}" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="${accentColor}" stop-opacity="0.01" />
+            </linearGradient>
+            <linearGradient id="aggDirectGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#58A6FF" stop-opacity="0.20" />
+              <stop offset="100%" stop-color="#58A6FF" stop-opacity="0.0" />
+            </linearGradient>
+          </defs>
+          <!-- Subtle horizontal gridlines -->
+          <line x1="0" y1="${h * 0.25}" x2="${w}" y2="${h * 0.25}" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+          <line x1="0" y1="${h * 0.55}" x2="${w}" y2="${h * 0.55}" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+          <line x1="0" y1="${h * 0.85}" x2="${w}" y2="${h * 0.85}" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+
+          <!-- Direct / Bypass Area -->
+          <path d="${dSeries.area}" fill="url(#aggDirectGrad)" />
+          <path d="${dSeries.line}" fill="none" stroke="#58A6FF" stroke-width="1.4" stroke-opacity="0.85" />
+
+          <!-- Tunnel / Proxy Area -->
+          <path d="${pSeries.area}" fill="url(#aggProxyGrad)" />
+          <path d="${pSeries.line}" fill="none" stroke="${accentColor}" stroke-width="1.8" />
+
+          ${crosshairHtml}
+        </svg>
+      `;
+    }
+
+    function showToast(msg) {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = 'px-3 py-1.5 rounded-[7px] bg-[#161A22] border border-white/[0.12] font-mono text-[11px] text-primary flex items-center gap-2 shadow-2xl crisp';
+      el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-space"></span><span>${msg}</span>`;
+      stack.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 150); }, 2000);
+    }
+
+    // =========================================================================
+    // 5. STATE MUTATIONS
+    // =========================================================================
+    function applySpaceTheme() {
+      const sp = getActiveSpace();
+      document.documentElement.style.setProperty('--space-accent', sp.accent);
+      document.documentElement.style.setProperty('--space-rgb', sp.rgb.join(', '));
+    }
+
+    function setLayoutMode(mode) {
+      state.layoutMode = mode;
+      renderAll();
+      showToast(mode === 'client' ? 'Layout: Client View (Portmaster-inspired)' : 'Layout: Ops Dashboard');
+    }
+
+    function setClientSubTab(tab) {
+      state.clientSubTab = tab;
+      renderClientView();
+    }
+
+    function switchSpace(id) {
+      const sp = SPACES.find(s => s.id === id);
+      if (!sp) return;
+      state.spaceId = sp.id;
+      state.nodeId = sp.node;
+      state.killSwitch = sp.killSwitch;
+      APPS.forEach(app => {
+        if (sp.policies[app.id]) {
+          app.mode = sp.policies[app.id];
+          app.sockets.forEach(s => {
+            if (s.rule !== 'AD-BLOCK' && s.rule !== 'LAN:BYPASS') {
+              s.route = sp.policies[app.id];
+            }
+          });
+        }
+      });
+      applySpaceTheme();
+      renderAll();
+      showToast(`Space → ${sp.name} (${sp.node})`);
+    }
+
+    function selectNode(id) {
+      const n = NODES.find(x => x.id === id);
+      if (!n) return;
+      state.nodeId = n.id;
+      renderAll();
+      showToast(`Exit Node → ${n.id} (${n.ping}ms)`);
+    }
+
+    function toggleConnection() {
+      state.connected = !state.connected;
+      if (!state.connected) {
+        state.rxSeries = state.rxSeries.map(() => 0.05);
+        state.txSeries = state.txSeries.map(() => 6);
+      }
+      renderAll();
+      showToast(state.connected ? `Protected via ${state.nodeId}` : 'Tunnel Paused');
+    }
+
+    function setAppOverride(appId, route) {
+      const app = APPS.find(a => a.id === appId);
+      if (!app) return;
+      app.mode = route;
+      app.sockets.forEach(s => { s.route = route; });
+      renderAll();
+      showToast(`${app.shortName} → ${route.toUpperCase()}`);
+    }
+
+    function setSocketRoute(appId, socketId, route) {
+      const app = APPS.find(a => a.id === appId);
+      if (!app) return;
+      const sock = app.sockets.find(s => s.id === socketId);
+      if (!sock) return;
+      sock.route = route;
+      const node = getActiveNode();
+      sock.rtt = route === 'block' ? 0 : route === 'direct' ? 9 : node.ping;
+      renderAll();
+      showToast(`${sock.domain} → ${route.toUpperCase()}`);
+    }
+
+    function toggleAppAccordion(appId) {
+      state.selectedAppId = appId;
+      state.expandedApps[appId] = !state.expandedApps[appId];
+      renderClientView();
+    }
+
+    function focusSidebarApp(appId) {
+      state.clientSubTab = 'activity';
+      state.selectedAppId = appId;
+      state.expandedApps[appId] = true;
+      renderClientView();
+      setTimeout(() => {
+        const el = document.getElementById(`app_acc_${appId}`);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 20);
+    }
+
+    function cycleClientRouteFilter() {
+      const order = ['All', 'Proxy', 'Direct', 'Block'];
+      state.routeFilter = order[(order.indexOf(state.routeFilter) + 1) % order.length];
+      renderClientView();
+    }
+
+    function cycleClientSortFilter() {
+      const order = ['Activity', 'Connections', 'Name'];
+      state.sortFilter = order[(order.indexOf(state.sortFilter) + 1) % order.length];
+      renderClientView();
+    }
+
+    function cycleMistMode() {
+      state.mistModeIdx = (state.mistModeIdx + 1) % MIST_MODES.length;
+      document.getElementById('mistLabel').textContent = MIST_MODES[state.mistModeIdx].label;
+      showToast(`Ambient Mist: ${MIST_MODES[state.mistModeIdx].label}`);
+    }
+
+    // =========================================================================
+    // 6. SHARED CHROME & CLIENT VIEW RENDERERS
+    // =========================================================================
+    function renderTopAndBottomChrome() {
+      const sp = getActiveSpace();
+      const node = getActiveNode();
+
+      // Layout switcher active states
+      const btnClient = document.getElementById('btnLayoutClient');
+      const btnOps = document.getElementById('btnLayoutOps');
+      if (state.layoutMode === 'client') {
+        btnClient.className = 'h-[24px] px-3 rounded-[5px] flex items-center gap-1.5 bg-space-soft text-space border border-space font-medium crisp';
+        btnOps.className = 'h-[24px] px-3 rounded-[5px] flex items-center gap-1.5 text-secondary hover:text-primary border border-transparent crisp';
+      } else {
+        btnOps.className = 'h-[24px] px-3 rounded-[5px] flex items-center gap-1.5 bg-space-soft text-space border border-space font-medium crisp';
+        btnClient.className = 'h-[24px] px-3 rounded-[5px] flex items-center gap-1.5 text-secondary hover:text-primary border border-transparent crisp';
+      }
+
+      document.getElementById('clientViewContainer').classList.toggle('hidden', state.layoutMode !== 'client');
+      document.getElementById('opsViewContainer').classList.toggle('hidden', state.layoutMode !== 'ops');
+
+      // Top node pill
+      document.getElementById('topPillDot').className = `w-1.5 h-1.5 rounded-full ${state.connected ? 'bg-healthy pulse-dot' : 'bg-muted'}`;
+      document.getElementById('topPillCode').textContent = state.connected ? node.id : 'PAUSED';
+      document.getElementById('topPillPing').textContent = state.connected ? `${node.ping}ms` : '--';
+
+      // Bottom status bar
+      document.getElementById('statusDot').className = `w-1.5 h-1.5 rounded-full ${state.connected ? 'bg-healthy pulse-dot' : 'bg-muted'}`;
+      document.getElementById('statusTun').textContent = state.tun ? 'utun4' : 'off';
+      document.getElementById('statusDns').textContent = sp.dns;
+      document.getElementById('statusSpaceBadge').textContent = sp.name;
+    }
+
+    function renderClientView() {
+      if (state.layoutMode !== 'client') return;
+      const sp = getActiveSpace();
+      const node = getActiveNode();
+
+      // 1. Left Slim Icon Rail (52px)
+      const railNav = [
+        {
+          id: 'activity', title: 'Network Activity',
+          svg: `<svg class="w-4 h-4" viewBox="0 0 16 16" fill="none"><path d="M2 10.5L5.5 7L8.5 9.5L14 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 4H14V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        },
+        {
+          id: 'nodes', title: 'Nodes & Spaces',
+          svg: `<svg class="w-4 h-4" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.35"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>`
+        },
+        {
+          id: 'rules', title: 'Global Split Rules',
+          svg: `<svg class="w-4 h-4" viewBox="0 0 16 16" fill="none"><path d="M2.5 5H7.5L10.5 11H13.5M11.5 3.5L13.5 5L11.5 6.5M11.5 9.5L13.5 11L11.5 12.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        },
+        {
+          id: 'stream', title: 'Live Socket Stream',
+          svg: `<svg class="w-4 h-4" viewBox="0 0 16 16" fill="none"><path d="M3 5L6.5 8L3 11M8 11.5H13" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        }
+      ];
+
+      document.getElementById('clientRailIcons').innerHTML = railNav.map(item => {
+        const active = state.clientSubTab === item.id;
+        return `
+          <button onclick="setClientSubTab('${item.id}')" title="${item.title}" class="relative w-9 h-9 rounded-[8px] flex items-center justify-center crisp ${active ? 'bg-space-soft text-space border border-space' : 'text-secondary hover:text-primary hover:bg-white/[0.05] border border-transparent'}">
+            ${active ? `<span class="absolute -left-[8px] w-[3px] h-4 rounded-r bg-space"></span>` : ''}
+            ${item.svg}
+          </button>
+        `;
+      }).join('');
+
+      const killBtn = document.getElementById('railKillBtn');
+      killBtn.className = `w-9 h-9 rounded-[8px] flex items-center justify-center border crisp ${state.killSwitch ? 'bg-danger/15 border-danger/40 text-danger' : 'bg-white/[0.03] border-white/[0.08] text-secondary hover:text-primary'}`;
+
+      // 2. Left Master Sidebar Hero Block (Shield + Tunnel)
+      const shieldStatus = document.getElementById('clientShieldStatus');
+      const shieldSub = document.getElementById('clientShieldSub');
+      const shieldSvg = document.getElementById('clientShieldSvg');
+      if (state.connected) {
+        shieldStatus.textContent = 'PROTECTED';
+        shieldStatus.className = 'font-mono text-[11px] font-semibold tracking-wider text-space';
+        shieldSub.textContent = 'click to pause';
+        shieldSvg.style.opacity = '1';
+      } else {
+        shieldStatus.textContent = 'PAUSED';
+        shieldStatus.className = 'font-mono text-[11px] font-semibold tracking-wider text-muted';
+        shieldSub.textContent = 'click to resume';
+        shieldSvg.style.opacity = '0.45';
+      }
+
+      document.getElementById('clientHeroNode').textContent = state.connected ? node.id : 'STANDBY';
+      document.getElementById('clientHeroProto').textContent = node.shortProto;
+
+      const tunSw = document.getElementById('clientTunSwitch');
+      const tunKnob = document.getElementById('clientTunKnob');
+      if (state.tun) {
+        tunSw.className = 'w-8 h-[16px] rounded-full p-[2px] flex items-center crisp bg-space-soft border border-space';
+        tunKnob.className = 'w-2.5 h-2.5 rounded-full bg-space translate-x-3.5 crisp';
+      } else {
+        tunSw.className = 'w-8 h-[16px] rounded-full p-[2px] flex items-center crisp bg-white/[0.06] border border-white/[0.12]';
+        tunKnob.className = 'w-2.5 h-2.5 rounded-full bg-muted translate-x-0 crisp';
+      }
+
+      const rxNow = state.connected ? state.rxSeries[state.rxSeries.length - 1].toFixed(1) : '0.0';
+      const txNow = state.connected ? Math.round(state.txSeries[state.txSeries.length - 1]) : '0';
+      document.getElementById('clientHeroRx').textContent = `${rxNow} MB/s`;
+      document.getElementById('clientHeroTx').textContent = `${txNow} KB/s`;
+      document.getElementById('clientHeroSpark').innerHTML = buildSmoothSparkline(state.rxSeries, sp.accent, 124, 26, 'cl_hero_sp', true);
+
+      // 3. Left Master Sidebar Monitored Apps List
+      const sq = state.sidebarAppQuery.trim().toLowerCase();
+      const filteredSideApps = APPS.filter(a => !sq || a.name.toLowerCase().includes(sq) || a.shortName.includes(sq));
+      document.getElementById('sidebarAppCount').textContent = `${filteredSideApps.length} APPS`;
+
+      document.getElementById('clientSidebarApps').innerHTML = filteredSideApps.map(app => {
+        const isSel = state.selectedAppId === app.id;
+        return `
+          <div onclick="focusSidebarApp('${app.id}')" class="row-item h-[40px] px-3 flex items-center justify-between gap-2 cursor-pointer ${isSel ? 'row-selected' : ''}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${APP_ICONS[app.id] || ''}
+              <span class="text-[12.5px] truncate ${isSel ? 'text-primary font-medium' : 'text-secondary'}">${app.name}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-mono text-[10.5px] px-1.5 py-[1px] rounded-[4px] bg-white/[0.06] text-secondary tabular-nums">${app.sockets.length}</span>
+              ${renderProportionalBar(app, 'w-[28px]')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 4. Right Main Header Space Pills [1-4]
+      document.getElementById('clientSpacePills').innerHTML = SPACES.map(s => {
+        const active = s.id === state.spaceId;
+        return `
+          <button onclick="switchSpace('${s.id}')" class="h-[26px] px-2.5 rounded-[6px] border flex items-center gap-1.5 crisp ${active ? 'bg-space-soft border-space text-primary font-medium' : 'bg-white/[0.03] border-white/[0.07] text-secondary hover:text-primary'}">
+            <span class="w-1.5 h-1.5 rounded-full" style="background:${s.accent}"></span>
+            <span class="text-muted text-[10px]">[${s.key}]</span>
+            <span class="hidden sm:inline">${s.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Filter strip pills
+      document.getElementById('pillRouteVal').textContent = state.routeFilter;
+      document.getElementById('pillExitVal').textContent = node.id;
+      document.getElementById('pillSortVal').textContent = state.sortFilter;
+
+      const pauseBtn = document.getElementById('clientPauseBtn');
+      const pauseDot = document.getElementById('clientPauseDot');
+      const pauseTxt = document.getElementById('clientPauseText');
+      if (state.streamPaused) {
+        pauseBtn.className = 'h-[24px] px-2.5 rounded-[5px] border border-amber/35 bg-amber/12 text-amber crisp flex items-center gap-1.5';
+        pauseDot.className = 'w-1.5 h-1.5 rounded-full bg-amber';
+        pauseTxt.textContent = 'Paused';
+      } else {
+        pauseBtn.className = 'h-[24px] px-2.5 rounded-[5px] border border-healthy/35 bg-healthy/12 text-healthy crisp flex items-center gap-1.5';
+        pauseDot.className = 'w-1.5 h-1.5 rounded-full bg-healthy pulse-dot';
+        pauseTxt.textContent = 'Live';
+      }
+
+      // 5. Render Client Right Body Sub-Tab
+      renderClientRightBody();
+    }
+
+    function renderClientRightBody() {
+      const body = document.getElementById('clientRightBody');
+      const sp = getActiveSpace();
+      const node = getActiveNode();
+
+      // SUB-TAB A: NETWORK ACTIVITY (Portmaster-inspired 10m Aggregate Chart + App Accordions)
+      if (state.clientSubTab === 'activity') {
+        const q = state.activityQuery.trim().toLowerCase();
+        const rf = state.routeFilter.toLowerCase();
+
+        // Filter & sort apps
+        let visibleApps = APPS.map(app => {
+          const matchingSockets = app.sockets.filter(s => {
+            if (rf !== 'all' && s.route !== rf) return false;
+            if (!q) return true;
+            return app.name.toLowerCase().includes(q) || s.domain.toLowerCase().includes(q) || s.ip.includes(q) || s.rule.toLowerCase().includes(q);
+          });
+          return { ...app, matchingSockets };
+        }).filter(app => {
+          if (!q && rf === 'all') return true;
+          return app.matchingSockets.length > 0 || (rf === 'all' && app.name.toLowerCase().includes(q));
+        });
+
+        if (state.sortFilter === 'Connections') {
+          visibleApps.sort((a, b) => b.matchingSockets.length - a.matchingSockets.length);
+        } else if (state.sortFilter === 'Name') {
+          visibleApps.sort((a, b) => a.name.localeCompare(b.name));
+        } else {
+          visibleApps.sort((a, b) => b.activityScore - a.activityScore);
+        }
+
+        const totalSockets = visibleApps.reduce((sum, a) => sum + a.matchingSockets.length, 0);
+        const hoverIdx = state.hoverChartIdx !== null ? state.hoverChartIdx : state.aggProxySeries.length - 1;
+        const hoverProxyVal = state.aggProxySeries[hoverIdx].toFixed(2);
+        const hoverDirectVal = state.aggDirectSeries[hoverIdx].toFixed(2);
+        const hoverMinsAgo = ((state.aggProxySeries.length - 1 - hoverIdx) * 0.5).toFixed(1);
+        const hoverTimeLabel = hoverIdx === state.aggProxySeries.length - 1 ? 'now' : `${hoverMinsAgo}m ago`;
+
+        body.innerHTML = `
+          <!-- 10-MINUTE AGGREGATE TRAFFIC & CONNECTIONS AREA CHART (124px) -->
+          <div class="h-[124px] shrink-0 px-5 pt-2.5 pb-2 b-b flex flex-col justify-between bg-black/15">
+            <div class="flex items-center justify-between font-mono text-[10.5px] tabular-nums">
+              <div class="flex items-center gap-4">
+                <span class="flex items-center gap-1.5 text-primary">
+                  <span class="w-2 h-2 rounded-[2px] bg-space"></span>
+                  <span>Tunnel (${node.id}): <strong class="text-space">${hoverProxyVal} MB/s</strong></span>
+                </span>
+                <span class="flex items-center gap-1.5 text-secondary">
+                  <span class="w-2 h-2 rounded-[2px] bg-direct"></span>
+                  <span>Direct / Bypass: <strong class="text-direct">${hoverDirectVal} MB/s</strong></span>
+                </span>
+              </div>
+              <span class="text-muted">Sample: <span class="text-primary">${hoverTimeLabel}</span></span>
+            </div>
+
+            <div id="aggChartWrap" class="relative w-full">
+              ${buildDualAreaChartSvg(state.aggProxySeries, state.aggDirectSeries, sp.accent)}
+            </div>
+
+            <div class="flex items-center justify-between font-mono text-[9.5px] text-muted tabular-nums">
+              <span>9m ago</span>
+              <span>7m ago</span>
+              <span>5m ago</span>
+              <span>3m ago</span>
+              <span>1m ago</span>
+              <span class="text-secondary">now</span>
+            </div>
+          </div>
+
+          <!-- RESULTS SUMMARY BAR -->
+          <div class="h-[30px] px-5 b-b flex items-center justify-between font-mono text-[10.5px] text-secondary bg-white/[0.01] shrink-0">
+            <span><strong class="text-primary">${visibleApps.length}</strong> Applications · <strong class="text-primary">${totalSockets}</strong> active sockets</span>
+            <div class="flex items-center gap-3 text-[10px] text-muted">
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-space"></span>Proxy</span>
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-direct"></span>Direct</span>
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-danger"></span>Block</span>
+            </div>
+          </div>
+
+          <!-- GROUPED APP CONNECTION ACCORDIONS (SCROLLABLE) -->
+          <div class="flex-1 overflow-y-auto">
+            ${visibleApps.map(app => {
+              const isExpanded = !!state.expandedApps[app.id];
+              const isSelected = state.selectedAppId === app.id;
+              const segBtn = (route, label, activeCls) => {
+                const isAct = app.mode === route;
+                return `<button onclick="event.stopPropagation(); setAppOverride('${app.id}', '${route}')" class="h-[21px] px-2 rounded-[4px] font-mono text-[10px] crisp ${isAct ? activeCls : 'text-muted hover:text-secondary'}">${label}</button>`;
+              };
+
+              return `
+                <div id="app_acc_${app.id}" class="b-b border-white/[0.05]">
+                  <!-- Main App Accordion Row (44px) -->
+                  <div onclick="toggleAppAccordion('${app.id}')" class="h-[44px] px-5 flex items-center justify-between gap-3 cursor-pointer hover:bg-white/[0.025] crisp ${isSelected ? 'bg-white/[0.02]' : ''}">
+                    <!-- Left: Chevron + [Count | Proportional Bar] + App Icon + Name + Throughput -->
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="font-mono text-[11px] text-muted w-3 text-center shrink-0">${isExpanded ? '▾' : '▸'}</span>
+
+                      <div class="h-[22px] px-2 rounded-[5px] bg-white/[0.04] border border-white/[0.07] flex items-center gap-2 shrink-0">
+                        <span class="font-mono text-[10.5px] text-primary tabular-nums w-3 text-right">${app.matchingSockets.length}</span>
+                        ${renderProportionalBar(app, 'w-[28px]')}
+                      </div>
+
+                      ${APP_ICONS[app.id] || ''}
+
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-[13px] font-medium text-primary truncate">${app.name}</span>
+                        <span class="font-mono text-[11px] text-secondary tabular-nums hidden sm:inline">${state.connected || app.mode === 'direct' ? app.speed : '0 KB/s'}</span>
+                      </div>
+                    </div>
+
+                    <!-- Right: Compact [Proxy | Direct | Block] Override + 10m Per-App Sparkline -->
+                    <div class="flex items-center gap-4 shrink-0">
+                      <div class="hidden md:inline-flex items-center gap-0.5 p-[2px] rounded-[6px] bg-black/40 border border-white/[0.07]">
+                        ${segBtn('proxy', 'Proxy', 'bg-space-soft text-space font-medium')}
+                        ${segBtn('direct', 'Direct', 'bg-direct/18 text-direct font-medium')}
+                        ${segBtn('block', 'Block', 'bg-danger/18 text-danger font-medium')}
+                      </div>
+
+                      <svg class="w-[110px] h-[24px] overflow-visible shrink-0" viewBox="0 0 110 24">
+                        ${buildSmoothSparkline(app.series, app.mode === 'direct' ? '#58A6FF' : app.mode === 'block' ? '#F85149' : sp.accent, 110, 24, `app_sp_${app.id}`, false)}
+                      </svg>
+                    </div>
+                  </div>
+
+                  <!-- Indented Live Socket / Domain Sub-Rows -->
+                  ${isExpanded ? `
+                    <div class="bg-[#090B0F] border-t border-white/[0.04]">
+                      ${app.matchingSockets.map(sock => {
+                        const isProxy = sock.route === 'proxy';
+                        const isDirect = sock.route === 'direct';
+                        const exitBadge = isProxy
+                          ? `<span class="text-space">→ ${node.id} · ${sock.rtt}ms</span>`
+                          : isDirect
+                            ? `<span class="text-direct">→ DIRECT · ${sock.rtt}ms</span>`
+                            : `<span class="text-danger">× BLOCKED</span>`;
+
+                        const miniBtn = (r, lbl, actCls) => `
+                          <button onclick="setSocketRoute('${app.id}', '${sock.id}', '${r}')" class="h-[19px] px-1.5 rounded-[3px] font-mono text-[9.5px] crisp ${sock.route === r ? actCls : 'text-muted hover:text-secondary'}">${lbl}</button>
+                        `;
+
+                        return `
+                          <div class="min-h-[34px] pl-12 pr-5 py-1.5 border-b border-white/[0.035] last:border-b-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums hover:bg-white/[0.02] crisp">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                              <span class="w-1.5 h-1.5 rounded-full shrink-0 ${isProxy ? 'bg-space' : isDirect ? 'bg-direct' : 'bg-danger'}"></span>
+                              <span class="text-primary truncate">${sock.domain}</span>
+                              <span class="text-muted hidden lg:inline">${sock.ip}</span>
+                              <span class="text-[10px] px-1.5 py-[0.5px] rounded-[4px] bg-white/[0.04] border border-white/[0.06] text-secondary hidden md:inline">[${sock.rule}]</span>
+                            </div>
+
+                            <div class="flex items-center gap-3 shrink-0">
+                              <span class="text-[10.5px] font-medium">${exitBadge}</span>
+                              <div class="inline-flex items-center gap-0.5 p-[1.5px] rounded-[5px] bg-white/[0.03] border border-white/[0.07]">
+                                ${miniBtn('proxy', 'Proxy', 'bg-space-soft text-space font-medium')}
+                                ${miniBtn('direct', 'Direct', 'bg-direct/18 text-direct font-medium')}
+                                ${miniBtn('block', 'Block', 'bg-danger/18 text-danger font-medium')}
+                              </div>
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        // Attach interactive crosshair hover listener to the 10-minute area chart
+        const chartWrap = document.getElementById('aggChartWrap');
+        if (chartWrap) {
+          chartWrap.addEventListener('mousemove', e => {
+            const rect = chartWrap.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const idx = Math.round(ratio * (state.aggProxySeries.length - 1));
+            if (state.hoverChartIdx !== idx) {
+              state.hoverChartIdx = idx;
+              renderClientRightBody();
+            }
+          });
+          chartWrap.addEventListener('mouseleave', () => {
+            if (state.hoverChartIdx !== null) {
+              state.hoverChartIdx = null;
+              renderClientRightBody();
+            }
+          });
+        }
+        return;
+      }
+
+      // SUB-TAB B: NODES & SPACES
+      if (state.clientSubTab === 'nodes') {
+        body.innerHTML = `
+          <div class="h-[32px] px-5 b-b flex items-center justify-between font-mono text-[10.5px] uppercase tracking-wider text-secondary bg-white/[0.01] shrink-0">
+            <span>AVAILABLE EXIT ENDPOINTS (${NODES.length})</span>
+            <button onclick="showToast('RTT latency re-measured across all endpoints')" class="text-space hover:underline normal-case">↻ Ping All</button>
+          </div>
+          <div class="flex-1 overflow-y-auto">
+            ${NODES.map(n => {
+              const active = n.id === state.nodeId;
+              const pingCls = n.ping < 45 ? 'text-healthy' : n.ping < 120 ? 'text-amber' : 'text-danger';
+              return `
+                <div onclick="selectNode('${n.id}')" class="row-item h-[46px] px-5 flex items-center justify-between gap-3 cursor-pointer ${active ? 'row-selected' : ''}">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-2 h-2 rounded-full ${active ? 'bg-space shadow-[0_0_8px_var(--space-accent)]' : 'bg-white/15'}"></span>
+                    <span class="font-mono text-[12.5px] ${active ? 'text-primary font-semibold' : 'text-secondary'}">${n.id}</span>
+                    <span class="font-mono text-[10px] px-1.5 py-[1px] rounded-[4px] bg-white/[0.05] text-muted">${n.proto}</span>
+                    <span class="text-[12px] text-muted hidden sm:inline">${n.city} · ${n.ip}</span>
+                  </div>
+                  <div class="flex items-center gap-4 font-mono text-[11.5px] tabular-nums shrink-0">
+                    <span class="text-muted hidden md:inline">Load ${n.load}%</span>
+                    <span class="font-semibold ${pingCls}">${n.ping}ms</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // SUB-TAB C: GLOBAL RULES
+      if (state.clientSubTab === 'rules') {
+        body.innerHTML = `
+          <div class="h-[32px] px-5 b-b flex items-center justify-between font-mono text-[10.5px] uppercase tracking-wider text-secondary bg-white/[0.01] shrink-0">
+            <span>ACTIVE SPLIT-ROUTING RULESET (${RULES_LIST.length})</span>
+            <span class="text-healthy">Rule-Based Engine</span>
+          </div>
+          <div class="flex-1 overflow-y-auto">
+            ${RULES_LIST.map(r => {
+              const badgeCls = r.action === 'PROXY' ? 'bg-space-soft text-space border-space' : r.action === 'DIRECT' ? 'bg-direct/15 text-direct border-direct/35' : 'bg-danger/15 text-danger border-danger/35';
+              return `
+                <div class="row-item h-[44px] px-5 flex items-center justify-between gap-3 font-mono text-[11.5px]">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="px-2 py-0.5 rounded-[4px] bg-white/[0.05] text-primary text-[10.5px] font-medium shrink-0">[${r.tag}]</span>
+                    <span class="text-secondary truncate">${r.match}</span>
+                  </div>
+                  <div class="flex items-center gap-4 shrink-0 tabular-nums">
+                    <span class="text-muted text-[10.5px] hidden sm:inline">${r.hits.toLocaleString()} hits</span>
+                    <span class="px-2 py-0.5 rounded-[4px] border text-[10px] font-medium ${badgeCls}">${r.action}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // SUB-TAB D: LIVE SOCKET STREAM
+      if (state.clientSubTab === 'stream') {
+        body.innerHTML = `
+          <div class="h-[32px] px-5 b-b flex items-center justify-between font-mono text-[10.5px] uppercase tracking-wider text-secondary bg-white/[0.01] shrink-0">
+            <span>&gt;_ REAL-TIME SOCKET TELEMETRY</span>
+            <span class="text-muted">${state.traces.length} recent events</span>
+          </div>
+          <div class="flex-1 overflow-y-auto font-mono text-[11px] tabular-nums">
+            ${state.traces.map(t => {
+              const cls = t.route === 'block' ? 'text-danger' : t.route === 'direct' ? 'text-direct' : 'text-space';
+              const arrow = t.route === 'block' ? '×' : '→';
+              return `
+                <div class="row-item h-[34px] px-5 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-muted">${t.ts}</span>
+                    ${APP_ICONS[t.app] || ''}
+                    <span class="text-primary font-medium w-[72px] truncate">${t.app}</span>
+                    <span class="text-secondary truncate">${t.domain}</span>
+                  </div>
+                  <div class="flex items-center gap-3 shrink-0">
+                    <span class="text-muted hidden md:inline">[${t.rule}]</span>
+                    <span class="${cls} font-medium w-[92px] text-right">${arrow} ${t.target}</span>
+                    <span class="text-muted w-[34px] text-right">${t.rtt}ms</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 7. OPS DASHBOARD VIEW RENDERER (MODE 2)
+    // =========================================================================
+    function renderOpsView() {
+      if (state.layoutMode !== 'ops') return;
+      const sp = getActiveSpace();
+      const node = getActiveNode();
+      const selectedApp = APPS.find(a => a.id === state.selectedAppId) || APPS[0];
+
+      // Ops Sidebar Spaces
+      document.getElementById('opsSidebarSpaces').innerHTML = SPACES.map(s => {
+        const active = s.id === state.spaceId;
+        return `
+          <button onclick="switchSpace('${s.id}')" class="w-full h-[30px] px-2.5 rounded-[6px] flex items-center justify-between text-[12px] crisp ${active ? 'bg-white/[0.08] text-primary font-medium border border-white/[0.08]' : 'text-secondary hover:text-primary hover:bg-white/[0.04] border border-transparent'}">
+            <span class="flex items-center gap-2 truncate">
+              <span class="w-2 h-2 rounded-full" style="background:${s.accent}"></span>
+              <span>${s.name}</span>
+            </span>
+            <span class="font-mono text-[10px] text-muted">${s.key}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Ops Sidebar Nav
+      const opsNav = [
+        { id: 'overview', label: 'Overview' },
+        { id: 'nodes', label: `Nodes (${NODES.length})` },
+        { id: 'split', label: `Processes (${APPS.length})` },
+        { id: 'rules', label: `Rules (${RULES_LIST.length})` }
+      ];
+      document.getElementById('opsSidebarNav').innerHTML = opsNav.map(n => {
+        const active = state.opsSubTab === n.id;
+        return `
+          <button onclick="state.opsSubTab='${n.id}'; renderOpsView();" class="w-full h-[30px] px-2.5 rounded-[6px] flex items-center justify-between text-[12px] crisp ${active ? 'bg-space-soft text-space border border-space font-medium' : 'text-secondary hover:text-primary hover:bg-white/[0.04] border border-transparent'}">
+            <span>${n.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('opsTunVal').textContent = state.tun ? 'utun4' : 'disabled';
+      document.getElementById('opsDnsVal').textContent = sp.dns;
+      const pBadge = document.getElementById('opsPowerBadge');
+      pBadge.textContent = state.connected ? 'ON' : 'OFF';
+      pBadge.className = state.connected ? 'px-1.5 py-[1px] rounded-[4px] bg-healthy/15 text-healthy font-semibold' : 'px-1.5 py-[1px] rounded-[4px] bg-danger/15 text-danger font-semibold';
+
+      // Ops Header
+      const connBtn = document.getElementById('opsConnectBtn');
+      if (state.connected) {
+        connBtn.className = 'h-[32px] px-3 rounded-[6px] border border-healthy/35 bg-healthy/12 text-healthy flex items-center gap-2 font-mono text-[11px] font-semibold crisp';
+        connBtn.innerHTML = `<span class="w-2 h-2 rounded-full bg-healthy pulse-dot"></span><span>CONNECTED</span>`;
+      } else {
+        connBtn.className = 'h-[32px] px-3 rounded-[6px] border border-white/[0.12] bg-white/[0.04] text-secondary flex items-center gap-2 font-mono text-[11px] font-semibold crisp';
+        connBtn.innerHTML = `<span class="w-2 h-2 rounded-full bg-muted"></span><span>STANDBY</span>`;
+      }
+
+      document.getElementById('opsHeroNode').textContent = state.connected ? node.id : 'DISCONNECTED';
+      document.getElementById('opsHeroProto').textContent = node.proto;
+      document.getElementById('opsHeroSub').textContent = `${node.city} · ${node.ip}`;
+
+      const rxText = state.connected ? `${state.rxSeries[state.rxSeries.length - 1].toFixed(2)} MB/s` : '0.00 MB/s';
+      const txText = state.connected ? `${Math.round(state.txSeries[state.txSeries.length - 1])} KB/s` : '0 KB/s';
+      document.getElementById('opsRxVal').textContent = rxText;
+      document.getElementById('opsTxVal').textContent = txText;
+      document.getElementById('opsRxSpark').innerHTML = buildSmoothSparkline(state.rxSeries, sp.accent, 96, 26, 'ops_rx_sp', true);
+      document.getElementById('opsTxSpark').innerHTML = buildSmoothSparkline(state.txSeries, '#58A6FF', 84, 26, 'ops_tx_sp', true);
+
+      // Ops Split Body (58% Left List | 42% Right Inspector + 24h Grid + Live Stream)
+      const splitEl = document.getElementById('opsSplitBody');
+      splitEl.innerHTML = `
+        <div class="w-full lg:w-[58%] b-r flex flex-col min-h-0 overflow-y-auto">
+          <div class="h-[32px] px-5 b-b flex items-center justify-between font-mono text-[10.5px] uppercase tracking-wider text-secondary bg-white/[0.01]">
+            <span>SPLIT-TUNNEL // PROCESSES (${APPS.length})</span>
+            <span class="text-muted">shared reactive state</span>
+          </div>
+          <div>
+            ${APPS.map(app => {
+              const isSel = app.id === selectedApp.id;
+              const segBtn = (r, lbl, actCls) => `<button onclick="event.stopPropagation(); setAppOverride('${app.id}', '${r}')" class="h-[21px] px-2 rounded-[4px] font-mono text-[10px] crisp ${app.mode === r ? actCls : 'text-muted hover:text-secondary'}">${lbl}</button>`;
+              return `
+                <div onclick="state.selectedAppId='${app.id}'; renderOpsView();" class="row-item h-[42px] px-5 flex items-center justify-between gap-3 cursor-pointer ${isSel ? 'row-selected' : ''}">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${APP_ICONS[app.id] || ''}
+                    <span class="font-mono text-[12px] text-primary font-medium truncate">${app.shortName}</span>
+                    <span class="font-mono text-[10px] px-1.5 rounded-[4px] bg-white/[0.06] text-secondary">${app.sockets.length}</span>
+                    ${renderProportionalBar(app, 'w-[24px]')}
+                  </div>
+                  <div class="flex items-center gap-3 shrink-0">
+                    <span class="font-mono text-[11px] text-secondary tabular-nums hidden sm:inline">${app.speed}</span>
+                    <div class="inline-flex items-center gap-0.5 p-[2px] rounded-[5px] bg-black/40 border border-white/[0.07]">
+                      ${segBtn('proxy', 'Proxy', 'bg-space-soft text-space font-medium')}
+                      ${segBtn('direct', 'Direct', 'bg-direct/18 text-direct font-medium')}
+                      ${segBtn('block', 'Block', 'bg-danger/18 text-danger font-medium')}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="px-5 py-3 mt-auto b-t">
+            <div class="flex items-center justify-between font-mono text-[10px] text-muted mb-1.5">
+              <span>24H TUNNEL UPTIME (${node.id})</span>
+              <span class="text-healthy font-medium">99.96% UP</span>
+            </div>
+            <div class="flex items-center gap-[3px]">
+              ${STABILITY_24H.map(seg => `<div title="${seg.hour} · ${seg.ping}ms" class="h-[7px] flex-1 rounded-[2px] ${seg.status === 'ok' ? 'bg-healthy/75' : 'bg-amber/85'}"></div>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="hidden lg:flex lg:w-[42%] flex-col min-h-0 overflow-hidden bg-black/15">
+          <div class="p-4 b-b space-y-3 font-mono text-[11.5px]">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                ${APP_ICONS[selectedApp.id] || ''}
+                <div>
+                  <div class="text-primary font-semibold">${selectedApp.name}</div>
+                  <div class="text-[10px] text-muted">${selectedApp.bin}</div>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-[4px] bg-space-soft text-space border border-space text-[10px]">${selectedApp.sockets.length} SOCKETS</span>
+            </div>
+            <div class="flex items-center justify-between px-3 py-2 rounded-[7px] bg-white/[0.025] border border-white/[0.06]">
+              <div>
+                <div class="text-[9.5px] text-muted">THROUGHPUT</div>
+                <div class="text-primary font-semibold">${selectedApp.speed}</div>
+              </div>
+              <svg class="w-[100px] h-[22px] overflow-visible" viewBox="0 0 100 22">
+                ${buildSmoothSparkline(selectedApp.series, sp.accent, 100, 22, 'ops_insp_sp', true)}
+              </svg>
+            </div>
+          </div>
+
+          <div class="h-[30px] px-4 b-b flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-secondary shrink-0">
+            <span>&gt;_ LIVE ROUTE STREAM</span>
+            <span class="text-space">${node.id}</span>
+          </div>
+          <div class="flex-1 overflow-y-auto font-mono text-[11px] tabular-nums">
+            ${state.traces.slice(0, 10).map(t => {
+              const cls = t.route === 'block' ? 'text-danger' : t.route === 'direct' ? 'text-direct' : 'text-space';
+              return `
+                <div class="px-4 py-1.5 b-b border-white/[0.04] flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-muted">${t.ts}</span>
+                    <span class="text-primary font-medium">${t.app}</span>
+                    <span class="text-secondary truncate">${t.domain}</span>
+                  </div>
+                  <span class="${cls} shrink-0">→ ${t.target}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderTopAndBottomChrome();
+      renderClientView();
+      renderOpsView();
+    }
+
+    // =========================================================================
+    // 8. COMMAND PALETTE (Ctrl+K / Cmd+K)
+    // =========================================================================
+    function getCommands() {
+      return [
+        { label: 'Switch Layout → Client View (Portmaster-inspired)', hint: 'Client', run: () => setLayoutMode('client') },
+        { label: 'Switch Layout → Ops Dashboard', hint: 'Ops', run: () => setLayoutMode('ops') },
+        ...SPACES.map(s => ({ label: `Switch Space → ${s.name}`, hint: `Key ${s.key}`, run: () => switchSpace(s.id) })),
+        ...NODES.map(n => ({ label: `Connect Exit Node → ${n.id} (${n.city})`, hint: `${n.ping}ms`, run: () => selectNode(n.id) })),
+        { label: state.connected ? 'Pause VPN Tunnel' : 'Resume VPN Tunnel', hint: 'Shield', run: toggleConnection },
+        { label: `Toggle Kill Switch (${state.killSwitch ? 'Armed' : 'Off'})`, hint: 'Security', run: () => { state.killSwitch = !state.killSwitch; renderAll(); showToast('Kill Switch toggled'); } },
+        { label: `Cycle Ambient Mist (${MIST_MODES[state.mistModeIdx].label})`, hint: 'Visual', run: cycleMistMode }
+      ];
+    }
+
+    function openCmdModal() {
+      state.cmdOpen = true;
+      state.cmdIndex = 0;
+      document.getElementById('cmdModal').classList.remove('hidden');
+      const inp = document.getElementById('cmdInput');
+      inp.value = '';
+      renderCmdList('');
+      setTimeout(() => inp.focus(), 10);
+    }
+
+    function closeCmdModal() {
+      state.cmdOpen = false;
+      document.getElementById('cmdModal').classList.add('hidden');
+    }
+
+    function renderCmdList(query) {
+      const q = query.trim().toLowerCase();
+      const items = getCommands().filter(c => c.label.toLowerCase().includes(q) || c.hint.toLowerCase().includes(q));
+      if (state.cmdIndex >= items.length) state.cmdIndex = 0;
+
+      const listEl = document.getElementById('cmdList');
+      listEl._items = items;
+      listEl.innerHTML = items.map((c, idx) => `
+        <button data-idx="${idx}" class="cmd-item w-full h-[36px] px-4 flex items-center justify-between text-left font-mono text-[11.5px] crisp ${idx === state.cmdIndex ? 'bg-space-soft text-primary' : 'text-secondary hover:bg-white/[0.04] hover:text-primary'}">
+          <span>${c.label}</span>
+          <span class="text-[10px] text-muted">${c.hint}</span>
+        </button>
+      `).join('') || `<div class="p-4 text-center font-mono text-[11px] text-muted">No matching commands.</div>`;
+
+      listEl.querySelectorAll('.cmd-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.getAttribute('data-idx'));
+          if (items[i]) { closeCmdModal(); items[i].run(); }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 9. LIVE TELEMETRY & KEYBOARD SHORTCUTS
+    // =========================================================================
+    setInterval(() => {
+      if (state.connected) {
+        state.uptimeSec++;
+        const nextRx = Math.max(1.2, Math.min(9.4, state.rxSeries[state.rxSeries.length - 1] + (Math.random() - 0.48) * 1.3));
+        const nextTx = Math.max(90, Math.min(680, state.txSeries[state.txSeries.length - 1] + (Math.random() - 0.48) * 70));
+        state.rxSeries.push(nextRx);
+        state.rxSeries.shift();
+        state.txSeries.push(nextTx);
+        state.txSeries.shift();
+        state.rxGB += nextRx / 1024;
+        state.txMB += nextTx / 1024;
+
+        // Also gently update 10m aggregate series
+        state.aggProxySeries[state.aggProxySeries.length - 1] = Number(nextRx.toFixed(2));
+      }
+
+      const h = String(Math.floor(state.uptimeSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((state.uptimeSec % 3600) / 60)).padStart(2, '0');
+      const s = String(state.uptimeSec % 60).padStart(2, '0');
+      document.getElementById('statusUptime').textContent = state.connected ? `UP ${h}:${m}:${s}` : 'PAUSED';
+      document.getElementById('statusRx').textContent = `${state.rxGB.toFixed(2)} GB`;
+      document.getElementById('statusTx').textContent = `${Math.round(state.txMB)} MB`;
+
+      if (state.layoutMode === 'client') {
+        const rxNow = state.connected ? state.rxSeries[state.rxSeries.length - 1].toFixed(1) : '0.0';
+        const txNow = state.connected ? Math.round(state.txSeries[state.txSeries.length - 1]) : '0';
+        document.getElementById('clientHeroRx').textContent = `${rxNow} MB/s`;
+        document.getElementById('clientHeroTx').textContent = `${txNow} KB/s`;
+        document.getElementById('clientHeroSpark').innerHTML = buildSmoothSparkline(state.rxSeries, getActiveSpace().accent, 124, 26, 'cl_hero_sp', true);
+      } else {
+        renderOpsView();
+      }
+    }, 1000);
+
+    setInterval(() => {
+      if (!state.connected || state.streamPaused) return;
+      const tpl = STREAM_TEMPLATES[Math.floor(Math.random() * STREAM_TEMPLATES.length)];
+      state.traces.unshift(createTrace(tpl, 0));
+      if (state.traces.length > 40) state.traces.pop();
+      if (state.layoutMode === 'client' && state.clientSubTab === 'stream') renderClientRightBody();
+      if (state.layoutMode === 'ops') renderOpsView();
+    }, 1900);
+
+    // Input & Button Listeners
+    document.getElementById('mistToggleBtn').addEventListener('click', cycleMistMode);
+    document.getElementById('topCmdBtn').addEventListener('click', openCmdModal);
+
+    document.getElementById('sidebarAppSearch').addEventListener('input', e => {
+      state.sidebarAppQuery = e.target.value;
+      renderClientView();
+    });
+
+    const actSearch = document.getElementById('clientActivitySearch');
+    actSearch.addEventListener('input', e => {
+      state.activityQuery = e.target.value;
+      renderClientRightBody();
+    });
+
+    document.getElementById('cmdModal').addEventListener('click', e => {
+      if (e.target.id === 'cmdModal') closeCmdModal();
+    });
+    document.getElementById('cmdInput').addEventListener('input', e => {
+      state.cmdIndex = 0;
+      renderCmdList(e.target.value);
+    });
+
+    document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        state.cmdOpen ? closeCmdModal() : openCmdModal();
+        return;
+      }
+
+      if (state.cmdOpen) {
+        const items = document.getElementById('cmdList')._items || [];
+        if (e.key === 'Escape') closeCmdModal();
+        else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.cmdIndex = (state.cmdIndex + 1) % Math.max(items.length, 1);
+          renderCmdList(document.getElementById('cmdInput').value);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          state.cmdIndex = (state.cmdIndex - 1 + items.length) % Math.max(items.length, 1);
+          renderCmdList(document.getElementById('cmdInput').value);
+        } else if (e.key === 'Enter' && items[state.cmdIndex]) {
+          e.preventDefault();
+          closeCmdModal();
+          items[state.cmdIndex].run();
+        }
+        return;
+      }
+
+      const isTyping = document.activeElement.tagName === 'INPUT';
+      if (e.key === 'Escape' && isTyping) {
+        document.activeElement.blur();
+        return;
+      }
+      if (isTyping) return;
+
+      if (e.key === '/') {
+        e.preventDefault();
+        actSearch.focus();
+        return;
+      }
+
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        const sp = SPACES[Number(e.key) - 1];
+        if (sp) switchSpace(sp.id);
+      }
+    });
+
+    // Boot
+    applySpaceTheme();
+    renderAll();
+    requestAnimationFrame(animateMist);
+  </script>
+</body>
+</html>

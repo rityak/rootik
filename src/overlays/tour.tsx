@@ -1,150 +1,235 @@
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "../controls/button";
-import { Floating, type Placement } from "../lib/floating";
-import { XIcon } from "../lib/icons";
-import { useLabels } from "../lib/labels";
-import { OverlayDecoration, type OverlaySurfaceOptions, overlaySurfaceStyle } from "./surface";
-
+import { type HTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from "react";
+import { uniqueIds } from "../data/table-model";
+import { useControllableState } from "../lib/controllable";
+import { cx } from "../lib/cx";
+import { type FloatingSide, useFloating } from "../lib/floating";
+import { isElementInert } from "../lib/inert";
+import { useMergedRefs } from "../lib/merge-refs";
+import { useDismissableLayer } from "./dismissable-layer";
+import { Portal, PortalScope } from "./portal";
 export interface TourStep {
-  /** CSS selector or element getter of the thing to point at. */
-  target: string | (() => Element | null);
-  title: ReactNode;
-  content?: ReactNode;
-  placement?: Placement;
+  readonly id: string;
+  readonly title: string;
+  readonly content: ReactNode;
+  readonly target: () => HTMLElement | null;
+  readonly side?: FloatingSide;
 }
-
-export interface TourProps {
-  surface?: OverlaySurfaceOptions;
-  steps: ReadonlyArray<TourStep>;
-  open: boolean;
-  onClose: () => void;
-  /** Controlled step index. */
-  step?: number;
-  onStepChange?: (step: number) => void;
+export interface TourProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "defaultValue"> {
+  readonly ref?: Ref<HTMLDivElement>;
+  readonly steps: readonly TourStep[];
+  readonly open?: boolean;
+  readonly defaultOpen?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
+  readonly value?: string | null;
+  readonly defaultValue?: string | null;
+  readonly onValueChange?: (id: string | null) => void;
+  readonly onFinish?: () => void;
+  readonly onSkip?: () => void;
+  readonly previousLabel?: string;
+  readonly nextLabel?: string;
+  readonly finishLabel?: string;
+  readonly skipLabel?: string;
+  readonly missingTargetLabel?: string;
+  readonly invalidStepsLabel?: string;
 }
-
-const resolve = (target: TourStep["target"]) =>
-  typeof target === "string" ? document.querySelector(target) : target();
-
-/**
- * Step-by-step coach marks: the target is spotlit, a card next to it explains it. Focus moves to the card
- * each step; Esc or the close button ends the tour, ←/→ step through.
- */
-export function Tour({ steps, surface, open, onClose, step: controlled, onStepChange }: TourProps) {
-  const labels = useLabels();
-  const [own, setOwn] = useState(0);
-  const index = controlled ?? own;
-  const go = (i: number) => (onStepChange ? onStepChange(i) : setOwn(i));
-  const current = steps[index];
-  const hasCurrent = current !== undefined;
-  const [rect, setRect] = useState<DOMRect | null>(null);
-  const card = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    const previous = document.activeElement;
-    const panel = card.current;
+interface TargetBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+export function Tour({
+  ref,
+  steps,
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  value,
+  defaultValue = null,
+  onValueChange,
+  onFinish,
+  onSkip,
+  previousLabel = "Previous",
+  nextLabel = "Next",
+  finishLabel = "Finish",
+  skipLabel = "Skip tour",
+  missingTargetLabel = "This target is currently unavailable",
+  invalidStepsLabel = "Tour requires 1–100 unique steps",
+  className,
+  style,
+  ...rest
+}: TourProps) {
+  const visibility = useControllableState(open, defaultOpen, onOpenChange),
+    selection = useControllableState(value, defaultValue, onValueChange);
+  const valid = steps.length > 0 && steps.length <= 100 && uniqueIds(steps.map((step) => step.id));
+  const current = valid ? (steps.find((step) => step.id === selection.current) ?? steps[0]) : undefined;
+  const index = current ? steps.indexOf(current) : -1;
+  const [node, setNode] = useState<HTMLDivElement | null>(null),
+    [bounds, setBounds] = useState<TargetBounds | null>(null);
+  const anchor = useRef<HTMLElement | null>(null),
+    mergedRef = useMergedRefs(setNode, ref),
+    titleId = useId(),
+    descriptionId = useId(),
+    restore = useRef(true);
+  useEffect(() => {
+    if (!visibility.current) return;
+    let frame = 0;
+    let observed: HTMLElement | null = null;
+    let resize: ResizeObserver | null = null;
+    const update = () => {
+      frame = 0;
+      const element = current?.target() ?? null;
+      const available =
+        element?.isConnected &&
+        !isElementInert(element) &&
+        element.getClientRects().length > 0 &&
+        getComputedStyle(element).visibility !== "hidden";
+      anchor.current = available ? element : null;
+      if (anchor.current !== observed) {
+        if (observed) resize?.unobserve(observed);
+        observed = anchor.current;
+        if (observed) resize?.observe(observed);
+      }
+      const rect = anchor.current?.getBoundingClientRect();
+      const next = rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+      setBounds((previous) =>
+        previous?.x === next?.x &&
+        previous?.y === next?.y &&
+        previous?.width === next?.width &&
+        previous?.height === next?.height
+          ? previous
+          : next,
+      );
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    resize = new ResizeObserver(schedule);
+    resize.observe(document.documentElement);
+    update();
+    const observer = new MutationObserver(schedule);
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden", "inert", "style", "class"],
+    });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scroll", schedule, true);
     return () => {
+      observer.disconnect();
+      resize.disconnect();
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("scroll", schedule, true);
+      cancelAnimationFrame(frame);
+      anchor.current = null;
+    };
+  }, [visibility.current, current]);
+  const position = useFloating({
+    open: visibility.current && bounds !== null,
+    anchorRef: anchor,
+    floatingElement: node,
+    side: current?.side ?? "bottom",
+    align: "start",
+    getAnchorRect: bounds ? () => new DOMRect(bounds.x, bounds.y, bounds.width, bounds.height) : undefined,
+  });
+  useEffect(() => {
+    if (!node || !visibility.current) return;
+    const previous = node.ownerDocument.activeElement;
+    restore.current = true;
+    (node.querySelector<HTMLElement>("button:not(:disabled)") ?? node).focus({ preventScroll: true });
+    return () => {
+      const active = node.ownerDocument.activeElement;
       if (
+        restore.current &&
+        (node.contains(active) || active === node.ownerDocument.body) &&
         previous instanceof HTMLElement &&
         previous.isConnected &&
-        (document.activeElement === document.body || panel?.contains(document.activeElement))
+        !isElementInert(previous)
       )
         previous.focus({ preventScroll: true });
     };
-  }, [open]);
-
-  const measure = useCallback(() => {
-    const el = current && resolve(current.target);
-    setRect(el ? el.getBoundingClientRect() : null);
-  }, [current]);
-
-  useLayoutEffect(() => {
-    if (!open || !current) return;
-    measure();
-    window.addEventListener("resize", measure);
-    window.addEventListener("scroll", measure, true);
-    return () => {
-      window.removeEventListener("resize", measure);
-      window.removeEventListener("scroll", measure, true);
-    };
-  }, [open, current, measure]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: caller-created step objects must not steal focus on appearance changes
-  useLayoutEffect(() => {
-    if (!open || !current) return;
-    resolve(current.target)?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    const frame = requestAnimationFrame(() =>
-      card.current?.querySelector<HTMLElement>(".rk-tour-foot > :last-child")?.focus(),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [open, index, hasCurrent]);
-
+  }, [node, visibility.current]);
+  const stepId = current?.id;
   useEffect(() => {
-    if (!open) setOwn(0);
-  }, [open]);
-
-  if (!open || !current) return null;
-  const last = index === steps.length - 1;
-  const anchor = () => rect;
-  const pad = 6;
+    if (stepId !== undefined && node && visibility.current && node.contains(node.ownerDocument.activeElement))
+      node.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }, [node, visibility.current, stepId]);
+  useDismissableLayer({
+    element: node,
+    anchorRef: anchor,
+    open: visibility.current,
+    onEscape: () => visibility.set(false),
+    onPointerOutside: () => {
+      restore.current = false;
+      visibility.set(false);
+    },
+  });
+  if (!visibility.current) return null;
   return (
-    <>
-      {rect && (
+    <Portal>
+      {bounds && current && (
         <div
-          className="rk-tour-spot"
+          className="rk-tour-outline"
           aria-hidden="true"
-          style={{
-            left: rect.left - pad,
-            top: rect.top - pad,
-            width: rect.width + pad * 2,
-            height: rect.height + pad * 2,
-          }}
+          style={{ left: bounds.x, top: bounds.y, width: bounds.width, height: bounds.height }}
         />
       )}
-      <Floating
-        ref={card}
-        open
-        manual
-        anchor={anchor}
-        placement={current.placement ?? "bottom-start"}
-        offset={pad + 8}
+      <div
         role="dialog"
-        aria-label={typeof current.title === "string" ? current.title : undefined}
+        aria-modal="false"
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
         tabIndex={-1}
-        className="rk-tour rk-overlay"
-        data-surface={surface ? "" : undefined}
-        style={overlaySurfaceStyle(surface)}
-        onKeyDown={(event) => {
-          if (event.defaultPrevented) return;
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            onClose();
-          } else if ((event.target as Element).closest("input, textarea, select, [contenteditable]")) return;
-          else if (event.key === "ArrowRight" && !last) go(index + 1);
-          else if (event.key === "ArrowLeft" && index > 0) go(index - 1);
-        }}
+        {...rest}
+        ref={mergedRef}
+        className={cx("rk-popover rk-tour", className)}
+        data-rk-ready={!bounds || position.ready || undefined}
+        style={{ top: bounds ? position.top : 12, left: bounds ? position.left : 12, ...style }}
       >
-        <OverlayDecoration surface={surface} />
-        <div className="rk-tour-head">
-          <div className="rk-tour-title">{current.title}</div>
-          <button type="button" className="rk-tour-close" aria-label={labels.close} onClick={onClose}>
-            <XIcon />
-          </button>
-        </div>
-        {current.content && <div className="rk-tour-content">{current.content}</div>}
-        <div className="rk-tour-foot">
-          <span className="rk-tour-count rk-num">{labels.stepOf(index + 1, steps.length)}</span>
-          {index > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => go(index - 1)}>
-              {labels.previous}
-            </Button>
-          )}
-          <Button size="sm" variant="primary" onClick={() => (last ? onClose() : go(index + 1))}>
-            {last ? labels.done : labels.next}
-          </Button>
-        </div>
-      </Floating>
-    </>
+        <PortalScope>
+          <h2 id={titleId} tabIndex={-1} className="rk-tour-title">
+            {current?.title ?? invalidStepsLabel}
+          </h2>
+          <div id={descriptionId}>
+            {current?.content ?? invalidStepsLabel}
+            {current && !bounds && <p role="status">{missingTargetLabel}</p>}
+          </div>
+          <div className="rk-tour-actions">
+            <button
+              type="button"
+              disabled={index <= 0}
+              onClick={() => selection.set(steps[index - 1]?.id ?? null)}
+            >
+              {previousLabel}
+            </button>
+            <span>{valid ? `${index + 1} / ${steps.length}` : "0 / 0"}</span>
+            <button
+              type="button"
+              disabled={!valid}
+              onClick={() => {
+                const next = steps[index + 1];
+                if (next) selection.set(next.id);
+                else {
+                  visibility.set(false);
+                  onFinish?.();
+                }
+              }}
+            >
+              {index === steps.length - 1 ? finishLabel : nextLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                visibility.set(false);
+                onSkip?.();
+              }}
+            >
+              {skipLabel}
+            </button>
+          </div>
+        </PortalScope>
+      </div>
+    </Portal>
   );
 }

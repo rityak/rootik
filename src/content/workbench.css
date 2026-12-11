@@ -1,0 +1,82 @@
+@layer rootik {
+  .rk-highlight mark {
+    color: var(--rk-fg-primary);
+    background: color-mix(in oklch, var(--rk-primary) 24%, transparent);
+    border-radius: 0.1em;
+  }
+  .rk-truncate-wrap {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rk-truncate-wrap > .rk-tooltip-anchor {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rk-truncate {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rk-timeline {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rk-timeline-item {
+    display: flex;
+    position: relative;
+    gap: var(--rk-space-4);
+    padding-bottom: var(--rk-space-6);
+    min-width: 0;
+  }
+  .rk-timeline-item:last-child {
+    padding-bottom: 0;
+  }
+  .rk-timeline-item:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0.3em;
+    width: 1px;
+    background: var(--rk-hairline);
+  }
+  .rk-timeline-marker {
+    position: relative;
+    flex: 0 0 0.7em;
+    height: 0.7em;
+    margin-top: 0.35em;
+    border: 1px solid var(--rk-feedback-color);
+    background: var(--rk-bg-workspace);
+    border-radius: 50%;
+  }
+  .rk-timeline-item[aria-current] .rk-timeline-marker {
+    background: var(--rk-feedback-color);
+  }
+  .rk-timeline-content {
+    flex: 1;
+    min-width: 0;
+  }
+  .rk-timeline-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4em 1em;
+    font-weight: 500;
+  }
+  .rk-timeline-heading time,
+  .rk-timeline-description {
+    color: var(--rk-fg-muted);
+    font-weight: 400;
+  }
+  .rk-timeline-heading time {
+    font-family: var(--rk-font-mono);
+    font-size: 0.9em;
+  }
+  .rk-timeline-description {
+    margin-top: 0.35em;
+    overflow-wrap: anywhere;
+  }
+}

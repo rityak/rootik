@@ -1,56 +1,34 @@
-import type { HTMLAttributes, ReactNode } from "react";
-import { SvgControlFrame, useSvgControlBorder } from "../components/svg-control-frame";
+import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../lib/cx";
-import type { SvgControlBorder } from "../lib/svg-geometry";
-import { Spinner } from "./progress";
-import type { FeedbackAnimation } from "./track";
+import { PortalScope } from "../overlays/portal";
+import { Spinner } from "./spinner";
 
 export interface BusyOverlayProps extends HTMLAttributes<HTMLDivElement> {
-  svgBorder?: SvgControlBorder;
-  animation?: FeedbackAnimation;
-  busy: boolean;
-  /** Text next to the spinner ("Updating…"); also its accessible name. */
-  label?: string;
-  /** Blur the content under the scrim, not just dim it. */
-  blur?: boolean;
-  children: ReactNode;
+  readonly ref?: Ref<HTMLDivElement>;
+  readonly busy: boolean;
+  readonly label?: string;
+  readonly indicator?: ReactNode;
 }
-
-/**
- * Keeps stale content visible while a region refetches: dims it, makes it `inert` (no clicks, no focus,
- * hidden from assistive tech until done) and shows a spinner. The overlay fades in after a short delay so
- * fast refreshes don't flash.
- */
 export function BusyOverlay({
+  ref,
   busy,
-  label,
-  blur,
-  svgBorder,
-  animation = "loop",
-  className,
+  label = "Updating…",
+  indicator,
   children,
+  className,
   ...rest
 }: BusyOverlayProps) {
-  const border = useSvgControlBorder(svgBorder);
   return (
-    <div
-      {...rest}
-      className={cx("rk-busy", className)}
-      data-busy={busy || undefined}
-      aria-busy={busy || undefined}
-    >
-      <div className="rk-busy-content" inert={busy}>
-        {children}
+    <div ref={ref} className={cx("rk-busy", className)} aria-busy={busy} {...rest}>
+      <div className="rk-busy-content" inert={busy || undefined}>
+        <PortalScope>{children}</PortalScope>
       </div>
-      {busy && (
-        <div className="rk-busy-overlay" data-blur={blur || undefined}>
-          <span className="rk-busy-badge" data-svg-border={border}>
-            {border && <SvgControlFrame border={border} />}
-            <Spinner size={16} label={label} variant="orbit" animation={animation} />
-            {label && <span aria-hidden="true">{label}</span>}
-          </span>
+      {busy ? (
+        <div className="rk-busy-indicator" role="status">
+          {indicator ?? <Spinner />}
+          <span>{label}</span>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

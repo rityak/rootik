@@ -13,18 +13,11 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "types": ["bun"],
-    "paths": { "@ladle/react": ["./.ladle/ladle-types.d.ts"] },
-    "noEmit": true
+    "noEmit": true,
+    "types": ["vite/client"],
+    "paths": {
+      "@ladle/react": ["./.ladle/ladle-types.d.ts"]
+    }
   },
-  "include": [
-    "src",
-    ".ladle",
-    "scripts",
-    "styles",
-    "tests",
-    "visual",
-    "playwright.config.ts",
-    "vite.config.ts"
-  ]
+  "include": ["src", ".ladle", "scripts", "vite.config.ts", "vite.lib.config.ts"]
 }

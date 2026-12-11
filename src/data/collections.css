@@ -1,0 +1,88 @@
+@layer rootik {
+  .rk-tree-select {
+    min-width: 0;
+  }
+  .rk-tree-select-popup {
+    width: 24em;
+  }
+  .rk-sortable-list {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    border-block-start: 1px solid var(--rk-hairline);
+  }
+  .rk-sortable-list[data-rk-orientation="horizontal"] {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .rk-sortable-list > li {
+    order: var(--rk-sort-position);
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: var(--rk-space-2);
+    padding: var(--rk-space-2);
+    border-block-end: 1px solid var(--rk-hairline);
+  }
+  .rk-sortable-list > li[data-rk-dragging="true"] {
+    background: var(--rk-primary-container);
+  }
+  .rk-sortable-handle {
+    touch-action: none;
+    flex-shrink: 0;
+    min-width: 2em;
+    min-height: 2em;
+    border: 1px solid var(--rk-hairline);
+    border-radius: var(--rk-radius-xs);
+    color: var(--rk-fg-secondary);
+    background: transparent;
+    cursor: grab;
+  }
+  .rk-sortable-handle[aria-pressed="true"] {
+    cursor: grabbing;
+    color: var(--rk-primary);
+  }
+  .rk-sortable-handle:disabled {
+    color: var(--rk-fg-disabled);
+    cursor: not-allowed;
+  }
+  .rk-sortable-content {
+    min-width: 0;
+    flex: 1;
+  }
+  .rk-overflow-list {
+    display: flex;
+    position: relative;
+    align-items: center;
+    gap: var(--rk-space-1);
+    overflow: clip;
+    list-style: none;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .rk-overflow-list > li {
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: max-content;
+  }
+  .rk-overflow-list > .rk-overflow-more {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rk-overflow-more > button {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .rk-overflow-list > li[data-rk-hidden="true"] {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}

@@ -1,229 +1,324 @@
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "../controls/button";
-import { Input } from "../controls/input";
-import { Field } from "../forms/field";
-import { useLabels } from "../lib/labels";
-import type { SvgControlBorder } from "../lib/svg-geometry";
-import { Dialog } from "./dialog";
-import type { OverlaySurfaceOptions } from "./surface";
-
-export interface ConfirmHostProps {
-  surface?: OverlaySurfaceOptions;
-  svgBorder?: SvgControlBorder;
-}
+import { Field, Input } from "../controls/form";
+import { Modal, type ModalSize } from "./modal";
 
 export interface ConfirmOptions {
-  title: ReactNode;
-  description?: ReactNode;
-  /** Primary button text; default "OK". */
-  confirmLabel?: ReactNode;
-  cancelLabel?: ReactNode;
-  /** `danger`: red primary and Cancel gets the initial focus. */
-  tone?: "accent" | "danger";
+  readonly title: ReactNode;
+  readonly description?: ReactNode;
+  readonly confirmLabel?: ReactNode;
+  readonly cancelLabel?: ReactNode;
+  readonly tone?: "accent" | "danger";
+  readonly signal?: AbortSignal;
 }
-
 export interface PromptOptions extends Omit<ConfirmOptions, "tone"> {
-  /** Field label above the input. */
-  label?: ReactNode;
-  defaultValue?: string;
-  placeholder?: string;
-  /** Message keeps the dialog open: empty name, duplicate, bad characters. */
-  validate?: (value: string) => string | null | undefined;
+  readonly label?: ReactNode;
+  readonly defaultValue?: string;
+  readonly placeholder?: string;
+  readonly required?: boolean;
+  readonly validate?: (
+    value: string,
+    signal: AbortSignal,
+  ) => string | null | undefined | Promise<string | null | undefined>;
 }
-
-type Request =
-  | { id: number; kind: "confirm"; options: ConfirmOptions; resolve: (ok: boolean) => void }
-  | { id: number; kind: "prompt"; options: PromptOptions; resolve: (value: string | null) => void };
-
-let queue: Request[] = [];
-let seq = 0;
-let hosts = 0;
-const listeners = new Set<() => void>();
-const emit = () => {
-  for (const listener of listeners) listener();
-};
-const push = (request: Request) => {
-  queue = [...queue, request];
-  emit();
-};
-const settle = (id: number) => {
-  queue = queue.filter((r) => r.id !== id);
-  emit();
-};
-const text = (node: ReactNode) => (typeof node === "string" || typeof node === "number" ? String(node) : "");
-
-/**
- * `await confirm({ title: "Delete preset?", tone: "danger" })` → true / false. Needs `<ConfirmHost />`
- * mounted once; without it falls back to `window.confirm`.
- */
-export function confirm(options: ConfirmOptions): Promise<boolean> {
-  if (typeof window === "undefined") return Promise.resolve(false);
-  // biome-ignore lint/suspicious/noAlert: fallback when no ConfirmHost is mounted
-  if (hosts === 0) return Promise.resolve(window.confirm(text(options.title)));
-  return new Promise((resolve) => push({ id: ++seq, kind: "confirm", options, resolve }));
+export interface ConfirmService {
+  readonly confirm: (options: ConfirmOptions) => Promise<boolean>;
+  readonly prompt: (options: PromptOptions) => Promise<string | null>;
+  readonly cancelAll: () => void;
 }
-
-/** `await prompt({ title: "Rename", defaultValue })` → the text, or null when cancelled. */
-export function prompt(options: PromptOptions): Promise<string | null> {
-  if (typeof window === "undefined") return Promise.resolve(null);
-  // biome-ignore lint/suspicious/noAlert: fallback when no ConfirmHost is mounted
-  if (hosts === 0) return Promise.resolve(window.prompt(text(options.title), options.defaultValue));
-  return new Promise((resolve) => push({ id: ++seq, kind: "prompt", options, resolve }));
+export interface ConfirmHostProps {
+  readonly children?: ReactNode;
+  readonly confirmLabel?: ReactNode;
+  readonly cancelLabel?: ReactNode;
+  readonly promptLabel?: ReactNode;
+  readonly validationErrorLabel?: string;
+  readonly size?: ModalSize;
 }
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
-/** Mount once (next to the Toaster). Shows queued confirm()/prompt() dialogs one at a time. */
-export function ConfirmHost({ surface, svgBorder }: ConfirmHostProps = {}) {
-  const list = useSyncExternalStore(
-    subscribe,
-    () => queue,
-    () => queue,
+interface RequestBase {
+  readonly id: number;
+  cleanup: () => void;
+}
+type Request = RequestBase &
+  (
+    | {
+        readonly kind: "confirm";
+        readonly options: ConfirmOptions;
+        readonly resolve: (value: boolean) => void;
+      }
+    | {
+        readonly kind: "prompt";
+        readonly options: PromptOptions;
+        readonly resolve: (value: string | null) => void;
+      }
+  );
+const ConfirmContext = /*#__PURE__*/ createContext<ConfirmService | null>(null);
+export function useConfirm(): ConfirmService {
+  const service = useContext(ConfirmContext);
+  if (!service) throw new Error("useConfirm requires a ConfirmHost");
+  return service;
+}
+function cancelRequest(request: Request) {
+  request.cleanup();
+  if (request.kind === "confirm") request.resolve(false);
+  else request.resolve(null);
+}
+/** Local FIFO dialog service; no browser alert fallback or cross-provider singleton. */
+export function ConfirmHost({
+  children,
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  promptLabel = "Value",
+  validationErrorLabel = "Could not validate the value",
+  size = "sm",
+}: ConfirmHostProps) {
+  const requests = useRef<Request[]>([]);
+  const sequence = useRef(0);
+  const mounted = useRef(true),
+    alive = useRef(true),
+    lifecycle = useRef(0);
+  const [list, setList] = useState<readonly Request[]>([]);
+  const publish = useCallback(() => {
+    if (mounted.current) setList([...requests.current]);
+  }, []);
+  const finish = useCallback(
+    (id: number, result: boolean | string | null) => {
+      const request = requests.current.find((item) => item.id === id);
+      if (!request) return;
+      requests.current = requests.current.filter((item) => item.id !== id);
+      request.cleanup();
+      publish();
+      if (request.kind === "confirm") request.resolve(result === true);
+      else request.resolve(typeof result === "string" ? result : null);
+    },
+    [publish],
+  );
+  const cancelAll = useCallback(() => {
+    const pending = requests.current;
+    requests.current = [];
+    publish();
+    for (const request of pending) cancelRequest(request);
+  }, [publish]);
+  const enqueue = useCallback(
+    (request: Request) => {
+      if (!alive.current || typeof window === "undefined" || request.options.signal?.aborted) {
+        cancelRequest(request);
+        return;
+      }
+      const signal = request.options.signal;
+      const abort = () => finish(request.id, null);
+      request.cleanup = () => signal?.removeEventListener("abort", abort);
+      signal?.addEventListener("abort", abort, { once: true });
+      requests.current = [...requests.current, request];
+      publish();
+    },
+    [finish, publish],
+  );
+  const service = useMemo<ConfirmService>(
+    () => ({
+      confirm: (options) =>
+        new Promise((resolve) =>
+          enqueue({ id: ++sequence.current, kind: "confirm", options, resolve, cleanup: () => {} }),
+        ),
+      prompt: (options) =>
+        new Promise((resolve) =>
+          enqueue({ id: ++sequence.current, kind: "prompt", options, resolve, cleanup: () => {} }),
+        ),
+      cancelAll,
+    }),
+    [enqueue, cancelAll],
   );
   useEffect(() => {
-    hosts++;
+    mounted.current = alive.current = true;
+    lifecycle.current++;
+    publish();
     return () => {
-      hosts--;
-      // StrictMode immediately mounts again; cancel only after the final host has left.
+      mounted.current = false;
+      const token = ++lifecycle.current;
       queueMicrotask(() => {
-        if (hosts !== 0 || queue.length === 0) return;
-        const cancelled = queue;
-        queue = [];
-        for (const request of cancelled)
-          if (request.kind === "confirm") request.resolve(false);
-          else request.resolve(null);
-        emit();
+        if (lifecycle.current !== token || mounted.current) return;
+        alive.current = false;
+        cancelAll();
       });
     };
-  }, []);
+  }, [cancelAll, publish]);
   const current = list[0];
-  if (!current) return null;
-  return current.kind === "confirm" ? (
-    <ConfirmDialog key={current.id} request={current} surface={surface} svgBorder={svgBorder} />
-  ) : (
-    <PromptDialog key={current.id} request={current} surface={surface} svgBorder={svgBorder} />
-  );
-}
-
-function ConfirmDialog({
-  request,
-  surface,
-  svgBorder,
-}: ConfirmHostProps & { request: Extract<Request, { kind: "confirm" }> }) {
-  const labels = useLabels();
-  const { title, description, confirmLabel, cancelLabel, tone = "accent" } = request.options;
-  const done = (ok: boolean) => {
-    request.resolve(ok);
-    settle(request.id);
-  };
-  const danger = tone === "danger";
   return (
-    <Dialog
-      surface={surface}
-      size="sm"
-      role="alertdialog"
-      title={title}
-      description={description}
-      hideClose
-      onClose={() => done(false)}
-      footer={
-        <>
-          <Button svgBorder={svgBorder} autoFocus={danger} onClick={() => done(false)}>
-            {cancelLabel ?? labels.cancel}
-          </Button>
-          <Button
-            svgBorder={svgBorder}
-            autoFocus={!danger}
-            variant={danger ? "danger" : "primary"}
-            onClick={() => done(true)}
-          >
-            {confirmLabel ?? labels.ok}
-          </Button>
-        </>
-      }
-    />
+    <ConfirmContext value={service}>
+      {children}
+      {current &&
+        (current.kind === "confirm" ? (
+          <Modal
+            key={current.id}
+            open
+            onOpenChange={(open) => {
+              if (!open) finish(current.id, false);
+            }}
+            role="alertdialog"
+            title={current.options.title}
+            description={current.options.description}
+            size={size}
+            hideCloseButton
+            footer={
+              <>
+                <Button
+                  autoFocus={current.options.tone === "danger"}
+                  onClick={() => finish(current.id, false)}
+                >
+                  {current.options.cancelLabel ?? cancelLabel}
+                </Button>
+                <Button
+                  autoFocus={current.options.tone !== "danger"}
+                  variant={current.options.tone === "danger" ? "danger" : "primary"}
+                  onClick={() => finish(current.id, true)}
+                >
+                  {current.options.confirmLabel ?? confirmLabel}
+                </Button>
+              </>
+            }
+          />
+        ) : (
+          <PromptDialog
+            key={current.id}
+            request={current}
+            finish={finish}
+            size={size}
+            confirmLabel={confirmLabel}
+            cancelLabel={cancelLabel}
+            promptLabel={promptLabel}
+            validationErrorLabel={validationErrorLabel}
+          />
+        ))}
+    </ConfirmContext>
   );
 }
-
 function PromptDialog({
   request,
-  surface,
-  svgBorder,
-}: ConfirmHostProps & { request: Extract<Request, { kind: "prompt" }> }) {
-  const labels = useLabels();
-  const {
-    title,
-    description,
-    label,
-    defaultValue = "",
-    placeholder,
-    validate,
-    confirmLabel,
-    cancelLabel,
-  } = request.options;
-  const [value, setValue] = useState(defaultValue);
+  finish,
+  confirmLabel,
+  cancelLabel,
+  promptLabel,
+  validationErrorLabel,
+  size,
+}: {
+  readonly request: Extract<Request, { kind: "prompt" }>;
+  readonly finish: (id: number, result: string | null) => void;
+  readonly confirmLabel: ReactNode;
+  readonly cancelLabel: ReactNode;
+  readonly promptLabel: ReactNode;
+  readonly validationErrorLabel: string;
+  readonly size: ModalSize;
+}) {
+  const options = request.options;
+  const [value, setValue] = useState(options.defaultValue ?? "");
   const [error, setError] = useState<string | null>(null);
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    input.current?.select();
-  }, []);
-  const done = (result: string | null) => {
-    request.resolve(result);
-    settle(request.id);
+  const [pending, setPending] = useState(false);
+  const [input, setInput] = useState<HTMLInputElement | null>(null);
+  const formId = useId();
+  const generation = useRef(0),
+    validating = useRef(false),
+    alive = useRef(true);
+  const controller = useRef<AbortController | null>(null);
+  const invalidate = () => {
+    generation.current++;
+    controller.current?.abort();
+    validating.current = false;
   };
-  const submit = () => {
-    const problem = validate?.(value);
-    if (problem) {
-      setError(problem);
-      input.current?.focus();
-      return;
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      generation.current++;
+      controller.current?.abort();
+    };
+  }, []);
+  useEffect(() => {
+    input?.select();
+  }, [input]);
+  const submit = async () => {
+    if (validating.current) return;
+    const token = ++generation.current;
+    controller.current?.abort();
+    const abort = new AbortController();
+    controller.current = abort;
+    validating.current = true;
+    setPending(true);
+    setError(null);
+    const active = () => alive.current && generation.current === token && !abort.signal.aborted;
+    try {
+      const problem = await options.validate?.(value, abort.signal);
+      if (!active()) return;
+      if (problem) {
+        setError(problem);
+        input?.focus();
+      } else finish(request.id, value);
+    } catch {
+      if (active()) {
+        setError(validationErrorLabel);
+        input?.focus();
+      }
+    } finally {
+      if (active()) {
+        validating.current = false;
+        setPending(false);
+      }
     }
-    done(value);
   };
   return (
-    <Dialog
-      surface={surface}
-      size="sm"
-      title={title}
-      description={description}
-      hideClose
-      onClose={() => done(null)}
+    <Modal
+      open
+      onOpenChange={(open) => {
+        if (!open) finish(request.id, null);
+      }}
+      title={options.title}
+      description={options.description}
+      size={size}
+      hideCloseButton
       footer={
         <>
-          <Button svgBorder={svgBorder} onClick={() => done(null)}>
-            {cancelLabel ?? labels.cancel}
-          </Button>
-          <Button svgBorder={svgBorder} variant="primary" type="submit" form={`rk-prompt-${request.id}`}>
-            {confirmLabel ?? labels.ok}
+          <Button onClick={() => finish(request.id, null)}>{options.cancelLabel ?? cancelLabel}</Button>
+          <Button type="submit" form={formId} variant="primary" loading={pending}>
+            {options.confirmLabel ?? confirmLabel}
           </Button>
         </>
       }
     >
       <form
-        id={`rk-prompt-${request.id}`}
-        className="rk-prompt-form"
+        id={formId}
+        aria-busy={pending || undefined}
         onSubmit={(event) => {
           event.preventDefault();
-          submit();
+          void submit();
         }}
       >
-        <Field label={label} error={error}>
-          <Input
-            svgBorder={svgBorder}
-            ref={input}
-            autoFocus
-            value={value}
-            placeholder={placeholder}
-            onChange={(event) => {
-              setValue(event.target.value);
-              setError(null);
-            }}
-          />
+        <Field label={options.label ?? promptLabel} required={options.required} error={error}>
+          {(binding) => (
+            <Input
+              {...binding}
+              ref={setInput}
+              autoFocus
+              value={value}
+              required={options.required}
+              placeholder={options.placeholder}
+              onChange={(event) => {
+                invalidate();
+                setValue(event.currentTarget.value);
+                setError(null);
+                setPending(false);
+              }}
+            />
+          )}
         </Field>
       </form>
-    </Dialog>
+    </Modal>
   );
 }

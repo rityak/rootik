@@ -1,0 +1,104 @@
+@layer rootik {
+  .rk-data-table {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: var(--rk-space-3);
+  }
+  .rk-selection-bar,
+  .rk-workspace-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--rk-space-2);
+  }
+  .rk-selection-bar {
+    padding: var(--rk-space-3);
+    border-block: 1px solid var(--rk-hairline-strong);
+    background: var(--rk-primary-container);
+  }
+  .rk-selection-bar > [role="status"] {
+    margin-inline-end: auto;
+  }
+  .rk-tree {
+    min-width: 0;
+  }
+  .rk-tree-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--rk-space-2);
+    padding: var(--rk-space-2);
+    padding-inline-start: calc(var(--rk-space-2) + var(--rk-depth, 0) * var(--rk-space-5));
+    border-radius: var(--rk-radius-xs);
+    overflow-wrap: anywhere;
+    cursor: default;
+  }
+  .rk-tree-row[aria-selected="true"] {
+    background: var(--rk-primary-container);
+    color: var(--rk-on-primary-container);
+  }
+  .rk-tree-row[aria-disabled="true"] {
+    color: var(--rk-fg-disabled);
+  }
+  .rk-tree-toggle {
+    width: 1em;
+    flex: none;
+    font-family: var(--rk-font-mono);
+  }
+  .rk-select-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: var(--rk-space-3);
+  }
+  .rk-select-panel-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rk-space-2);
+    padding: var(--rk-space-3) 0;
+    margin: 0;
+    border: 0;
+    min-width: 0;
+    max-height: 20em;
+    overflow: auto;
+  }
+  .rk-select-panel-options legend {
+    font-weight: 500;
+  }
+  .rk-option-count {
+    color: var(--rk-fg-muted);
+    margin-inline-start: var(--rk-space-3);
+    font-family: var(--rk-font-mono);
+  }
+  .rk-token-list {
+    display: flex;
+    gap: var(--rk-space-1);
+    flex-wrap: wrap;
+  }
+  .rk-token-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rk-space-2);
+    min-width: 0;
+  }
+  .rk-token {
+    display: inline-flex;
+    gap: var(--rk-space-1);
+    align-items: center;
+    max-width: 100%;
+    padding: var(--rk-space-1) var(--rk-space-2);
+    border: 1px solid var(--rk-hairline-strong);
+    border-radius: var(--rk-radius-xs);
+    background: var(--rk-bg-surface-raised);
+  }
+  .rk-token > span {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .rk-token button {
+    border: 0;
+    background: transparent;
+    padding: 0 0.2em;
+    cursor: pointer;
+  }
+}

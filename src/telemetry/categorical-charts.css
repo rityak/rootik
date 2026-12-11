@@ -1,0 +1,265 @@
+@layer rootik {
+  .rk-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rk-space-2) var(--rk-space-4);
+    min-width: 0;
+    max-width: 100%;
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-xs);
+  }
+  button.rk-chart-legend-item {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: none;
+    text-align: start;
+    font: inherit;
+    cursor: pointer;
+  }
+  button.rk-chart-legend-item:focus-visible {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: 3px;
+  }
+  button.rk-chart-legend-item:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .rk-chart-legend-item[data-rk-hidden] .rk-chart-swatch {
+    opacity: 0.35;
+  }
+  .rk-chart-legend-item[data-rk-hidden] .rk-area-chart-series-name {
+    text-decoration: line-through;
+    color: var(--rk-fg-muted);
+  }
+  .rk-chart-swatch[data-rk-marker="square"],
+  .rk-chart-swatch[data-rk-marker="dot"] {
+    width: 0.8em;
+    height: 0.8em;
+    border-radius: var(--rk-radius-xs);
+  }
+  .rk-chart-swatch[data-rk-marker="dot"] {
+    border-radius: 50%;
+  }
+  .rk-chart-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--rk-fg-muted);
+  }
+  .rk-area-chart-plot svg[data-rk-empty] {
+    visibility: hidden;
+  }
+}
+@layer rootik {
+  .rk-chart-legend-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: inherit;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rk-chart-legend-entry {
+    display: flex;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+@layer rootik {
+  fieldset.rk-chart-legend {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-inline-size: 0;
+  }
+}
+@layer rootik {
+  .rk-chart-tone {
+    color: var(--rk-primary);
+  }
+  .rk-chart-tone[data-rk-tone="secondary"] {
+    color: var(--rk-secondary);
+  }
+  .rk-chart-tone[data-rk-tone="tertiary"] {
+    color: var(--rk-tertiary);
+  }
+  .rk-chart-tone[data-rk-tone="success"] {
+    color: var(--rk-success);
+  }
+  .rk-chart-tone[data-rk-tone="info"] {
+    color: var(--rk-info);
+  }
+  .rk-chart-tone[data-rk-tone="warning"] {
+    color: var(--rk-warning);
+  }
+  .rk-chart-tone[data-rk-tone="danger"] {
+    color: var(--rk-danger);
+  }
+  .rk-chart-tone[data-rk-tone="muted"] {
+    color: var(--rk-fg-muted);
+  }
+  .rk-bar {
+    fill: currentColor;
+  }
+  .rk-bar-zero {
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .rk-bar-baseline {
+    stroke: var(--rk-fg-muted);
+    stroke-width: 1;
+  }
+  .rk-bar-selection {
+    fill: var(--rk-primary);
+    fill-opacity: 0.09;
+    stroke: var(--rk-primary);
+    stroke-dasharray: 2 3;
+  }
+}
+@layer rootik {
+  .rk-bars-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-width: 0;
+  }
+  .rk-bars-row {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--rk-space-2) var(--rk-space-3);
+    padding-block: var(--rk-space-3);
+    border: 0;
+    border-block-end: 1px solid var(--rk-hairline);
+    background: none;
+    text-align: start;
+    font: inherit;
+    color: inherit;
+  }
+  button.rk-bars-row {
+    cursor: pointer;
+  }
+  button.rk-bars-row:focus-visible {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: -2px;
+  }
+  button.rk-bars-row:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .rk-bars-copy {
+    min-width: 0;
+    color: var(--rk-fg-primary);
+    overflow-wrap: anywhere;
+  }
+  .rk-bars-description {
+    display: block;
+    color: var(--rk-fg-muted);
+    font-size: 0.9em;
+  }
+  .rk-bars-value {
+    font-family: var(--rk-font-mono);
+    color: var(--rk-fg-primary);
+    overflow-wrap: anywhere;
+    max-width: 12em;
+  }
+  .rk-bars-track {
+    position: relative;
+    display: block;
+    height: 0.5em;
+    grid-column: 1 / -1;
+    background: var(--rk-bg-workspace);
+  }
+  .rk-bars-origin {
+    position: absolute;
+    inset-block: -0.15em;
+    inset-inline-start: var(--rk-bars-zero);
+    width: 1px;
+    background: var(--rk-fg-muted);
+  }
+  .rk-bars-fill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--rk-bars-start);
+    width: var(--rk-bars-size);
+    background: currentColor;
+  }
+  .rk-bars-fill[data-rk-zero] {
+    width: 1px;
+  }
+  .rk-tracker {
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+  }
+  .rk-tracker-cells {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(2em, 1fr));
+    gap: var(--rk-space-1);
+    min-width: 0;
+  }
+  .rk-tracker-cell {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 2em;
+    padding: 0.2em;
+    border: 1px solid currentColor;
+    background: color-mix(in oklch, currentColor 12%, var(--rk-bg-workspace));
+    border-radius: var(--rk-radius-xs);
+    font: inherit;
+    cursor: pointer;
+  }
+  .rk-tracker-cell:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .rk-tracker-cell:focus-visible {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: 2px;
+  }
+  .rk-tracker-hud {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--rk-space-2);
+    color: var(--rk-fg-secondary);
+  }
+  .rk-tracker-hud > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .rk-chart-empty-inline {
+    color: var(--rk-fg-muted);
+  }
+}
+@layer rootik {
+  .rk-tracker-cell > span {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@layer rootik {
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-bar-selection {
+      fill: none;
+      stroke-width: 1.5;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .rk-bar-selection {
+      fill: none;
+      stroke-width: 1.5;
+    }
+  }
+}

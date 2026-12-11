@@ -1,110 +1,91 @@
-import { Select } from "../components/select";
+import type { HTMLAttributes, MouseEvent, Ref } from "react";
+import { Button } from "../controls/button";
 import { cx } from "../lib/cx";
-import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons";
-import { useLabels } from "../lib/labels";
 
-export interface PaginationProps {
-  /** 1-based. */
-  page: number;
-  pageCount: number;
-  onChange: (page: number) => void;
-  /** Pages shown around the current one. */
-  siblings?: number;
-  /** `compact`: "3 / 20" between the arrows, for toolbars and narrow panels. */
-  variant?: "full" | "compact";
-  /** With `total`, shows the item range ("26–50 of 480"). */
-  pageSize?: number;
-  total?: number;
-  /** Options for a page-size select; shown with `onPageSizeChange`. */
-  pageSizes?: ReadonlyArray<number>;
-  onPageSizeChange?: (size: number) => void;
-  className?: string;
+export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, "children" | "onChange"> {
+  readonly ref?: Ref<HTMLElement>;
+  readonly page: number;
+  readonly pageCount: number;
+  readonly onPageChange?: (page: number) => void;
+  readonly getPageHref?: (page: number) => string;
+  readonly label?: string;
+  readonly previousLabel?: string;
+  readonly nextLabel?: string;
+  readonly getPageLabel?: (page: number) => string;
 }
-
-export function pageRange(page: number, count: number, siblings: number): Array<number | "…"> {
-  const pages = new Set([1, count]);
-  for (let p = page - siblings; p <= page + siblings; p++) if (p >= 1 && p <= count) pages.add(p);
-  const sorted = [...pages].sort((a, b) => a - b);
-  const out: Array<number | "…"> = [];
-  sorted.forEach((p, i) => {
-    const prev = sorted[i - 1];
-    if (prev !== undefined && p - prev === 2) out.push(prev + 1);
-    else if (prev !== undefined && p - prev > 2) out.push("…");
-    out.push(p);
-  });
-  return out;
-}
-
+const pageLabel = (page: number) => `Page ${page}`;
 export function Pagination({
+  ref,
   page,
   pageCount,
-  onChange,
-  siblings = 1,
-  variant = "full",
-  pageSize,
-  total,
-  pageSizes = [10, 25, 50, 100],
-  onPageSizeChange,
+  onPageChange,
+  getPageHref,
+  label = "Pagination",
+  previousLabel = "Previous page",
+  nextLabel = "Next page",
+  getPageLabel = pageLabel,
   className,
+  ...rest
 }: PaginationProps) {
-  const strings = useLabels();
-  const from = pageSize && total !== undefined ? Math.min(total, (page - 1) * pageSize + 1) : 0;
-  const to = pageSize && total !== undefined ? Math.min(total, page * pageSize) : 0;
-  return (
-    <nav aria-label={strings.pagination} className={cx("rk-pagination", className)} data-variant={variant}>
-      {pageSize !== undefined && total !== undefined && (
-        <span className="rk-pagination-info rk-num">{strings.itemRange(from, to, total)}</span>
-      )}
-      {pageSize !== undefined && onPageSizeChange && (
-        <Select
-          size="sm"
-          variant="button"
-          aria-label={strings.pageSize}
-          value={String(pageSize)}
-          onChange={(v) => onPageSizeChange(Number(v))}
-          options={pageSizes.map((n) => ({ value: String(n), label: strings.perPage(n) }))}
-          className="rk-pagination-size"
-        />
-      )}
-      <button
-        type="button"
-        aria-label={strings.previousPage}
-        disabled={page <= 1}
-        onClick={() => onChange(page - 1)}
+  const count = Number.isFinite(pageCount) ? Math.max(0, Math.floor(pageCount)) : 0;
+  if (!count) return null;
+  const current = Math.min(count, Math.max(1, Number.isFinite(page) ? Math.floor(page) : 1));
+  const start = Math.max(1, Math.min(current - 1, count - 2));
+  const pages = [...new Set([1, count, start, start + 1, start + 2])]
+    .filter((value) => value >= 1 && value <= count)
+    .sort((a, b) => a - b);
+  const control = (target: number, content: string, name: string, disabled = false, active = false) => {
+    if (getPageHref && !disabled)
+      return (
+        <a
+          className="rk-pagination-link"
+          href={getPageHref(target)}
+          aria-label={name}
+          aria-current={active ? "page" : undefined}
+          onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+            if (
+              onPageChange &&
+              !event.defaultPrevented &&
+              event.button === 0 &&
+              !event.metaKey &&
+              !event.ctrlKey &&
+              !event.altKey &&
+              !event.shiftKey
+            ) {
+              event.preventDefault();
+              onPageChange(target);
+            }
+          }}
+        >
+          {content}
+        </a>
+      );
+    return (
+      <Button
+        aria-label={name}
+        aria-current={active ? "page" : undefined}
+        variant={active ? "soft" : "ghost"}
+        disabled={disabled}
+        onClick={() => onPageChange?.(target)}
       >
-        <ChevronLeftIcon />
-      </button>
-      {variant === "compact" ? (
-        <span className="rk-pagination-current rk-num" aria-current="page">
-          {page} / {pageCount}
-        </span>
-      ) : (
-        pageRange(page, pageCount, siblings).map((p, i) =>
-          p === "…" ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: ellipsis has no identity
-            <span key={`e${i}`} className="rk-pagination-gap">
+        {content}
+      </Button>
+    );
+  };
+  return (
+    <nav ref={ref} aria-label={label} className={cx("rk-pagination", className)} {...rest}>
+      {control(current - 1, "‹", previousLabel, current === 1)}
+      {pages.map((value, index) => (
+        <span className="rk-pagination-entry" key={value}>
+          {index > 0 && value - (pages[index - 1] ?? value) > 1 ? (
+            <span className="rk-pagination-gap" aria-hidden="true">
               …
             </span>
-          ) : (
-            <button
-              key={p}
-              type="button"
-              aria-current={p === page ? "page" : undefined}
-              onClick={() => onChange(p)}
-            >
-              {p}
-            </button>
-          ),
-        )
-      )}
-      <button
-        type="button"
-        aria-label={strings.nextPage}
-        disabled={page >= pageCount}
-        onClick={() => onChange(page + 1)}
-      >
-        <ChevronRightIcon />
-      </button>
+          ) : null}
+          {control(value, String(value), getPageLabel(value), false, value === current)}
+        </span>
+      ))}
+      {control(current + 1, "›", nextLabel, current === count)}
     </nav>
   );
 }

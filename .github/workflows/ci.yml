@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, reload, dev]
   pull_request:
   workflow_dispatch:
 
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: Typecheck, lint, test
+    name: Types, build, package and browser checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -23,22 +23,19 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
-      # Bun version comes from `packageManager` in package.json.
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      - name: Typecheck
-        run: bun run styles:check && bun run typecheck
-      # `biome ci` is read-only and emits GitHub annotations on the diff.
+      - run: bun run typecheck
       - name: Biome
         run: bunx biome ci .
-      - name: Unit tests
-        run: bun run test
-      # `bun run format` regenerates it; a stale file means the index points at moved code
-      - name: llms.txt up to date
-        run: bun scripts/llms.ts --check
+      - run: bun run build
+      - run: bun run check:dist
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run check:consumer
+      - run: bun run check:browser
 
-  package:
-    name: npm build
+  stories:
+    name: Ladle build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -48,25 +45,4 @@ jobs:
           node-version: 24
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      # builds dist/ and checks it exports what src does, with a self-contained styles.css
-      - run: bun run check:pilot
-      - name: Pack
-        run: npm pack --dry-run
-
-  stories:
-    name: Build and browser checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
-      - name: Ladle build
-        run: bun run build:stories
-      - name: Install Chromium
-        run: bunx playwright install --with-deps chromium
-      - name: Accessibility and interactions
-        run: bun run test:browser
+      - run: bun run build:stories

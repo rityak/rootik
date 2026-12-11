@@ -1,0 +1,128 @@
+@layer rootik {
+  .rk-surface {
+    position: relative;
+    color: var(--rk-fg-primary);
+  }
+
+  .rk-surface[data-rk-surface="void"] {
+    background-color: var(--rk-bg-void);
+  }
+
+  .rk-surface[data-rk-surface="shell"] {
+    background-color: var(--rk-bg-shell);
+    backdrop-filter: blur(var(--rk-shell-blur)) saturate(var(--rk-shell-saturate));
+    -webkit-backdrop-filter: blur(var(--rk-shell-blur)) saturate(var(--rk-shell-saturate));
+  }
+
+  .rk-surface[data-rk-surface="workspace"] {
+    background-color: var(--rk-bg-workspace);
+  }
+
+  .rk-surface[data-rk-surface="surface"] {
+    background-color: var(--rk-bg-surface);
+  }
+
+  .rk-surface[data-rk-surface="raised"] {
+    background-color: var(--rk-bg-surface-raised);
+  }
+
+  .rk-surface[data-rk-surface="recessed"] {
+    background-color: var(--rk-bg-recessed);
+  }
+
+  .rk-surface[data-rk-surface="statusbar"] {
+    background-color: var(--rk-bg-statusbar);
+  }
+
+  .rk-surface[data-rk-surface="elevated"] {
+    background-color: var(--rk-bg-elevated);
+    box-shadow: var(--rk-monolith-shadow);
+  }
+
+  /* Single-blur rule (DEC-009): never compound backdrop-filter or dark translucent stacking */
+  [data-rk-surface="shell"] .rk-surface[data-rk-surface="shell"],
+  [data-rk-surface="workspace"] .rk-surface[data-rk-surface="shell"],
+  [data-rk-surface="surface"] .rk-surface[data-rk-surface="shell"],
+  [data-rk-surface="raised"] .rk-surface[data-rk-surface="shell"],
+  [data-rk-surface="recessed"] .rk-surface[data-rk-surface="shell"],
+  [data-rk-surface="statusbar"] .rk-surface[data-rk-surface="shell"],
+  [data-rk-surface="elevated"] .rk-surface[data-rk-surface="shell"],
+  .rk-shell-chrome .rk-shell-chrome {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: var(--rk-bg-surface);
+  }
+
+  /* Minimalism / High-Clarity & reduced-transparency override */
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-surface[data-rk-surface="shell"] {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background-color: var(--rk-bg-shell-solid);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .rk-surface[data-rk-surface="shell"] {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background-color: var(--rk-bg-shell-solid);
+    }
+  }
+
+  /* Hairline borders */
+  .rk-surface[data-rk-border="all"] {
+    border: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-surface[data-rk-border="top"] {
+    border-top: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-surface[data-rk-border="bottom"] {
+    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-surface[data-rk-border="left"] {
+    border-left: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-surface[data-rk-border="right"] {
+    border-right: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-surface[data-rk-border="x"] {
+    border-left: var(--rk-hairline-width) solid var(--rk-hairline);
+    border-right: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+  .rk-surface[data-rk-border="y"] {
+    border-top: var(--rk-hairline-width) solid var(--rk-hairline);
+    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+
+  /* Radius tokens */
+  .rk-surface[data-rk-radius="none"] {
+    border-radius: var(--rk-radius-none);
+  }
+  .rk-surface[data-rk-radius="xs"] {
+    border-radius: var(--rk-radius-xs);
+  }
+  .rk-surface[data-rk-radius="sm"] {
+    border-radius: var(--rk-radius-sm);
+  }
+  .rk-surface[data-rk-radius="md"] {
+    border-radius: var(--rk-radius-md);
+  }
+  .rk-surface[data-rk-radius="lg"] {
+    border-radius: var(--rk-radius-lg);
+  }
+
+  /* Padding tokens */
+  .rk-surface[data-rk-pad="xs"] {
+    padding: var(--rk-space-2);
+  }
+  .rk-surface[data-rk-pad="sm"] {
+    padding: var(--rk-space-3);
+  }
+  .rk-surface[data-rk-pad="md"] {
+    padding: var(--rk-space-4);
+  }
+  .rk-surface[data-rk-pad="lg"] {
+    padding: var(--rk-space-5);
+  }
+}

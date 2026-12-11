@@ -1,107 +1,140 @@
-// After `bun run build`: dist must export exactly what src does, and styles.css must be self-contained.
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
-const root = join(import.meta.dir, "..");
-const src = Object.keys(await import(join(root, "src/index.ts"))).sort();
-const dist = Object.keys(await import(join(root, "dist/index.js"))).sort();
-const missing = src.filter((k) => !dist.includes(k));
-const extra = dist.filter((k) => !src.includes(k));
-const css = readFileSync(join(root, "dist/styles.css"), "utf8");
-const problems = [
-  ...missing.map((k) => `missing in dist: ${k}`),
-  ...extra.map((k) => `extra in dist: ${k}`),
-  ...(css.includes("@import") ? ["styles.css still has @import"] : []),
-  ...(["@starting-style", "@container scroll-state", "@supports (appearance: base-select)", "@keyframes rk-indeterminate", "tr:hover > :is(.rk-table .rk-table-pin)", ".rk-floating:not(:popover-open)"].flatMap((rule) => css.includes(rule) ? [] : [`missing CSS serialization contract: ${rule}`])),
-  ...(existsSync(join(root, "dist/tailwind.css")) ? [] : ["missing tailwind.css"]),
-  ...(["tokens.css", "base.css", "button.css", "text.css", "rain.css", "svg-surface.css", "svg-backdrop.css", "svg-artwork.css"].flatMap((file) =>
-    existsSync(join(root, "dist/css", file)) ? [] : [`missing CSS export: ${file}`],
-  )),
-  ...(["en.js", "en.d.ts", "ru.js", "ru.d.ts"].flatMap((file) =>
-    existsSync(join(root, "dist/labels", file)) ? [] : [`missing labels export: ${file}`],
-  )),
-];
-const ssr = Bun.spawn(["node", "--input-type=module", "--eval", `
-  import { createElement } from 'react';
-  import { renderToString } from 'react-dom/server';
-  import { Button, Card, Input, RootikProvider, SvgSurface, SvgBackdrop, SvgArtwork } from './dist/index.js';
-  import { AppShell, SvgSurface as LayoutSurface } from 'rootik/layout';
-  import { RootikProvider as ThemeProvider } from 'rootik/theme';
-  import { Tabs, Dock, SegmentedControl, Menu, Menubar } from 'rootik/navigation';
-  import * as kit from './dist/index.js';
-  import * as controls from 'rootik/controls';
-  import * as forms from 'rootik/forms';
-  import * as overlays from 'rootik/overlays';
-  import * as data from 'rootik/data';
-  import * as content from 'rootik/content';
-  for (const [name, component] of Object.entries(content)) {
-    if (kit[name] !== component) throw new Error('Content compatibility failed: ' + name);
+const root = resolve(import.meta.dirname, "..");
+const distDir = resolve(root, "dist");
+const required = [
+  "dist/index.js",
+  "dist/index.d.ts",
+  "dist/icons/index.js",
+  "dist/icons/index.d.ts",
+  "dist/styles.css",
+  "dist/fonts.css",
+  "dist/fonts/OFL-GolosText.txt",
+  "dist/fonts/OFL-IBMPlexMono.txt",
+] as const;
+
+let failed = false;
+for (const rel of required) {
+  const file = resolve(root, rel);
+  if (!existsSync(file)) {
+    console.error(`missing ${rel}`);
+    failed = true;
   }
-  const article = renderToString(createElement(content.Card, {title:'Packed content',surface:{shape:'saddle'}}, createElement(content.CodeBlock,{code:'const value = 42;',title:'profile.ts'}),createElement(content.Avatar,{name:'North Gateway'}),createElement(content.QrCode,{value:'rootik:content'})));
-  if (!['rk-card','rk-overlay-surface','rk-code-block','rk-avatar','rk-qr'].every(part=>article.includes(part))) throw new Error('Content SSR failed');
-  import * as charts from 'rootik/charts';
-  for (const [name, component] of Object.entries(charts)) {
-    if (kit[name] !== component) throw new Error('Charts compatibility failed: ' + name);
-  }
-  const graph = renderToString(createElement(charts.ChartPanel, {title:'Packed charts',shape:'saddle'},createElement(charts.Gauge,{value:42,label:'Capacity'})));
-  if (!['rk-chart-panel','rk-gauge','meter','Capacity'].every(part=>graph.includes(part))) throw new Error('Charts SSR failed');
-  import * as feedback from 'rootik/feedback';
-  for (const [name, component] of Object.entries(feedback)) {
-    if (kit[name] !== component) throw new Error('Feedback compatibility failed: ' + name);
-  }
-  const status = renderToString(createElement(feedback.Callout, {surface:{shape:'bevel'},title:'Packed status',tone:'warn'}, createElement(feedback.Progress, {value:42,label:'Work',decoration:'ticks'})));
-  if (!['rk-callout','rk-overlay-surface','rk-feedback-track','progressbar'].every(part=>status.includes(part))) throw new Error('Feedback SSR failed');
-  for (const [name, component] of Object.entries(data)) {
-    if (kit[name] !== component) throw new Error('Data compatibility failed: ' + name);
-  }
-  const table = renderToString(createElement(data.DataTable, { surface:{shape:'bevel'},columns:[{key:'name',header:'Name'}],rows:[{name:'North'}],rowKey:r=>r.name,'aria-label':'Packed rows' }));
-  if (!['<table','<th','<td','rk-table-surface','North'].every(part => table.includes(part))) throw new Error('Data SSR semantics failed');
-  import { MotionLayer, startThemeTransition } from 'rootik/motion';
-  if (kit.MotionLayer !== MotionLayer || kit.startThemeTransition !== startThemeTransition) throw new Error('Motion compatibility failed');
-  for (const [name, component] of Object.entries(controls)) {
-    if (kit[name] !== component) throw new Error('Controls compatibility failed: ' + name);
-  }
-  for (const [name, component] of Object.entries(forms)) {
-    if (kit[name] !== component) throw new Error('Forms compatibility failed: ' + name);
-  }
-  for (const [name, component] of Object.entries(overlays)) {
-    if (kit[name] !== component) throw new Error('Overlays compatibility failed: ' + name);
-  }
-  const overlay = renderToString(createElement(overlays.Dialog, { open:false,onClose:()=>{},surface:{shape:'bevel'},title:'Packed modal' }, 'Content'));
-  if (!['<dialog','rk-overlay-surface','rk-dialog-body'].every(part => overlay.includes(part))) throw new Error('Overlay SSR semantics failed');
-  const form = renderToString(createElement(forms.Form, null,
-    createElement(forms.Fieldset, { legend: 'Native group', surface: {shape:'bevel'} },
-      createElement(forms.Field, { label: 'Gateway' }, createElement(Input, {name:'gateway',svgBorder:'cut'})))));
-  if (!['<fieldset', '<legend', '<label', 'rk-svg-surface'].every(part => form.includes(part))) throw new Error('Forms SSR semantics failed');
-  for (const [name, component] of Object.entries({ Tabs, Dock, SegmentedControl, Menu, Menubar })) {
-    if (kit[name] !== component) throw new Error('Navigation compatibility failed: ' + name);
-  }
-  if (!renderToString(createElement(Tabs, { items: [{value: 'one', label: 'One'}] })).includes('role="tablist"')) throw new Error('Navigation SSR failed');
-  if (LayoutSurface !== SvgSurface || ThemeProvider !== RootikProvider) throw new Error('Module compatibility identity failed');
-  const helpers = renderToString(createElement('div', null,
-    createElement(kit.FloatingWindow, {open:false,title:'Inspector',surface:{shape:'bevel'}}, 'Content'),
-    createElement(kit.Splitter, {grip:true}, [createElement('span',{key:'one'},'One'),createElement('span',{key:'two'},'Two')]),
-    createElement(kit.Stepper, {svgBorder:'cut',current:0,steps:[{id:'one',label:'One'}]}),
-    createElement(kit.SelectPanel, {surface:{shape:'ticket'},title:'Picker',options:[{value:'one',label:'One'}],trigger:createElement(Button,null,'Pick')})));
-  if (!['rk-floating-window','rk-splitter-grip','rk-stepper','rk-select-panel','rk-overlay-surface'].every(part=>helpers.includes(part))) throw new Error('Helper SVG SSR contract failed');
-  const frame = renderToString(createElement(AppShell, { surface: { shape: 'bevel' }, header: 'Header' }, 'Content'));
-  if (!frame.includes('rk-shell-part-content') || !frame.includes('<main')) throw new Error('Layout SSR failed');
-  const html = renderToString(createElement(RootikProvider, { theme: 'rain' },
-    createElement(Card, { title: 'SSR' }, createElement(Button, { svgBorder: 'cut' }, 'Save'), createElement(Input, { name: 'query', svgBorder: 'notch' })),
-    createElement(SvgSurface, { shape: 'ticket' }, createElement(SvgArtwork)), createElement(SvgBackdrop, { pattern: 'stripes' })));
-  if (!html.includes('rk-button') || !html.includes('rk-input') || !html.includes('rk-card')) throw new Error('SSR styles/markup contract failed');
-  if (!['rk-svg-surface', 'rk-svg-backdrop', 'rk-svg-artwork', 'rk-svg-control-frame'].every((name) => html.includes(name))) throw new Error('SVG SSR contract failed');
-`], { cwd: root, stdout: "pipe", stderr: "pipe" });
-if (await ssr.exited !== 0) problems.push(`Node SSR: ${await new Response(ssr.stderr).text()}`);
-const fontCss = readFileSync(join(root, "dist/fonts.css"), "utf8");
-for (const match of fontCss.matchAll(/url\(["']?\.\/(fonts\/[^)'"\s]+)/g)) {
-  if (!existsSync(join(root, "dist", match[1] ?? ""))) problems.push(`Missing local font: ${match[1]}`);
 }
-for (const family of ["rubik", "onest", "jetbrains-mono", "literata"]) {
-  if (!existsSync(join(root, "dist/fonts", `${family}-LICENSE.txt`))) problems.push(`Missing font license: ${family}`);
+
+function collectFiles(dir: string, out: string[] = []): string[] {
+  if (!existsSync(dir)) {
+    return out;
+  }
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectFiles(full, out);
+    } else {
+      out.push(full);
+    }
+  }
+  return out;
 }
-if (problems.length > 0) {
-  console.error(problems.join("\n"));
+
+for (const file of collectFiles(distDir)) {
+  const rel = relative(root, file);
+  if (file.endsWith(".d.ts")) {
+    const dts = readFileSync(file, "utf8");
+    if (/\.css["']/.test(dts)) {
+      console.error(`${rel} must not contain CSS imports`);
+      failed = true;
+    }
+    if (/@ladle\/react|vite\/client/.test(dts)) {
+      console.error(`${rel} leaked dev-only ambient types`);
+      failed = true;
+    }
+  }
+}
+
+// Rollup can move shared code into chunks. Check every reachable module instead of
+// assuming optional imports remain in the public entry file.
+function inspectGraph(entry: string, optionalPeerAllowed: boolean): Set<string> {
+  const visited = new Set<string>();
+  const pending = [entry];
+  while (pending.length > 0) {
+    const file = pending.pop();
+    if (!file || visited.has(file) || !existsSync(file)) continue;
+    visited.add(file);
+    const code = readFileSync(file, "utf8");
+    const rel = relative(root, file);
+    if (!optionalPeerAllowed && /@tabler\/icons-react|\.woff2|@font-face/.test(code)) {
+      console.error(`${rel} leaks optional icons or fonts into the core module graph`);
+      failed = true;
+    }
+    // These are literal ESM imports/re-exports produced by the library build,
+    // including lazy imports. Arbitrary source parsing is intentionally unnecessary.
+    const imports = code.matchAll(
+      /\b(?:import|export)\s*(?:[^;"']*?\bfrom\s*)?["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+    );
+    for (const match of imports) {
+      const specifier = match[1] ?? match[2];
+      if (!specifier) continue;
+      if (specifier.startsWith(".")) {
+        const target = resolve(dirname(file), specifier);
+        if (!target.startsWith(`${distDir}${sep}`) || !existsSync(target)) {
+          console.error(`${rel} imports missing or out-of-dist module ${specifier}`);
+          failed = true;
+        } else if (target.endsWith(".js")) {
+          pending.push(target);
+        }
+      } else if (
+        !/^react(?:-dom)?(?:\/|$)/.test(specifier) &&
+        !(optionalPeerAllowed && /^@tabler\/icons-react(?:\/|$)/.test(specifier))
+      ) {
+        console.error(`${rel} imports unexpected runtime dependency ${specifier}`);
+        failed = true;
+      }
+    }
+  }
+  return visited;
+}
+
+const coreModules = inspectGraph(resolve(distDir, "index.js"), false);
+const iconsModules = inspectGraph(resolve(distDir, "icons/index.js"), true);
+
+const iconsJsPath = resolve(root, "dist/icons/index.js");
+if (existsSync(iconsJsPath)) {
+  if (![...iconsModules].some((file) => readFileSync(file, "utf8").includes("@tabler/icons-react"))) {
+    console.error("dist/icons module graph must keep @tabler/icons-react external");
+    failed = true;
+  }
+}
+
+const stylesCssPath = resolve(root, "dist/styles.css");
+if (existsSync(stylesCssPath)) {
+  const stylesCss = readFileSync(stylesCssPath, "utf8");
+  if (/@font-face|\.woff2/.test(stylesCss)) {
+    console.error("dist/styles.css must stay font-free (fonts belong strictly in dist/fonts.css)");
+    failed = true;
+  }
+}
+
+const fontsCssPath = resolve(root, "dist/fonts.css");
+if (existsSync(fontsCssPath)) {
+  const fontsCss = readFileSync(fontsCssPath, "utf8");
+  const urls = Array.from(fontsCss.matchAll(/url\(["']?(\.\/fonts\/[^"')]+)["']?\)/g), (m) => m[1]);
+  if (urls.length < 10) {
+    console.error(`expected at least 10 woff2 references in dist/fonts.css, found ${urls.length}`);
+    failed = true;
+  }
+  for (const relUrl of urls) {
+    if (!relUrl) continue;
+    const target = resolve(distDir, relUrl);
+    if (!existsSync(target)) {
+      console.error(`missing font binary referenced by dist/fonts.css: ${relUrl}`);
+      failed = true;
+    }
+  }
+}
+
+if (failed) {
   process.exit(1);
 }
-console.log(`dist ok: ${dist.length} exports, ${(css.length / 1024).toFixed(0)} KB css`);
+console.log(`dist layout ok (${coreModules.size} reachable core JS modules)`);

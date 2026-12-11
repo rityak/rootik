@@ -1,61 +1,58 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { HTMLAttributes, Ref } from "react";
+import { Badge, type BadgeTone } from "../content/badge";
+import { StatusDot, type StatusDotTone } from "../content/status-dot";
 import { cx } from "../lib/cx";
-import { useLabels } from "../lib/labels";
-import type { Tone } from "./progress";
-import type { FeedbackAnimation } from "./track";
-
+export type IndicatorPlacement = "top-start" | "top-end" | "bottom-start" | "bottom-end";
 export interface IndicatorProps extends HTMLAttributes<HTMLSpanElement> {
-  animation?: FeedbackAnimation;
-  /** Number in the mark; omit for a plain dot. */
-  count?: number;
-  /** Counts above this show as "99+". */
-  max?: number;
-  /** Hide the mark (default: hidden when `count` is 0). */
-  show?: boolean;
-  tone?: Tone;
-  position?: "top-end" | "top-start" | "bottom-end" | "bottom-start";
-  /** Round target (avatar, round icon button): the mark sits on the circle's edge, not the box corner. */
-  round?: boolean;
-  /** Gentle pulse for "live" / needs attention. */
-  pulse?: boolean;
-  /** Screen-reader text, e.g. "3 unread"; defaults to the count, or labels.newItems for a dot. */
-  label?: string;
-  /** The element the mark is pinned to. */
-  children: ReactNode;
+  readonly ref?: Ref<HTMLSpanElement>;
+  readonly label: string;
+  readonly count?: number;
+  readonly max?: number;
+  readonly showZero?: boolean;
+  readonly dot?: boolean;
+  readonly visible?: boolean;
+  readonly tone?: BadgeTone;
+  readonly placement?: IndicatorPlacement;
+  readonly overlap?: "rectangle" | "circle";
 }
-
-/** A dot or count pinned to the corner of any element: avatars, icon buttons, nav items. */
 export function Indicator({
+  ref,
+  label,
   count,
   max = 99,
-  show,
+  showZero = false,
+  dot = false,
+  visible = true,
   tone = "danger",
-  position = "top-end",
-  round,
-  pulse,
-  animation = "loop",
-  label,
-  className,
+  placement = "top-end",
+  overlap = "rectangle",
   children,
+  className,
   ...rest
 }: IndicatorProps) {
-  const labels = useLabels();
-  const visible = show ?? (count === undefined || count > 0);
-  const text = count === undefined ? undefined : count > max ? `${max}+` : String(count);
+  const number = count !== undefined && Number.isFinite(count) && count >= 0 ? Math.floor(count) : null;
+  const cap = Number.isFinite(max) && max >= 0 ? Math.floor(max) : 99;
+  const show = visible && (dot || (number !== null && (number > 0 || showZero)));
+  const dotTone: StatusDotTone =
+    tone === "neutral" ? "muted" : tone === "secondary" || tone === "tertiary" ? "accent" : tone;
   return (
-    <span {...rest} className={cx("rk-indicator-anchor", className)} data-animation={animation}>
+    <span
+      {...rest}
+      ref={ref}
+      className={cx("rk-indicator", className)}
+      data-rk-placement={placement}
+      data-rk-overlap={overlap}
+    >
       {children}
-      {visible && (
-        <span
-          className="rk-indicator-mark"
-          data-tone={tone}
-          data-position={position}
-          data-round={round || undefined}
-          data-count={text === undefined ? undefined : true}
-          data-pulse={pulse || undefined}
-        >
-          <span aria-hidden="true">{text}</span>
-          <span className="rk-sr-only">{label ?? text ?? labels.newItems}</span>
+      {show && (
+        <span className="rk-indicator-marker" role="img" aria-label={label}>
+          {dot ? (
+            <StatusDot aria-hidden="true" tone={dotTone} />
+          ) : (
+            <Badge aria-hidden="true" tone={tone} variant="solid" size="xs">
+              {number !== null && number > cap ? `${cap}+` : number}
+            </Badge>
+          )}
         </span>
       )}
     </span>

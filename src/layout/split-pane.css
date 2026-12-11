@@ -1,0 +1,106 @@
+@layer rootik {
+  .rk-split-pane {
+    flex: 1;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rk-split-pane[data-rk-dir="horizontal"] {
+    flex-direction: row;
+  }
+
+  .rk-split-pane[data-rk-dir="vertical"] {
+    flex-direction: column;
+  }
+
+  .rk-pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rk-pane[data-rk-role="primary"] {
+    flex: 0 0 auto;
+  }
+
+  .rk-split-pane[data-rk-dir="horizontal"] > .rk-pane[data-rk-role="primary"] {
+    width: var(--rk-split-size, 296px);
+  }
+
+  .rk-split-pane[data-rk-dir="vertical"] > .rk-pane[data-rk-role="primary"] {
+    height: var(--rk-split-size, 240px);
+  }
+
+  .rk-pane[data-rk-role="secondary"] {
+    flex: 1;
+  }
+
+  .rk-split-handle {
+    position: relative;
+    flex-shrink: 0;
+    margin: 0;
+    border: 0;
+    background-color: var(--rk-hairline);
+    transition: background-color var(--rk-dur-fast) var(--rk-ease-out);
+  }
+
+  .rk-split-pane[data-rk-dir="horizontal"] > .rk-split-handle {
+    width: var(--rk-hairline-width);
+    align-self: stretch;
+  }
+
+  .rk-split-pane[data-rk-dir="vertical"] > .rk-split-handle {
+    height: var(--rk-hairline-width);
+    width: 100%;
+  }
+
+  .rk-split-handle[data-rk-resizable="true"] {
+    touch-action: none;
+  }
+
+  .rk-split-pane[data-rk-dir="horizontal"] > .rk-split-handle[data-rk-resizable="true"] {
+    cursor: col-resize;
+  }
+
+  .rk-split-pane[data-rk-dir="vertical"] > .rk-split-handle[data-rk-resizable="true"] {
+    cursor: row-resize;
+  }
+
+  /* Invisible wider pointer hit area without inflating visual 1px hairline */
+  .rk-split-handle[data-rk-resizable="true"]::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    z-index: var(--rk-z-sticky);
+  }
+
+  .rk-split-handle[data-rk-resizable="true"]:hover,
+  .rk-split-handle[data-rk-dragging="true"] {
+    background-color: var(--rk-primary);
+  }
+
+  /* Responsive stacking on narrow AppShell containers (no !important needed) */
+  @container rk-shell (max-width: 680px) {
+    .rk-split-pane[data-rk-stack-compact="true"][data-rk-dir="horizontal"] {
+      flex-direction: column;
+    }
+
+    .rk-split-pane[data-rk-stack-compact="true"][data-rk-dir="horizontal"]
+      > .rk-pane[data-rk-role="primary"] {
+      width: 100%;
+      flex-basis: auto;
+    }
+
+    .rk-split-pane[data-rk-stack-compact="true"][data-rk-dir="horizontal"] > .rk-split-handle {
+      width: 100%;
+      height: var(--rk-hairline-width);
+      cursor: default;
+      pointer-events: none;
+    }
+  }
+}

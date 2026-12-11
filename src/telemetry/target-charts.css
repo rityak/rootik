@@ -1,0 +1,77 @@
+@layer rootik {
+  .rk-target-chart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rk-space-2);
+    min-width: 0;
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+  }
+  .rk-target-summary,
+  .rk-target-axis {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--rk-space-2) var(--rk-space-4);
+    min-width: 0;
+    font-family: var(--rk-font-mono);
+  }
+  .rk-target-summary > *,
+  .rk-target-axis > * {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .rk-target-value {
+    color: var(--rk-fg-primary);
+    font-weight: 600;
+  }
+  .rk-target-goal,
+  .rk-target-axis {
+    color: var(--rk-fg-secondary);
+    font-size: var(--rk-text-xs);
+  }
+  .rk-target-plot {
+    min-width: 0;
+    width: 100%;
+  }
+  .rk-target-plot > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .rk-target-track {
+    fill: var(--rk-bg-workspace);
+    stroke: var(--rk-hairline-strong);
+    stroke-width: 1;
+  }
+  .rk-target-range {
+    fill: var(--rk-bg-surface-raised);
+    stroke: currentColor;
+    stroke-width: 1;
+  }
+  .rk-target-measure {
+    fill: currentColor;
+  }
+  .rk-target-marker {
+    stroke: var(--rk-fg-primary);
+    stroke-width: 2;
+    stroke-dasharray: 3 2;
+  }
+  .rk-gauge-plot {
+    max-width: 24em;
+    align-self: center;
+  }
+  .rk-gauge-track {
+    fill: none;
+    stroke: var(--rk-hairline-strong);
+    stroke-width: 10;
+  }
+  .rk-gauge-needle {
+    stroke: currentColor;
+    stroke-width: 3;
+  }
+  .rk-gauge-pivot {
+    fill: currentColor;
+  }
+}

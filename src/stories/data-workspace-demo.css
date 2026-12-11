@@ -1,0 +1,20 @@
+@layer rootik {
+  .rk-workspace-demo-grid {
+    display: grid;
+    grid-template-columns: minmax(10em, 1fr) minmax(0, 4fr);
+    border-block: 1px solid var(--rk-hairline);
+  }
+  .rk-workspace-demo-grid > .rk-tree {
+    border-inline-end: 1px solid var(--rk-hairline);
+    padding: var(--rk-space-2);
+  }
+  @media (max-width: 680px) {
+    .rk-workspace-demo-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .rk-workspace-demo-grid > .rk-tree {
+      border-inline-end: 0;
+      border-bottom: 1px solid var(--rk-hairline);
+    }
+  }
+}

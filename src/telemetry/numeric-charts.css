@@ -1,0 +1,73 @@
+@layer rootik {
+  .rk-numeric-chart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rk-space-2);
+    width: 100%;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .rk-numeric-chart-plot {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
+  .rk-numeric-chart-plot > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .rk-numeric-chart-plot:focus-visible {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: 2px;
+  }
+  .rk-numeric-chart-plot > svg[data-rk-empty] {
+    visibility: hidden;
+  }
+  .rk-numeric-axis {
+    fill: var(--rk-fg-muted);
+    font: var(--rk-text-xs) var(--rk-font-mono);
+  }
+  .rk-numeric-grid {
+    stroke: var(--rk-hairline);
+    stroke-width: 1;
+  }
+  .rk-numeric-hud {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--rk-fg-secondary);
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-xs);
+  }
+  .rk-histogram-bin {
+    fill: currentColor;
+  }
+  .rk-histogram-impulse,
+  .rk-histogram-zero {
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .rk-numeric-selection {
+    fill: none;
+    stroke: var(--rk-fg-primary);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 2;
+  }
+  .rk-scatter-point {
+    fill: currentColor;
+    stroke: var(--rk-bg-workspace);
+    stroke-width: 1.5;
+  }
+  .rk-scatter-point[data-rk-active] {
+    stroke: var(--rk-fg-primary);
+    stroke-width: 2.5;
+  }
+  .rk-scatter-chart .rk-chart-swatch[data-rk-marker="square"] {
+    transform: rotate(45deg);
+  }
+  .rk-numeric-crosshair {
+    stroke: var(--rk-fg-secondary);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+}

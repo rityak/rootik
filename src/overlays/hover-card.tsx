@@ -1,104 +1,136 @@
-import { type HTMLAttributes, type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
-import { cx } from "../lib/cx";
-import { Floating, type Placement } from "../lib/floating";
-import { cloneTrigger } from "../lib/hooks";
-import { OverlayDecoration, type OverlaySurfaceOptions, overlaySurfaceStyle } from "./surface";
-
-export interface HoverCardProps extends Omit<HTMLAttributes<HTMLDivElement>, "content"> {
-  /** Usually a link: the card previews where it goes, so everything in it must also be reachable there. */
-  children: ReactElement;
-  content: ReactNode;
-  placement?: Placement;
-  openDelay?: number;
-  closeDelay?: number;
-  surface?: OverlaySurfaceOptions;
+import {
+  type FocusEventHandler,
+  type PointerEventHandler,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useControllableState } from "../lib/controllable";
+import { mergeRefs } from "../lib/merge-refs";
+import { Popover, type PopoverProps, type PopoverTriggerProps } from "./popover";
+export interface HoverCardTriggerProps extends PopoverTriggerProps {
+  readonly disabled: boolean;
+  readonly onPointerEnter: PointerEventHandler<HTMLButtonElement>;
+  readonly onPointerLeave: PointerEventHandler<HTMLButtonElement>;
+  readonly onFocus: FocusEventHandler<HTMLButtonElement>;
+  readonly onBlur: FocusEventHandler<HTMLButtonElement>;
 }
-
-/**
- * Rich, interactive preview on hover or keyboard focus (user card, dataset summary). Non-modal: the
- * pointer can cross onto it, Tab from the trigger moves into it, Esc or leaving both closes it.
- */
+export interface HoverCardProps extends Omit<PopoverProps, "trigger" | "autoFocus"> {
+  readonly trigger: (props: HoverCardTriggerProps) => ReactNode;
+  readonly disabled?: boolean;
+  readonly openDelay?: number;
+  readonly closeDelay?: number;
+}
 export function HoverCard({
-  children,
-  content,
-  placement = "bottom-start",
-  openDelay = 500,
-  closeDelay = 250,
-  surface,
-  style,
-  className,
+  trigger,
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  disabled = false,
+  openDelay = 220,
+  closeDelay = 180,
+  onPointerEnter,
+  onPointerLeave,
+  onFocusCapture,
+  onBlurCapture,
+  ref,
   ...rest
 }: HoverCardProps) {
-  const [open, setOpen] = useState(false);
-  const anchor = useRef<HTMLElement>(null);
-  const card = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // Esc hands focus back to the trigger; that focus must not reopen the card
-  const refocused = useRef(false);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const later = (next: boolean, ms: number) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(next), ms);
-  };
-  const stay = () => clearTimeout(timer.current);
-  const leave = () => later(false, closeDelay);
-  // focus moving between trigger and card keeps it open
-  const onBlur = (event: React.FocusEvent) => {
-    const to = event.relatedTarget as Node | null;
-    if (to && (anchor.current?.contains(to) || card.current?.contains(to))) return;
-    later(false, 0);
-  };
-
+  const state = useControllableState(open, defaultOpen, onOpenChange),
+    [pinned, setPinned] = useState(defaultOpen),
+    anchor = useRef<HTMLButtonElement>(null),
+    card = useRef<HTMLDivElement>(null),
+    timer = useRef<ReturnType<typeof setTimeout> | null>(null),
+    request = useRef(state.set);
+  request.current = state.set;
+  const suppressFocus = useRef(false);
+  const clear = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
   useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      clearTimeout(timer.current);
-      if (card.current?.contains(document.activeElement)) {
-        refocused.current = true;
-        anchor.current?.focus();
-      }
-      setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
-
+    if (disabled || state.current || pinned) clear();
+    return clear;
+  }, [disabled, state.current, pinned, clear]);
+  const show = (immediate: boolean) => {
+    clear();
+    if (disabled) return;
+    const delay = Number.isFinite(openDelay) ? Math.min(5000, Math.max(0, openDelay)) : 220;
+    if (immediate || !delay) request.current(true);
+    else timer.current = setTimeout(() => request.current(true), delay);
+  };
+  const hide = () => {
+    clear();
+    if (pinned) return;
+    timer.current = setTimeout(
+      () => {
+        const active = anchor.current?.ownerDocument.activeElement;
+        if (
+          !anchor.current?.contains(active ?? null) &&
+          !card.current?.contains(active ?? null) &&
+          !anchor.current?.matches(":hover") &&
+          !card.current?.matches(":hover")
+        )
+          request.current(false);
+      },
+      Number.isFinite(closeDelay) ? Math.min(5000, Math.max(0, closeDelay)) : 180,
+    );
+  };
   return (
-    <>
-      {cloneTrigger(children, {
-        ref: anchor,
-        onPointerEnter: (event: React.PointerEvent) =>
-          event.pointerType === "mouse" && later(true, openDelay),
-        onPointerLeave: leave,
-        onFocus: (event: React.FocusEvent<HTMLElement>) => {
-          if (refocused.current) refocused.current = false;
-          else if (event.currentTarget.matches(":focus-visible")) later(true, openDelay);
-        },
-        onBlur,
-      })}
-      {open && (
-        <Floating
-          {...rest}
-          ref={card}
-          open
-          manual
-          anchor={anchor}
-          placement={placement}
-          className={cx("rk-hover-card", "rk-overlay", className)}
-          data-surface={surface ? "true" : undefined}
-          style={{ ...overlaySurfaceStyle(surface), ...style }}
-          onPointerEnter={stay}
-          onPointerLeave={leave}
-          onFocus={stay}
-          onBlur={onBlur}
-        >
-          <OverlayDecoration surface={surface} />
-          {content}
-        </Floating>
-      )}
-    </>
+    <Popover
+      {...rest}
+      ref={mergeRefs(card, ref)}
+      open={state.current && !disabled}
+      onOpenChange={(next) => {
+        clear();
+        if (!next) {
+          setPinned(false);
+          suppressFocus.current = true;
+          queueMicrotask(() => {
+            suppressFocus.current = false;
+          });
+        }
+        request.current(next);
+      }}
+      autoFocus={pinned}
+      trigger={(binding) =>
+        trigger({
+          ...binding,
+          ref: mergeRefs(binding.ref, anchor),
+          disabled,
+          onClick: () => {
+            if (!disabled) {
+              clear();
+              setPinned(true);
+              request.current(true);
+            }
+          },
+          onPointerEnter: () => show(false),
+          onPointerLeave: hide,
+          onFocus: () => {
+            if (!suppressFocus.current) show(true);
+          },
+          onBlur: hide,
+        })
+      }
+      onPointerEnter={(event) => {
+        clear();
+        onPointerEnter?.(event);
+      }}
+      onPointerLeave={(event) => {
+        hide();
+        onPointerLeave?.(event);
+      }}
+      onFocusCapture={(event) => {
+        clear();
+        onFocusCapture?.(event);
+      }}
+      onBlurCapture={(event) => {
+        hide();
+        onBlurCapture?.(event);
+      }}
+    />
   );
 }

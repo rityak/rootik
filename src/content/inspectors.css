@@ -1,0 +1,60 @@
+@layer rootik {
+  .rk-editable {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--rk-space-2);
+  }
+  .rk-editable > .rk-input-shell {
+    width: 100%;
+  }
+  .rk-json-view {
+    min-width: 0;
+    font-family: var(--rk-font-mono);
+  }
+  .rk-json-view > .rk-workspace-actions {
+    padding-block: var(--rk-space-2);
+    border-bottom: 1px solid var(--rk-hairline);
+  }
+  .rk-log-view,
+  .rk-stick-wrap {
+    min-width: 0;
+  }
+  .rk-stick-bottom {
+    overscroll-behavior: contain;
+    overflow-anchor: none;
+  }
+  .rk-log-lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-sm);
+  }
+  .rk-log-lines li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--rk-space-2) var(--rk-space-4);
+    padding: var(--rk-space-2);
+    border-bottom: 1px solid var(--rk-hairline-subtle);
+  }
+  .rk-log-meta {
+    display: inline-flex;
+    gap: var(--rk-space-2);
+    flex-wrap: wrap;
+    color: var(--rk-fg-muted);
+  }
+  .rk-log-message {
+    flex: 1 1 20em;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .rk-log-lines [data-rk-level="error"] {
+    color: var(--rk-danger);
+  }
+  .rk-log-lines [data-rk-level="warning"] {
+    color: var(--rk-warning);
+  }
+}

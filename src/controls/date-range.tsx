@@ -1,123 +1,131 @@
-import { useControllable } from "../lib/hooks";
-import { useLabels } from "../lib/labels";
-import type { SvgControlBorder } from "../lib/svg-geometry";
-import type { Size } from "./button";
-import { Input } from "./input";
-import { Select } from "./select";
-
-export interface DatePreset {
-  id: string;
-  label: string;
-  /** Window length ending now, ms. */
-  ms: number;
+import { type FieldsetHTMLAttributes, type ReactNode, type Ref, useId, useState } from "react";
+import { parseDay } from "../lib/calendar-date";
+import { useControllableState } from "../lib/controllable";
+import { useMergedRefs } from "../lib/merge-refs";
+import { Button } from "./button";
+import { DatePicker, type DatePickerProps } from "./date-picker";
+import { Fieldset } from "./fieldset";
+import { Field } from "./form";
+import { useFormReset } from "./form-control";
+export interface DateRangeValue {
+  readonly start: string | null;
+  readonly end: string | null;
 }
-
-/** A preset window ending now, or a custom range as `datetime-local` strings ("2026-09-25T14:30"). */
-export type DateRangeValue = { preset: string } | { from: string; to: string };
-
-/** Absolute bounds of a range value (presets end at `now`). */
-export function resolveRange(
-  value: DateRangeValue,
-  presets: ReadonlyArray<DatePreset>,
-  now = Date.now(),
-): { from: Date; to: Date } | null {
-  if ("preset" in value) {
-    const p = presets.find((x) => x.id === value.preset);
-    if (!p || !Number.isFinite(p.ms) || p.ms < 0 || !Number.isFinite(now)) return null;
-    const from = new Date(now - p.ms);
-    const to = new Date(now);
-    return Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) ? null : { from, to };
-  }
-  const from = new Date(value.from);
-  const to = new Date(value.to);
-  return Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to ? null : { from, to };
+export interface DateRangePreset {
+  readonly id: string;
+  readonly label: ReactNode;
+  readonly value: DateRangeValue;
 }
-
-const H = 3_600_000;
-const pad = (n: number) => String(n).padStart(2, "0");
-/** Local `datetime-local` string of a date. */
-export const toLocalInput = (d: Date) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-export interface DateRangeProps {
-  value?: DateRangeValue;
-  defaultValue?: DateRangeValue;
-  onChange?: (value: DateRangeValue) => void;
-  /** Defaults: last hour, 24 hours, 7 days, 30 days. */
-  presets?: ReadonlyArray<DatePreset>;
-  size?: Size;
-  svgBorder?: SvgControlBorder;
-  "aria-label"?: string;
+export interface DateRangeProps
+  extends Omit<FieldsetHTMLAttributes<HTMLFieldSetElement>, "children" | "defaultValue" | "value"> {
+  readonly ref?: Ref<HTMLFieldSetElement>;
+  readonly referenceDate: string;
+  readonly value?: DateRangeValue;
+  readonly defaultValue?: DateRangeValue;
+  readonly onValueChange?: (range: DateRangeValue) => void;
+  readonly startName?: string;
+  readonly endName?: string;
+  readonly label?: ReactNode;
+  readonly startLabel?: string;
+  readonly endLabel?: string;
+  readonly min?: string;
+  readonly max?: string;
+  readonly disabledDate?: (day: string) => boolean;
+  readonly required?: boolean;
+  readonly locale?: string;
+  readonly weekStartsOn?: DatePickerProps["weekStartsOn"];
+  readonly pickerLabels?: Pick<
+    DatePickerProps,
+    | "openCalendarLabel"
+    | "calendarLabel"
+    | "previousMonthLabel"
+    | "nextMonthLabel"
+    | "invalidDateLabel"
+    | "requiredLabel"
+  >;
+  readonly presets?: readonly DateRangePreset[];
+  readonly invalidRangeLabel?: string;
 }
-
-/** Time window picker for logs and charts: quick presets, or a custom range on native date-time inputs. */
 export function DateRange({
+  ref,
+  referenceDate,
   value,
-  defaultValue,
-  onChange,
-  presets: own,
-  size = "sm",
-  svgBorder,
+  defaultValue = { start: null, end: null },
+  onValueChange,
+  startName,
+  endName,
+  label,
+  startLabel = "Start date",
+  endLabel = "End date",
+  min,
+  max,
+  disabledDate,
+  required,
+  locale,
+  weekStartsOn,
+  pickerLabels,
+  presets = [],
+  invalidRangeLabel = "Choose a complete, ordered date range",
   ...rest
 }: DateRangeProps) {
-  const labels = useLabels();
-  const presets = own ?? [
-    { id: "1h", label: labels.lastHour, ms: H },
-    { id: "24h", label: labels.last24Hours, ms: 24 * H },
-    { id: "7d", label: labels.last7Days, ms: 7 * 24 * H },
-    { id: "30d", label: labels.last30Days, ms: 30 * 24 * H },
-  ];
-  const [current, set] = useControllable<DateRangeValue>(
-    value,
-    defaultValue ?? { preset: presets[1]?.id ?? "" },
-    onChange,
-  );
-  const custom = !("preset" in current);
+  const state = useControllableState(value, defaultValue, onValueChange);
+  const [node, setNode] = useState<HTMLFieldSetElement | null>(null);
+  const merged = useMergedRefs(ref, setNode);
+  const id = useId();
+  const { start, end } = state.current;
+  const invalid =
+    !!start !== !!end || !!(start && end && (!parseDay(start) || !parseDay(end) || start > end));
+  useFormReset(node, () => state.reset());
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring a legend and a border
-    <div role="group" aria-label={rest["aria-label"]} className="rk-date-range">
-      <Select
-        size={size}
-        svgBorder={svgBorder}
-        variant="button"
-        aria-label={rest["aria-label"]}
-        value={custom ? "custom" : current.preset}
-        onChange={(v) => {
-          if (v !== "custom") return set({ preset: v });
-          // start the custom range from what was shown
-          const r = resolveRange(current, presets) ?? { from: new Date(Date.now() - 24 * H), to: new Date() };
-          set({ from: toLocalInput(r.from), to: toLocalInput(r.to) });
-        }}
-        options={[
-          ...presets.map((p) => ({ value: p.id, label: p.label })),
-          { value: "custom", label: labels.customRange },
-        ]}
-      />
-      {custom && (
-        <>
-          <Input
-            size={size}
-            svgBorder={svgBorder}
-            type="datetime-local"
-            aria-label={labels.from}
-            value={current.from}
-            max={current.to}
-            onChange={(event) => set({ ...current, from: event.target.value })}
+    <Fieldset {...rest} ref={merged} legend={label}>
+      <div className="rk-date-range-fields">
+        <Field label={startLabel} htmlFor={`${id}-start`}>
+          <DatePicker
+            {...pickerLabels}
+            id={`${id}-start`}
+            referenceDate={referenceDate}
+            value={start}
+            onValueChange={(next) => state.set({ start: next, end })}
+            name={startName}
+            form={rest.form}
+            disabled={rest.disabled}
+            min={min}
+            max={max}
+            disabledDate={disabledDate}
+            required={required}
+            locale={locale}
+            weekStartsOn={weekStartsOn}
           />
-          <span className="rk-date-range-sep" aria-hidden="true">
-            –
-          </span>
-          <Input
-            size={size}
-            svgBorder={svgBorder}
-            type="datetime-local"
-            aria-label={labels.to}
-            value={current.to}
-            min={current.from}
-            onChange={(event) => set({ ...current, to: event.target.value })}
+        </Field>
+        <Field label={endLabel} htmlFor={`${id}-end`} error={invalid ? invalidRangeLabel : undefined}>
+          <DatePicker
+            {...pickerLabels}
+            id={`${id}-end`}
+            referenceDate={referenceDate}
+            value={end}
+            onValueChange={(next) => state.set({ start, end: next })}
+            name={endName}
+            form={rest.form}
+            disabled={rest.disabled}
+            min={min}
+            max={max}
+            disabledDate={disabledDate}
+            required={required}
+            locale={locale}
+            weekStartsOn={weekStartsOn}
+            validationMessage={invalid ? invalidRangeLabel : undefined}
           />
-        </>
-      )}
-    </div>
+        </Field>
+      </div>
+      {presets.length ? (
+        <div className="rk-workspace-actions">
+          {presets.map((preset) => (
+            <Button key={preset.id} onClick={() => state.set(preset.value)}>
+              {preset.label}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+    </Fieldset>
   );
 }

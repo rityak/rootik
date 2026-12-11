@@ -1,17 +1,12 @@
 node_modules/
 dist/
 build/
-build-design-lab/
-audit/package-fixture/
-audit/consumer-build/
 .ladle/build/
-*.tsbuildinfo
-*.tgz
-
-# Playwright: baselines are per machine
-visual/__screenshots__/
+build-design-lab/
 test-results/
 playwright-report/
+*.tsbuildinfo
+*.tgz
 
 .env
 .env.*
@@ -20,6 +15,4 @@ playwright-report/
 Thumbs.db
 .idea/
 .vscode/
-
-# Local design QA captures; keep generated screenshots out of release commits.
-design-lab/screenshots/
+.claude/

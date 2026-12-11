@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>miray // TUN — Arc × IDE Monolith VPN Client</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            primary: '#E6F0FF',
+            secondary: '#8BA2C4',
+            muted: '#536785',
+            cyan: '#38BDF8',
+            indigo: '#6366F1',
+            emerald: '#34D399',
+            amber: '#F59E0B',
+            danger: '#F87171',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --hairline: rgba(148, 197, 255, 0.11);
+      --hairline-subtle: rgba(148, 197, 255, 0.06);
+      --cyan: #38BDF8;
+      --indigo: #6366F1;
+      --emerald: #34D399;
+      --amber: #F59E0B;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background-color: #060911;
+      color: #E6F0FF;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Micro-dither film grain to eliminate 8-bit gradient banding */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Translucent Arc outer window frame */
+    .arc-frame {
+      position: relative;
+      z-index: 2;
+      background: rgba(6, 9, 17, 0.72);
+      backdrop-filter: blur(20px) saturate(135%);
+      -webkit-backdrop-filter: blur(20px) saturate(135%);
+    }
+
+    /* Single monolithic 97.5% opaque inner workspace canvas (10px radius ONLY here) */
+    .monolith-canvas {
+      border-radius: 10px;
+      border: 1px solid var(--hairline);
+      background: rgba(9, 13, 22, 0.975);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(148, 197, 255, 0.06);
+    }
+
+    /* Solid 24px bottom IDE status bar */
+    .status-bar {
+      background: rgba(6, 9, 17, 0.98);
+      border-top: 1px solid var(--hairline);
+    }
+
+    /* 16px technical dot-grid background for oscilloscope & empty matrices */
+    .dot-grid {
+      background-image: radial-gradient(rgba(148, 197, 255, 0.12) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    .b-b { border-bottom: 1px solid var(--hairline); }
+    .b-t { border-top: 1px solid var(--hairline); }
+    .b-r { border-right: 1px solid var(--hairline); }
+    .b-l { border-left: 1px solid var(--hairline); }
+    .b-all { border: 1px solid var(--hairline); }
+
+    .crisp { transition: all 130ms ease-out; }
+
+    #navRail {
+      transition: width 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* Flat 0px-radius hairline grid container (1px gap over hairline background) */
+    .hairline-grid {
+      display: grid;
+      gap: 1px;
+      background-color: var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .grid-tile {
+      background-color: #090D16;
+      border-radius: 0px;
+      transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .grid-tile:hover {
+      background-color: #0E1525;
+    }
+    .grid-tile-active {
+      background-color: rgba(56, 189, 248, 0.085) !important;
+      box-shadow: inset 2px 0 0 #38BDF8;
+    }
+
+    .flat-row {
+      border-bottom: 1px solid var(--hairline-subtle);
+      border-radius: 0px;
+      transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .flat-row:hover {
+      background-color: rgba(148, 197, 255, 0.03);
+    }
+    .flat-row-active {
+      background-color: rgba(56, 189, 248, 0.08) !important;
+      box-shadow: inset 2px 0 0 #38BDF8;
+    }
+
+    /* Strict 4px radius form controls */
+    .ide-input {
+      background: #060911;
+      border: 1px solid var(--hairline);
+      border-radius: 4px;
+      color: #E6F0FF;
+      transition: border-color 120ms ease-out;
+    }
+    .ide-input:focus {
+      outline: none;
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
+    /* Slim scrollbars */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 197, 255, 0.14); border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.35); }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.86); }
+    }
+    .pulse-dot { animation: pulseDot 2.1s ease-in-out infinite; }
+  </style>
+</head>
+<body class="flex flex-col h-full w-full overflow-hidden">
+
+  <!-- 1. 12-STOP ANTI-BANDED LUMINOUS MIST CANVAS + FILM GRAIN DITHER -->
+  <canvas id="mistCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+  <div class="film-grain"></div>
+
+  <!-- 2. TRANSLUCENT ARC OUTER WINDOW SHELL -->
+  <div class="arc-frame flex-1 flex flex-col min-h-0 overflow-hidden">
+
+    <!-- TOP WINDOW BAR (36px) -->
+    <header class="h-[36px] shrink-0 px-3 flex items-center justify-between gap-3">
+      <!-- Left: macOS traffic lights + sidebar collapse toggle + app title -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-white/15 hover:bg-danger crisp cursor-pointer"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-white/15 hover:bg-amber crisp cursor-pointer"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-white/15 hover:bg-emerald crisp cursor-pointer"></span>
+        </div>
+
+        <span class="h-3.5 w-[1px] bg-white/[0.08]"></span>
+
+        <button onclick="toggleNavRail()" title="Свернуть / развернуть меню (Ctrl+B)" class="w-[24px] h-[24px] rounded-[4px] bg-white/[0.03] hover:bg-white/[0.08] b-all text-secondary hover:text-primary flex items-center justify-center crisp shrink-0">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none">
+            <rect x="2" y="2.5" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.3"/>
+            <line x1="6" y1="2.5" x2="6" y2="13.5" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-1.5 font-mono text-[11.5px] font-semibold tracking-wider truncate">
+          <span class="text-cyan">miray</span>
+          <span class="text-muted">//</span>
+          <span class="text-primary">TUN</span>
+        </div>
+      </div>
+
+      <!-- Right: Live status badge (4px radius) + Ctrl+K + MIST toggle -->
+      <div class="flex items-center gap-1.5 font-mono text-[11px] shrink-0">
+        <button onclick="setActiveTab('connection')" title="Активный выходной узел" class="h-[24px] px-2.5 rounded-[4px] bg-[#090D16]/90 hover:bg-[#0E1525] b-all flex items-center gap-2 crisp">
+          <span id="topStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald pulse-dot"></span>
+          <span id="topNodeLabel" class="text-primary font-medium max-w-[170px] truncate">MSK-HY2-Gecko-Poland</span>
+          <span class="text-muted">·</span>
+          <span id="topPingLabel" class="text-cyan tabular-nums">135 мс</span>
+        </button>
+
+        <button onclick="openCmdModal()" title="Палитра команд (Ctrl+K)" class="h-[24px] px-2 rounded-[4px] bg-white/[0.03] hover:bg-white/[0.08] b-all text-secondary hover:text-primary crisp">
+          Ctrl+K
+        </button>
+
+        <button onclick="cycleMistMode()" title="Интенсивность фонового тумана" class="hidden sm:flex h-[24px] px-2 rounded-[4px] bg-white/[0.03] hover:bg-white/[0.08] b-all text-secondary hover:text-primary items-center gap-1.5 crisp">
+          <span class="w-1.5 h-1.5 rounded-full bg-indigo"></span>
+          <span>MIST: <span id="mistLabel" class="text-primary font-medium">SOFT</span></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN FRAME AREA: [Expandable Navigation Rail] + [Single Monolithic 10px Canvas] -->
+    <div class="flex-1 flex min-h-0 px-1.5 pb-1.5 gap-1.5 overflow-hidden">
+
+      <!-- ================================================================= -->
+      <!-- 2. EXPANDABLE NAVIGATION RAIL (168px expanded <-> 48px icon-only) -->
+      <!-- ================================================================= -->
+      <nav id="navRail" style="width: 168px;" class="shrink-0 flex flex-col justify-between py-1 overflow-hidden">
+        <div class="space-y-0.5">
+          <div id="railHeaderLabel" class="px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-widest text-muted truncate">
+            Разделы
+          </div>
+          <div id="navItemsList" class="space-y-0.5"></div>
+        </div>
+
+        <!-- Bottom Collapse Button [⇤ Свернуть] -->
+        <div class="pt-1.5 b-t border-white/[0.06]">
+          <button onclick="toggleNavRail()" title="Свернуть / развернуть меню (Ctrl+B)" class="w-full h-[28px] px-2.5 rounded-[4px] bg-white/[0.025] hover:bg-white/[0.07] b-all text-secondary hover:text-primary flex items-center justify-between font-mono text-[11px] crisp">
+            <span id="railCollapseText" class="truncate">[⇤ Свернуть]</span>
+            <span id="railExpandIcon" class="hidden mx-auto text-cyan">⇥</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- ================================================================= -->
+      <!-- SINGLE MONOLITHIC WORKSPACE CANVAS (border-radius: 10px, 97.5%)   -->
+      <!-- Inside: strictly 0px radius, 1px hairline splits, zero cards      -->
+      <!-- ================================================================= -->
+      <div class="monolith-canvas flex-1 flex min-w-0 min-h-0 overflow-hidden">
+
+        <!-- =============================================================== -->
+        <!-- 3. LEFT MASTER CLIENT COLUMN (296px, 1px right hairline border)  -->
+        <!-- =============================================================== -->
+        <aside class="w-[296px] shrink-0 b-r flex flex-col min-h-0 overflow-hidden">
+
+          <!-- 3A. TOP TUNNEL HUD BLOCK (1px bottom hairline) -->
+          <div class="p-3.5 b-b space-y-3 shrink-0">
+            <!-- Crisp 38x38px (6px radius) Geometric Shield/Power Module + Status -->
+            <div class="flex items-center gap-3">
+              <button id="shieldPowerBtn" onclick="toggleConnection()" title="Включить / выключить туннель" class="w-[38px] h-[38px] rounded-[6px] bg-cyan/12 hover:bg-cyan/20 border border-cyan/40 text-cyan flex items-center justify-center shrink-0 crisp cursor-pointer">
+                <svg class="w-5 h-5" viewBox="0 0 20 20" fill="none">
+                  <path d="M10 2.2L16.5 4.8V9.8C16.5 13.9 13.7 16.9 10 18C6.3 16.9 3.5 13.9 3.5 9.8V4.8L10 2.2Z" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round"/>
+                  <path d="M10 6.5V10.2M7.8 7.8C7.1 8.4 6.7 9.2 6.7 10.2C6.7 12 8.2 13.5 10 13.5C11.8 13.5 13.3 12 13.3 10.2C13.3 9.2 12.9 8.4 12.2 7.8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+                </svg>
+              </button>
+
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span id="hudStatusTitle" class="font-mono text-[12px] font-semibold tracking-wider text-emerald">ПОДКЛЮЧЁН</span>
+                </div>
+                <div id="hudStatusSub" class="font-mono text-[11px] text-secondary tabular-nums mt-0.5 truncate">
+                  miray · TUN · 1 ч 17 мин
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Upstream Strip (flat 1px hairline box, 4px radius) -->
+            <button onclick="setActiveTab('connection')" class="w-full h-[32px] px-2.5 rounded-[4px] bg-[#060911] hover:bg-[#0D1322] b-all flex items-center justify-between gap-2 font-mono text-[11px] crisp">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-1.5 py-[1px] rounded-[3px] bg-indigo/20 text-indigo border border-indigo/35 text-[9.5px] font-semibold shrink-0">PROXY</span>
+                <span id="hudActiveNode" class="text-primary truncate">MSK-HY2-Gecko-Poland</span>
+              </div>
+              <span id="hudActivePing" class="text-cyan font-semibold tabular-nums shrink-0">135 мс</span>
+            </button>
+
+            <!-- Hardware Segmented Toggle (4px radius, 28px height): Перехват -> [ Proxy | TUN ] -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[11px] text-secondary">Перехват</span>
+              <div class="inline-flex p-[2px] rounded-[4px] bg-[#060911] b-all font-mono text-[11px]">
+                <button id="segProxyBtn" onclick="setInterceptMode('Proxy')" class="h-[24px] px-3 rounded-[3px] crisp">Proxy</button>
+                <button id="segTunBtn" onclick="setInterceptMode('TUN')" class="h-[24px] px-3 rounded-[3px] crisp">TUN</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3B. LIVE TRAFFIC OSCILLOSCOPE BLOCK (1px bottom hairline) -->
+          <div class="p-3.5 b-b space-y-2.5 shrink-0">
+            <div class="flex items-center justify-between font-mono text-[10.5px] tabular-nums">
+              <span class="font-semibold tracking-wider text-secondary">ТРАФИК</span>
+              <span class="text-muted"><span id="hudConns" class="text-primary">21</span> соед. · <span id="hudSessionVol" class="text-primary">1.5 ГБ</span></span>
+            </div>
+
+            <!-- Tabular Speed Readouts -->
+            <div class="grid grid-cols-2 gap-2 font-mono text-[11.5px] tabular-nums">
+              <div class="px-2.5 py-1.5 rounded-[4px] bg-[#060911] b-all flex items-center justify-between">
+                <span class="text-cyan font-semibold">↓</span>
+                <span id="hudRxRate" class="text-primary font-medium">2.0 КБ/с</span>
+              </div>
+              <div class="px-2.5 py-1.5 rounded-[4px] bg-[#060911] b-all flex items-center justify-between">
+                <span class="text-amber font-semibold">↑</span>
+                <span id="hudTxRate" class="text-primary font-medium">192 Б/с</span>
+              </div>
+            </div>
+
+            <!-- Crisp SVG Dual-Line Sparkline on 16px Dot-Grid with Y-Axis Ticks -->
+            <div id="oscilloscopeWrap" class="dot-grid rounded-[4px] b-all bg-[#060911]/85 p-1.5">
+              <svg id="oscilloscopeSvg" class="w-full h-[106px] overflow-visible cursor-crosshair" viewBox="0 0 256 106"></svg>
+            </div>
+          </div>
+
+          <!-- 3C. QUICK ROUTING GROUPS LIST (fills remaining space with 1px dividers) -->
+          <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div class="h-[28px] px-3.5 b-b flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-muted bg-white/[0.015] shrink-0">
+              <span>Группы маршрутов</span>
+              <span>Выход</span>
+            </div>
+            <div id="quickGroupsList" class="flex-1 overflow-y-auto"></div>
+          </div>
+        </aside>
+
+        <!-- =============================================================== -->
+        <!-- 4. RIGHT MAIN WORKSPACE (DENSE OBSIDIAN CANVAS, 1px HAIRLINES)  -->
+        <!-- =============================================================== -->
+        <main id="rightWorkspace" class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"></main>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 5. BOTTOM IDE STATUS BAR (24px, 98% opaque, 1px top hairline)       -->
+    <!-- =================================================================== -->
+    <footer class="status-bar h-[24px] shrink-0 px-3 flex items-center justify-between font-mono text-[10.5px] text-secondary tabular-nums">
+      <div class="flex items-center gap-2 overflow-hidden">
+        <span class="flex items-center gap-1.5 text-primary font-medium shrink-0">
+          <span id="sbDot" class="w-1.5 h-1.5 rounded-full bg-emerald pulse-dot"></span>
+          <span>TUN: <span id="sbIface" class="text-cyan">miray-tun0</span></span>
+        </span>
+        <span class="text-white/15">│</span>
+        <span id="sbUptime" class="shrink-0">UP 01:17:42</span>
+        <span class="text-white/15 hidden sm:inline">│</span>
+        <span class="hidden sm:inline shrink-0">RX <span id="sbRx" class="text-primary">1.48 ГБ</span></span>
+        <span class="text-white/15 hidden md:inline">│</span>
+        <span class="hidden md:inline shrink-0">TX <span id="sbTx" class="text-primary">240 МБ</span></span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="hidden md:inline">DNS: <span class="text-primary">DoH 1.1.1.1</span></span>
+        <span class="text-white/15 hidden md:inline">│</span>
+        <span class="hidden lg:inline">Leaks: <span class="text-emerald font-medium">0</span></span>
+        <span class="text-white/15 hidden lg:inline">│</span>
+        <span class="hidden sm:inline">Набор: <span id="sbProfile" class="text-cyan">Мой набор</span></span>
+        <span class="text-white/15 hidden sm:inline">│</span>
+        <button onclick="openCmdModal()" class="text-primary hover:text-cyan crisp">Ctrl+K</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- COMMAND PALETTE MODAL (Ctrl+K) -->
+  <div id="cmdModal" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-start justify-center pt-[13vh] px-4">
+    <div class="w-full max-w-[520px] rounded-[6px] bg-[#090D16] border border-cyan/30 shadow-2xl overflow-hidden flex flex-col">
+      <div class="h-[38px] px-3 b-b flex items-center gap-2.5">
+        <span class="font-mono text-[12px] font-semibold text-cyan">&gt;_</span>
+        <input id="cmdInput" type="text" autocomplete="off" placeholder="Переключить раздел, выбрать узел, замерить пинг или сменить режим..." class="w-full bg-transparent font-mono text-[11.5px] text-primary placeholder-muted focus:outline-none" />
+        <kbd class="font-mono text-[10px] px-1.5 py-0.5 rounded-[3px] bg-white/[0.05] b-all text-muted">ESC</kbd>
+      </div>
+      <div id="cmdList" class="max-h-[280px] overflow-y-auto divide-y divide-white/[0.05]"></div>
+      <div class="h-[22px] px-3 b-t bg-[#060911] flex items-center justify-between font-mono text-[10px] text-muted">
+        <span>↑↓ Навигация · ↵ Выполнить</span>
+        <span>miray // TUN Command Engine</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toastStack" class="fixed bottom-8 right-3 z-50 flex flex-col gap-1 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & STATE                                             -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. 12-STOP ANTI-BANDED LUMINOUS MIST CANVAS (ICE CYAN + INDIGO)
+    // =========================================================================
+    const mistCanvas = document.getElementById('mistCanvas');
+    const mistCtx = mistCanvas.getContext('2d');
+    let canvasW = 0, canvasH = 0;
+
+    const MIST_MODES = [
+      { label: 'SOFT', alpha: 0.22, count: 9 },
+      { label: 'VIVID', alpha: 0.38, count: 11 },
+      { label: 'OFF', alpha: 0.0, count: 0 }
+    ];
+
+    const MIST_COLORS = [
+      [56, 189, 248], // Ice Cyan #38BDF8
+      [99, 102, 241], // Indigo #6366F1
+      [29, 78, 216]   // Deep Cobalt
+    ];
+
+    const mistOrbs = Array.from({ length: 11 }, (_, i) => ({
+      x: (i * 0.19 + 0.1) % 1,
+      y: (i * 0.27 + 0.15) % 1,
+      vx: Math.cos(i * 1.3) * 0.0002,
+      vy: Math.sin(i * 1.7) * 0.0002,
+      size: 0.28 + (i % 4) * 0.075,
+      phase: i * 0.9,
+      cIdx: i % 3
+    }));
+
+    function resizeMist() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = window.innerWidth;
+      canvasH = window.innerHeight;
+      mistCanvas.width = canvasW * dpr;
+      mistCanvas.height = canvasH * dpr;
+      mistCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeMist);
+    resizeMist();
+
+    const EASED_STOPS = [
+      [0.00, 1.000], [0.08, 0.920], [0.16, 0.790], [0.25, 0.640],
+      [0.35, 0.480], [0.45, 0.340], [0.55, 0.220], [0.65, 0.130],
+      [0.75, 0.068], [0.85, 0.028], [0.93, 0.008], [1.00, 0.000]
+    ];
+
+    function animateMist(now) {
+      const mode = MIST_MODES[state.mistModeIdx];
+      mistCtx.clearRect(0, 0, canvasW, canvasH);
+
+      if (mode.alpha > 0 && canvasW > 0 && canvasH > 0) {
+        const baseDim = Math.max(canvasW, canvasH) * 0.65;
+        mistCtx.save();
+        mistCtx.globalCompositeOperation = 'screen';
+
+        for (let i = 0; i < mode.count; i++) {
+          const orb = mistOrbs[i];
+          orb.x += orb.vx + Math.sin(now * 0.00022 + orb.phase) * 0.0001;
+          orb.y += orb.vy + Math.cos(now * 0.00019 + orb.phase) * 0.0001;
+          if (orb.x < -0.18) orb.x = 1.18;
+          if (orb.x > 1.18) orb.x = -0.18;
+          if (orb.y < -0.18) orb.y = 1.18;
+          if (orb.y > 1.18) orb.y = -0.18;
+
+          const cx = orb.x * canvasW;
+          const cy = orb.y * canvasH;
+          const radius = baseDim * orb.size * (0.94 + 0.06 * Math.sin(now * 0.00048 + orb.phase));
+          const grad = mistCtx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+          const [r, g, b] = MIST_COLORS[orb.cIdx];
+          const peak = mode.alpha * (orb.cIdx === 2 ? 1.1 : 0.85);
+
+          for (let s = 0; s < EASED_STOPS.length; s++) {
+            const [pos, w] = EASED_STOPS[s];
+            grad.addColorStop(pos, `rgba(${r}, ${g}, ${b}, ${(peak * w).toFixed(4)})`);
+          }
+
+          mistCtx.fillStyle = grad;
+          mistCtx.beginPath();
+          mistCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+          mistCtx.fill();
+        }
+        mistCtx.restore();
+      }
+      requestAnimationFrame(animateMist);
+    }
+
+    // =========================================================================
+    // 2. DATA MODELS (EXACT NODES, GROUPS & RULES FROM SCREENSHOTS)
+    // =========================================================================
+    const NAV_ITEMS = [
+      {
+        id: 'connection', label: 'Соединение',
+        svg: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="3.5" r="1.7" stroke="currentColor" stroke-width="1.3"/><circle cx="4" cy="12" r="1.7" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="1.7" stroke="currentColor" stroke-width="1.3"/><path d="M8 5.2V8.2M8 8.2L4.9 10.6M8 8.2L11.1 10.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'groups', label: 'Группы',
+        svg: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none"><path d="M8 2.5L13.5 5.5L8 8.5L2.5 5.5L8 2.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.5 8.2L8 11.2L13.5 8.2M2.5 10.8L8 13.8L13.5 10.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      },
+      {
+        id: 'routing', label: 'Маршрутизация',
+        svg: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none"><circle cx="3.5" cy="4.5" r="1.5" stroke="currentColor" stroke-width="1.3"/><circle cx="12.5" cy="11.5" r="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M5 4.5H8.5C9.6 4.5 10.5 5.4 10.5 6.5V9.5C10.5 10.6 11.4 11.5 12.5 11.5H11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: 'settings', label: 'Настройки',
+        svg: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none"><path d="M2.5 4.5H13.5M2.5 8H13.5M2.5 11.5H13.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="5.5" cy="4.5" r="1.4" fill="#090D16" stroke="currentColor" stroke-width="1.3"/><circle cx="10.5" cy="8" r="1.4" fill="#090D16" stroke="currentColor" stroke-width="1.3"/><circle cx="6.5" cy="11.5" r="1.4" fill="#090D16" stroke="currentColor" stroke-width="1.3"/></svg>`
+      },
+      {
+        id: 'logs', label: 'Логи',
+        svg: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none"><path d="M3 5L6.5 8L3 11M8 11.5H13" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      }
+    ];
+
+    const SUBSCRIPTION_GROUPS = [
+      {
+        id: 'capyhub',
+        name: 'CapyHub',
+        ratio: '7/10',
+        expanded: true,
+        nodes: [
+          { id: 'ch_pl1', cc: 'PL', name: 'Poland 1', host: 'pl1.capyhub.org:443', proto: 'TROJAN', ping: 0, conns: 0 },
+          { id: 'ch_pl3', cc: 'PL', name: 'Poland 3', host: 'pl3.capyhub.org:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'ch_nl0', cc: 'NL', name: 'Netherlands 0', host: 'nl0.capyhub.org:443', proto: 'TROJAN', ping: 0, conns: 0 },
+          { id: 'ch_ee0', cc: 'EE', name: 'Estonia-0', host: 'estonia.capyhub.org:8443', proto: 'TROJAN', ping: 0, conns: 0 },
+          { id: 'ch_ee1', cc: 'EE', name: 'Estonia-1', host: '185.252.177.3:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'ch_fi1', cc: 'FI', name: 'Finland-1', host: '191.217.252.182:443', proto: 'TROJAN', ping: 0, conns: 0 },
+          { id: 'ch_se1', cc: 'SE', name: 'Sweden 1', host: '153.52.153.184:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'ch_lte1', cc: 'RU', name: 'CapyHub LTE 1', host: '136.234.25.39:10443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'ch_lte3', cc: 'RU', name: 'CapyHub LTE 3', host: 'sub-edge-11-1g.xrent.cloud:10451', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'ch_lte4', cc: 'RU', name: 'CapyHub LTE 4', host: 'sub-edge-14-1g.whitenw.net:10454', proto: 'VLESS', ping: 0, conns: 0 }
+        ]
+      },
+      {
+        id: 'lacuna',
+        name: 'Lacuna',
+        ratio: '9/11',
+        expanded: true,
+        nodes: [
+          { id: 'la_de', cc: 'DE', name: 'Germany', host: 'de.lacu.cc:443', proto: 'VLESS', ping: 28, conns: 3 },
+          { id: 'la_fi', cc: 'FI', name: 'Finland', host: 'fi.lacu.cc:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'la_nl', cc: 'NL', name: 'Netherlands', host: 'nl.lacu.cc:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'la_lte', cc: 'RU', name: 'LTE Белые списки [33...]', host: '188.72.112.1:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'la_se', cc: 'SE', name: 'Sweden', host: 'sw.lacu.cc:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'la_ee', cc: 'EE', name: 'Estonia', host: 'es.lacu.cc:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'la_no', cc: 'NO', name: 'Norway', host: 'no.lacu.cc:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'la_dk', cc: 'DK', name: 'Denmark', host: 'da.lacu.cc:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'la_ch', cc: 'CH', name: 'Switzerland', host: 'swit.lacu.cc:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'la_ca', cc: 'CA', name: 'Canada', host: 'can.lacu.cc:443', proto: 'VLESS', ping: 0, conns: 0 },
+          { id: 'la_ru', cc: 'RU', name: 'Russia', host: 'ru.lacu.cc:443', proto: 'VLESS', ping: 0, conns: 0 }
+        ]
+      },
+      {
+        id: 'mylinks',
+        name: 'Мои ссылки',
+        ratio: '3/3',
+        expanded: true,
+        nodes: [
+          { id: 'my_hy2', cc: 'RU', name: 'MSK-HY2-Gecko-Poland', host: 'msk-hy2.miray.node:443', proto: 'HY2', ping: 135, conns: 14 },
+          { id: 'my_pl6', cc: 'PL', name: 'Poland-VLESS-IPv6', host: '[2a01:4f8::pl]:443', proto: 'VLESS', ping: 48, conns: 4 },
+          { id: 'my_msk6', cc: 'RU', name: 'MSK-VLESS-IPv6-Poland', host: '[2a03:b0c0::msk]:443', proto: 'VLESS', ping: 52, conns: 0 }
+        ]
+      }
+    ];
+
+    const SOURCES_META = [
+      { id: 'src1', name: 'CapyHub', url: 'https://sub.capyhub.org/v2/miray-token', nodes: '7/10', updated: '07.12.2026 12:40' },
+      { id: 'src2', name: 'Lacuna', url: 'https://lacu.cc/api/v1/client/subscribe', nodes: '9/11', updated: '07.12.2026 11:15' },
+      { id: 'src3', name: 'Мои ссылки', url: 'local://manual-uri-bundle', nodes: '3/3', updated: '07.12.2026 09:05' }
+    ];
+
+    const PRESET_BUNDLES = [
+      {
+        id: 'ai', name: 'Нейросети', count: '72 правила', enabled: false, priority: 'Высокий', outbound: 'PROXY', expanded: false,
+        rules: ['DOMAIN-SUFFIX, openai.com', 'DOMAIN-SUFFIX, chatgpt.com', 'DOMAIN-SUFFIX, anthropic.com', 'DOMAIN-SUFFIX, claude.ai', 'DOMAIN-SUFFIX, gemini.google.com', 'DOMAIN-KEYWORD, copilot']
+      },
+      {
+        id: 'ads', name: 'Блокировка рекламы', count: '1 правило', enabled: false, priority: 'Высокий', outbound: 'REJECT', expanded: false,
+        rules: ['RULE-SET, oisd-ads-blocklist → REJECT']
+      },
+      {
+        id: 'ru_direct', name: 'Россия — напрямую', count: '41 правило', enabled: true, priority: 'Средний', outbound: 'DIRECT', expanded: false,
+        rules: ['GEOIP, RU', 'DOMAIN-SUFFIX, .ru', 'DOMAIN-SUFFIX, .su', 'DOMAIN-SUFFIX, .рф', 'DOMAIN-SUFFIX, yandex.net', 'DOMAIN-SUFFIX, vk.com', 'DOMAIN-SUFFIX, ozon.ru', 'DOMAIN-SUFFIX, gosuslugi.ru']
+      },
+      {
+        id: 'ru_blocked', name: 'Закрытое для России', count: '92 правила', enabled: false, priority: 'Средний', outbound: 'PROXY', expanded: false,
+        rules: ['DOMAIN-SUFFIX, youtube.com', 'DOMAIN-SUFFIX, googlevideo.com', 'DOMAIN-SUFFIX, discord.com', 'DOMAIN-SUFFIX, discord.gg', 'DOMAIN-SUFFIX, x.com', 'DOMAIN-SUFFIX, instagram.com']
+      }
+    ];
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      activeTab: 'connection', // 'connection' | 'groups' | 'routing' | 'settings' | 'logs'
+      navCollapsed: false,
+      mistModeIdx: 0, // 0: SOFT, 1: VIVID, 2: OFF
+      connected: true,
+      interceptMode: 'TUN', // 'Proxy' | 'TUN'
+      uptimeSec: 1 * 3600 + 17 * 60 + 42,
+      rxGB: 1.48,
+      txMB: 240,
+      connCount: 21,
+
+      // Selected active node
+      selectedNodeId: 'my_hy2',
+      selectedNodeName: 'MSK-HY2-Gecko-Poland',
+      selectedNodePing: 135,
+      selectedQuickGroup: 'proxy', // 'proxy' | 'auto' | 'direct' | 'selected'
+
+      // Tab 'Соединение'
+      connSubTab: 'nodes', // 'nodes' | 'groups' | 'sources'
+      nodeSearchQuery: '',
+      hideHosts: false,
+      pingTesting: false,
+
+      // Tab 'Группы'
+      groupsMode: 'form', // 'form' | 'code'
+      groupName: 'PROXY',
+      groupStrategy: 'url-test', // 'select' | 'url-test' | 'fallback' | 'load-balance'
+      groupCheckUrl: 'http://www.google.com/generate_204',
+      groupInterval: 300,
+      groupTolerance: 150,
+      groupSources: { capyhub: false, lacuna: false, mylinks: true },
+      groupFilterText: '',
+
+      // Tab 'Маршрутизация'
+      routingMode: 'form', // 'form' | 'code'
+      routingEnabled: true,
+      routingProfile: 'Мой набор',
+      routingSubTab: 'route', // 'route' | 'custom'
+      ruServicesPriority: 'Средний',
+      ruServicesOutbound: 'DIRECT',
+      matchOutbound: 'Выбранный выход',
+      customRules: [
+        { id: 'cr1', type: 'DOMAIN-SUFFIX', value: 'github.com', outbound: 'PROXY' },
+        { id: 'cr2', type: 'IP-CIDR', value: '192.168.0.0/16', outbound: 'DIRECT' }
+      ],
+
+      // Tab 'Настройки'
+      tunStack: 'mixed',
+      tunMtu: 9000,
+      dnsMode: 'DoH 1.1.1.1',
+      fakeIp: true,
+      killSwitch: true,
+      lanBypass: true,
+
+      // Tab 'Логи'
+      selectedTraceId: 'tr1',
+      logFilter: 'ALL',
+      traces: [
+        { id: 'tr1', ts: '13:34:02', proc: 'chrome', dest: 'github.com:443', rule: 'MATCH', outbound: 'MSK-HY2-Gecko-Poland', rtt: 135, ip: '140.82.121.4', dns: '1.1.1.1 (DoH)' },
+        { id: 'tr2', ts: '13:34:04', proc: 'yandex-browser', dest: 'ya.ru:443', rule: 'Россия — напрямую', outbound: 'DIRECT', rtt: 8, ip: '77.88.55.242', dns: 'System/Bypass' },
+        { id: 'tr3', ts: '13:34:05', proc: 'code', dest: 'api.openai.com:443', rule: 'Нейросети', outbound: 'MSK-HY2-Gecko-Poland', rtt: 134, ip: '104.18.7.192', dns: '1.1.1.1 (DoH)' },
+        { id: 'tr4', ts: '13:34:07', proc: 'ozon-desktop', dest: 'api.ozon.ru:443', rule: 'Российские сервисы', outbound: 'DIRECT', rtt: 7, ip: '185.71.67.12', dns: 'System/Bypass' },
+        { id: 'tr5', ts: '13:34:09', proc: 'alacritty', dest: 'crates.io:443', rule: 'MATCH', outbound: 'Germany', rtt: 28, ip: '13.226.228.44', dns: '1.1.1.1 (DoH)' },
+        { id: 'tr6', ts: '13:34:11', proc: 'discord', dest: 'gateway.discord.gg:443', rule: 'MATCH', outbound: 'MSK-HY2-Gecko-Poland', rtt: 136, ip: '162.159.135.234', dns: '1.1.1.1 (DoH)' }
+      ],
+
+      // Traffic oscilloscope series (0..10000 B/s)
+      rxSeries: [320, 290, 260, 240, 210, 200, 195, 220, 310, 480, 1650, 5400, 8150, 7600, 4200, 2650, 2250, 2048],
+      txSeries: [180, 165, 150, 140, 130, 125, 120, 135, 170, 210, 420, 890, 1180, 960, 520, 290, 220, 192],
+      hoverChartIdx: null,
+
+      cmdOpen: false,
+      cmdIndex: 0
+    };
+
+    // =========================================================================
+    // 4. HELPERS & OSCILLOSCOPE CHART BUILDER
+    // =========================================================================
+    function formatDurationRu(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return `${h} ч ${m} мин`;
+    }
+
+    function formatClock(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function formatSpeedRu(bps) {
+      if (!state.connected) return '0 Б/с';
+      if (bps >= 1024) return `${(bps / 1024).toFixed(1)} КБ/с`;
+      return `${Math.round(bps)} Б/с`;
+    }
+
+    function buildOscilloscopeSvg() {
+      const w = 256, h = 106;
+      const padL = 28, padR = 4, padT = 8, padB = 8;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const maxY = 10000;
+      const stepX = plotW / (state.rxSeries.length - 1);
+
+      const buildCurve = (arr) => {
+        const pts = arr.map((v, i) => [
+          padL + i * stepX,
+          padT + plotH - (Math.min(v, maxY) / maxY) * plotH
+        ]);
+        let d = `M ${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x0, y0] = pts[i];
+          const [x1, y1] = pts[i + 1];
+          const cx = (x0 + x1) / 2;
+          d += ` C ${cx.toFixed(1)},${y0.toFixed(1)} ${cx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+        }
+        return {
+          line: d,
+          area: `${d} L ${(padL + plotW).toFixed(1)},${(padT + plotH).toFixed(1)} L ${padL},${(padT + plotH).toFixed(1)} Z`,
+          pts
+        };
+      };
+
+      const rx = buildCurve(state.rxSeries);
+      const tx = buildCurve(state.txSeries);
+
+      const ticks = [
+        { val: 10000, lbl: '10K' },
+        { val: 7500, lbl: '7.5K' },
+        { val: 5000, lbl: '5K' },
+        { val: 2500, lbl: '2.5K' },
+        { val: 0, lbl: '0' }
+      ];
+
+      const axisHtml = ticks.map(t => {
+        const y = padT + plotH - (t.val / maxY) * plotH;
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="rgba(148,197,255,0.06)" stroke-width="1" />
+          <text x="0" y="${(y + 3).toFixed(1)}" fill="#536785" font-family="JetBrains Mono, monospace" font-size="9">${t.lbl}</text>
+        `;
+      }).join('');
+
+      let hoverHtml = '';
+      if (state.hoverChartIdx !== null && rx.pts[state.hoverChartIdx]) {
+        const idx = state.hoverChartIdx;
+        const [cx, ry] = rx.pts[idx];
+        const [, ty] = tx.pts[idx];
+        hoverHtml = `
+          <line x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + plotH}" stroke="rgba(148,197,255,0.28)" stroke-width="1" stroke-dasharray="2 2" />
+          <circle cx="${cx}" cy="${ry}" r="2.8" fill="#38BDF8" stroke="#060911" stroke-width="1.3" />
+          <circle cx="${cx}" cy="${ty}" r="2.4" fill="#F59E0B" stroke="#060911" stroke-width="1.3" />
+        `;
+      }
+
+      return `
+        <defs>
+          <linearGradient id="oscRxGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.26" />
+            <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.0" />
+          </linearGradient>
+          <linearGradient id="oscTxGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.0" />
+          </linearGradient>
+        </defs>
+        ${axisHtml}
+        <path d="${rx.area}" fill="url(#oscRxGrad)" />
+        <path d="${rx.line}" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round" />
+        <path d="${tx.area}" fill="url(#oscTxGrad)" />
+        <path d="${tx.line}" fill="none" stroke="#F59E0B" stroke-width="1.4" stroke-linecap="round" />
+        ${hoverHtml}
+      `;
+    }
+
+    function showToast(msg) {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = 'px-2.5 py-1.5 rounded-[4px] bg-[#090D16] border border-cyan/35 font-mono text-[11px] text-primary flex items-center gap-2 shadow-xl crisp';
+      el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-cyan"></span><span>${msg}</span>`;
+      stack.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 140); }, 2000);
+    }
+
+    // =========================================================================
+    // 5. ACTIONS
+    // =========================================================================
+    function setActiveTab(tab) {
+      state.activeTab = tab;
+      renderAll();
+    }
+
+    function toggleNavRail() {
+      state.navCollapsed = !state.navCollapsed;
+      renderNavRail();
+    }
+
+    function cycleMistMode() {
+      state.mistModeIdx = (state.mistModeIdx + 1) % MIST_MODES.length;
+      document.getElementById('mistLabel').textContent = MIST_MODES[state.mistModeIdx].label;
+      showToast(`MIST: ${MIST_MODES[state.mistModeIdx].label}`);
+    }
+
+    function toggleConnection() {
+      state.connected = !state.connected;
+      if (!state.connected) {
+        state.rxSeries = state.rxSeries.map(() => 0);
+        state.txSeries = state.txSeries.map(() => 0);
+      }
+      renderAll();
+      showToast(state.connected ? `Туннель подключён (${state.interceptMode})` : 'Туннель отключён');
+    }
+
+    function setInterceptMode(mode) {
+      state.interceptMode = mode;
+      renderLeftColumn();
+      renderStatusBar();
+      showToast(`Перехват → ${mode}`);
+    }
+
+    function selectNode(id, name, ping) {
+      state.selectedNodeId = id;
+      state.selectedNodeName = name;
+      state.selectedNodePing = ping;
+      renderAll();
+      showToast(`Узел → ${name} (${ping} мс)`);
+    }
+
+    function runLatencyTest() {
+      if (state.pingTesting) return;
+      state.pingTesting = true;
+      renderWorkspace();
+      showToast('Замер задержки (Ping All) для 24 узлов...');
+
+      let step = 0;
+      const timer = setInterval(() => {
+        step++;
+        SUBSCRIPTION_GROUPS.forEach(g => {
+          g.nodes.forEach(n => {
+            if (n.id === 'my_hy2') n.ping = 128 + Math.floor(Math.random() * 14);
+            else if (n.id === 'la_de') n.ping = 25 + Math.floor(Math.random() * 8);
+            else if (n.id.startsWith('my_')) n.ping = 44 + Math.floor(Math.random() * 14);
+            else n.ping = 32 + Math.floor(Math.random() * 86);
+          });
+        });
+        const cur = SUBSCRIPTION_GROUPS.flatMap(g => g.nodes).find(n => n.id === state.selectedNodeId);
+        if (cur) state.selectedNodePing = cur.ping;
+        renderAll();
+
+        if (step >= 4) {
+          clearInterval(timer);
+          state.pingTesting = false;
+          renderWorkspace();
+          showToast('Пинг-тест завершён (24/24 узлов)');
+        }
+      }, 160);
+    }
+
+    function getFilteredGroupNodes() {
+      const q = state.groupFilterText.trim().toLowerCase();
+      let pool = [];
+      SUBSCRIPTION_GROUPS.forEach(g => {
+        if (state.groupSources[g.id]) pool = pool.concat(g.nodes);
+      });
+      const total = pool.length;
+      const matched = q ? pool.filter(n => n.name.toLowerCase().includes(q)) : pool;
+      return { matched, total };
+    }
+
+    // =========================================================================
+    // 6. RENDERERS: NAV RAIL, LEFT CLIENT COLUMN & STATUS BAR
+    // =========================================================================
+    function renderNavRail() {
+      const rail = document.getElementById('navRail');
+      const headerLbl = document.getElementById('railHeaderLabel');
+      const colText = document.getElementById('railCollapseText');
+      const expIcon = document.getElementById('railExpandIcon');
+
+      rail.style.width = state.navCollapsed ? '48px' : '168px';
+      headerLbl.classList.toggle('hidden', state.navCollapsed);
+      colText.classList.toggle('hidden', state.navCollapsed);
+      expIcon.classList.toggle('hidden', !state.navCollapsed);
+
+      document.getElementById('navItemsList').innerHTML = NAV_ITEMS.map(item => {
+        const active = state.activeTab === item.id;
+        return `
+          <button onclick="setActiveTab('${item.id}')" title="${item.label}" class="relative w-full h-[32px] px-2.5 rounded-[4px] flex items-center ${state.navCollapsed ? 'justify-center' : 'gap-2.5'} text-[12.5px] crisp ${active ? 'bg-cyan/10 text-primary font-medium' : 'text-secondary hover:text-primary hover:bg-white/[0.04]'}">
+            ${active ? `<span class="absolute left-0 top-1 bottom-1 w-[2px] bg-cyan"></span>` : ''}
+            <span class="${active ? 'text-cyan' : 'text-secondary'}">${item.svg}</span>
+            ${state.navCollapsed ? '' : `<span class="truncate">${item.label}</span>`}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderLeftColumn() {
+      // Top window pill
+      document.getElementById('topStatusDot').className = `w-1.5 h-1.5 rounded-full ${state.connected ? 'bg-emerald pulse-dot' : 'bg-muted'}`;
+      document.getElementById('topNodeLabel').textContent = state.connected ? state.selectedNodeName : 'Отключён';
+      document.getElementById('topPingLabel').textContent = state.connected ? `${state.selectedNodePing} мс` : '--';
+
+      // Shield power button
+      const shieldBtn = document.getElementById('shieldPowerBtn');
+      const titleEl = document.getElementById('hudStatusTitle');
+      const subEl = document.getElementById('hudStatusSub');
+      if (state.connected) {
+        shieldBtn.className = 'w-[38px] h-[38px] rounded-[6px] bg-cyan/12 hover:bg-cyan/20 border border-cyan/45 text-cyan flex items-center justify-center shrink-0 crisp cursor-pointer';
+        titleEl.textContent = 'ПОДКЛЮЧЁН';
+        titleEl.className = 'font-mono text-[12px] font-semibold tracking-wider text-emerald';
+        subEl.textContent = `miray · ${state.interceptMode} · ${formatDurationRu(state.uptimeSec)}`;
+      } else {
+        shieldBtn.className = 'w-[38px] h-[38px] rounded-[6px] bg-white/[0.04] hover:bg-white/[0.08] b-all text-muted flex items-center justify-center shrink-0 crisp cursor-pointer';
+        titleEl.textContent = 'ОТКЛЮЧЁН';
+        titleEl.className = 'font-mono text-[12px] font-semibold tracking-wider text-muted';
+        subEl.textContent = 'miray · ожидание запуска';
+      }
+
+      document.getElementById('hudActiveNode').textContent = state.selectedNodeName;
+      document.getElementById('hudActivePing').textContent = `${state.selectedNodePing} мс`;
+
+      // Hardware segmented toggle [ Proxy | TUN ]
+      const pBtn = document.getElementById('segProxyBtn');
+      const tBtn = document.getElementById('segTunBtn');
+      if (state.interceptMode === 'Proxy') {
+        pBtn.className = 'h-[24px] px-3 rounded-[3px] bg-cyan/18 text-cyan border border-cyan/40 font-semibold crisp';
+        tBtn.className = 'h-[24px] px-3 rounded-[3px] text-secondary hover:text-primary border border-transparent crisp';
+      } else {
+        tBtn.className = 'h-[24px] px-3 rounded-[3px] bg-cyan/18 text-cyan border border-cyan/40 font-semibold crisp';
+        pBtn.className = 'h-[24px] px-3 rounded-[3px] text-secondary hover:text-primary border border-transparent crisp';
+      }
+
+      // Traffic HUD
+      const rxNow = state.rxSeries[state.rxSeries.length - 1];
+      const txNow = state.txSeries[state.txSeries.length - 1];
+      document.getElementById('hudConns').textContent = state.connected ? state.connCount : 0;
+      document.getElementById('hudSessionVol').textContent = `${state.rxGB.toFixed(2)} ГБ`;
+      document.getElementById('hudRxRate').textContent = formatSpeedRu(rxNow);
+      document.getElementById('hudTxRate').textContent = formatSpeedRu(txNow);
+      document.getElementById('oscilloscopeSvg').innerHTML = buildOscilloscopeSvg();
+
+      // Quick Routing Groups List (1px flat rows)
+      const qGroups = [
+        { id: 'proxy', tag: 'PROXY', sub: state.selectedNodeName, val: `${state.selectedNodePing} мс`, valCls: 'text-cyan', action: () => { state.selectedQuickGroup = 'proxy'; setActiveTab('groups'); } },
+        { id: 'auto', tag: 'AUTO', sub: 'url-test · 19/24 узлов', val: '42 мс', valCls: 'text-indigo', action: () => { state.selectedQuickGroup = 'auto'; selectNode('auto_out', 'AUTO (19/24)', 42); } },
+        { id: 'direct', tag: 'DIRECT', sub: 'Напрямую, без прокси', val: 'BYPASS', valCls: 'text-emerald', action: () => { state.selectedQuickGroup = 'direct'; selectNode('direct_out', 'DIRECT', 0); } },
+        { id: 'selected', tag: 'Выбранный выход', sub: 'Germany · de.lacu.cc', val: '28 мс', valCls: 'text-secondary', action: () => { state.selectedQuickGroup = 'selected'; selectNode('la_de', 'Germany', 28); } }
+      ];
+
+      document.getElementById('quickGroupsList').innerHTML = qGroups.map(g => {
+        const active = state.selectedQuickGroup === g.id;
+        return `
+          <div onclick="(${g.action.toString()})()" class="flat-row h-[42px] px-3.5 flex items-center justify-between gap-2 cursor-pointer ${active ? 'flat-row-active' : ''}">
+            <div class="min-w-0">
+              <div class="font-mono text-[11.5px] font-medium text-primary truncate">${g.tag}</div>
+              <div class="font-mono text-[10px] text-muted truncate">${g.sub}</div>
+            </div>
+            <span class="font-mono text-[10.5px] font-medium tabular-nums shrink-0 ${g.valCls}">${g.val}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStatusBar() {
+      document.getElementById('sbDot').className = `w-1.5 h-1.5 rounded-full ${state.connected ? 'bg-emerald pulse-dot' : 'bg-muted'}`;
+      document.getElementById('sbIface').textContent = state.interceptMode === 'TUN' ? 'miray-tun0' : 'socks5:2080';
+      document.getElementById('sbUptime').textContent = state.connected ? `UP ${formatClock(state.uptimeSec)}` : 'STANDBY';
+      document.getElementById('sbRx').textContent = `${state.rxGB.toFixed(2)} ГБ`;
+      document.getElementById('sbTx').textContent = `${Math.round(state.txMB)} МБ`;
+      document.getElementById('sbProfile').textContent = state.routingProfile;
+    }
+
+    // =========================================================================
+    // 7. RIGHT WORKSPACE RENDERERS (STRICT 1px HAIRLINE MONOLITH)
+    // =========================================================================
+    function renderWorkspace() {
+      const ws = document.getElementById('rightWorkspace');
+
+      // -----------------------------------------------------------------------
+      // TAB 1: СОЕДИНЕНИЕ
+      // -----------------------------------------------------------------------
+      if (state.activeTab === 'connection') {
+        const segSubTab = (id, label) => {
+          const act = state.connSubTab === id;
+          return `<button onclick="state.connSubTab='${id}'; renderWorkspace();" class="h-[24px] px-2.5 rounded-[3px] font-mono text-[11px] crisp ${act ? 'bg-cyan/18 text-cyan border border-cyan/40 font-semibold' : 'text-secondary hover:text-primary border border-transparent'}">${label}</button>`;
+        };
+
+        let bodyHtml = '';
+        if (state.connSubTab === 'nodes') {
+          const q = state.nodeSearchQuery.trim().toLowerCase();
+
+          bodyHtml = `
+            <!-- 2-Column 1px-Split Mode Row: DIRECT | AUTO -->
+            <div class="grid grid-cols-1 md:grid-cols-2 b-b">
+              <div onclick="selectNode('direct_out', 'DIRECT', 0)" class="md:b-r b-b md:border-b-0 px-4 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.025] crisp ${state.selectedNodeId === 'direct_out' ? 'flat-row-active' : ''}">
+                <div class="flex items-center gap-2.5">
+                  <span class="font-mono text-[12px] text-cyan">↗</span>
+                  <div>
+                    <div class="font-mono text-[12px] font-semibold text-primary">DIRECT</div>
+                    <div class="text-[11px] text-secondary">Напрямую, без прокси</div>
+                  </div>
+                </div>
+                <span class="font-mono text-[9.5px] px-1.5 py-[1px] rounded-[3px] bg-white/[0.04] b-all text-muted">BYPASS</span>
+              </div>
+
+              <div onclick="selectNode('auto_out', 'AUTO (19/24)', 42)" class="px-4 py-2.5 flex items-center justify-between cursor-pointer hover:bg-white/[0.025] crisp ${state.selectedNodeId === 'auto_out' ? 'flat-row-active' : ''}">
+                <div class="flex items-center gap-2.5">
+                  <span class="font-mono text-[12px] text-indigo">◎</span>
+                  <div>
+                    <div class="font-mono text-[12px] font-semibold text-primary">AUTO</div>
+                    <div class="text-[11px] text-secondary">19 узлов из 24</div>
+                  </div>
+                </div>
+                <button onclick="event.stopPropagation(); setActiveTab('groups');" title="Настроить группу AUTO" class="w-[26px] h-[26px] rounded-[4px] bg-white/[0.03] hover:bg-white/[0.08] b-all text-secondary hover:text-primary flex items-center justify-center font-mono text-[11px]">⚙</button>
+              </div>
+            </div>
+
+            <!-- Collapsible Subscription Sections with 3-Column 1px-Hairline Grid -->
+            <div>
+              ${SUBSCRIPTION_GROUPS.map(grp => {
+                const filteredNodes = grp.nodes.filter(n => !q || n.name.toLowerCase().includes(q) || n.host.toLowerCase().includes(q) || n.proto.toLowerCase().includes(q));
+                if (q && filteredNodes.length === 0) return '';
+
+                return `
+                  <div>
+                    <!-- 34px Section Header -->
+                    <div onclick="const g=SUBSCRIPTION_GROUPS.find(x=>x.id==='${grp.id}'); g.expanded=!g.expanded; renderWorkspace();" class="h-[34px] px-4 b-b bg-white/[0.015] flex items-center justify-between cursor-pointer hover:bg-white/[0.03] crisp">
+                      <div class="flex items-center gap-2">
+                        <span class="font-mono text-[11px] text-secondary w-3">${grp.expanded ? '⌄' : '›'}</span>
+                        <span class="font-mono text-[12px] font-semibold text-primary">${grp.name}</span>
+                      </div>
+                      <div class="flex items-center gap-3 font-mono text-[11px] text-secondary tabular-nums">
+                        <span>${grp.ratio}</span>
+                        <button onclick="event.stopPropagation(); showToast('Редактирование источника: ${grp.name}');" class="hover:text-cyan">✎</button>
+                      </div>
+                    </div>
+
+                    <!-- 3-Column 1px-Hairline Tile Grid (0px radius, zero floating gaps) -->
+                    ${grp.expanded ? `
+                      <div class="hairline-grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+                        ${filteredNodes.map(n => {
+                          const isSel = state.selectedNodeId === n.id;
+                          const pingBadgeCls = n.ping === 0
+                            ? 'text-emerald bg-emerald/10 border-emerald/25'
+                            : n.ping < 80
+                              ? 'text-emerald bg-emerald/10 border-emerald/25'
+                              : 'text-cyan bg-cyan/10 border-cyan/25';
+
+                          return `
+                            <div onclick="selectNode('${n.id}', '${n.name}', ${n.ping})" class="grid-tile p-3 flex flex-col justify-between gap-2 cursor-pointer ${isSel ? 'grid-tile-active' : ''}">
+                              <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                  <span class="font-mono text-[9.5px] px-1 py-[0.5px] rounded-[3px] bg-white/[0.05] text-secondary shrink-0">${n.cc}</span>
+                                  <span class="text-[12.5px] font-medium text-primary truncate">${n.name}</span>
+                                </div>
+                                <span class="font-mono text-[10px] font-semibold px-1.5 py-[1px] rounded-[3px] border tabular-nums shrink-0 ${pingBadgeCls}">${n.ping} мс</span>
+                              </div>
+
+                              <div class="font-mono text-[10.5px] text-muted truncate tabular-nums">
+                                ${state.hideHosts ? '•••.••••••.•••:443' : n.host}
+                              </div>
+
+                              <div class="flex items-center justify-between">
+                                <span class="font-mono text-[9.5px] px-1.5 py-[1px] rounded-[3px] bg-white/[0.04] b-all text-secondary">${n.proto}</span>
+                                <span class="font-mono text-[10px] text-secondary flex items-center gap-1.5 tabular-nums">
+                                  <span class="w-1.5 h-1.5 rounded-full ${n.conns > 0 ? 'bg-cyan' : 'bg-muted/50'}"></span>
+                                  ${n.conns} соед.
+                                </span>
+                              </div>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else if (state.connSubTab === 'groups') {
+          bodyHtml = `
+            <div>
+              <div onclick="setActiveTab('groups')" class="flat-row px-4 py-3 flex items-center justify-between cursor-pointer">
+                <div>
+                  <div class="font-mono text-[12px] font-semibold text-primary">PROXY <span class="ml-1.5 px-1.5 py-[1px] rounded-[3px] bg-indigo/15 text-indigo text-[10px]">url-test</span></div>
+                  <div class="text-[11px] text-secondary mt-0.5">Активный: ${state.selectedNodeName} · 3 узла в составе</div>
+                </div>
+                <span class="font-mono text-[11px] text-cyan">Настроить →</span>
+              </div>
+              <div class="flat-row px-4 py-3 flex items-center justify-between">
+                <div>
+                  <div class="font-mono text-[12px] font-semibold text-primary">AUTO <span class="ml-1.5 px-1.5 py-[1px] rounded-[3px] bg-cyan/15 text-cyan text-[10px]">load-balance</span></div>
+                  <div class="text-[11px] text-secondary mt-0.5">19 узлов из 24 · автоматический пул</div>
+                </div>
+                <span class="font-mono text-[10.5px] text-muted">собирает клиент</span>
+              </div>
+            </div>
+          `;
+        } else {
+          bodyHtml = `
+            <div>
+              ${SOURCES_META.map(s => `
+                <div class="flat-row px-4 py-3 flex items-center justify-between gap-3 font-mono text-[11.5px]">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="text-primary font-semibold">${s.name}</span>
+                      <span class="px-1.5 py-[0.5px] rounded-[3px] bg-cyan/12 text-cyan text-[10px]">${s.nodes}</span>
+                    </div>
+                    <div class="text-[10.5px] text-muted truncate mt-0.5">${state.hideHosts ? 'https://••••••••••••••••••••' : s.url}</div>
+                  </div>
+                  <div class="flex items-center gap-3 shrink-0 text-[10.5px] text-secondary tabular-nums">
+                    <span class="hidden sm:inline">${s.updated}</span>
+                    <button onclick="showToast('Подписка ${s.name} обновлена')" class="h-[26px] px-2.5 rounded-[4px] bg-white/[0.04] hover:bg-white/[0.08] b-all text-primary crisp">↻</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        ws.innerHTML = `
+          <!-- 42px Toolbar -->
+          <div class="h-[42px] px-4 b-b flex items-center justify-between gap-3 shrink-0 bg-white/[0.015]">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="inline-flex p-[2px] rounded-[4px] bg-[#060911] b-all shrink-0">
+                ${segSubTab('nodes', 'Узлы 24')}
+                ${segSubTab('groups', 'Группы 2')}
+                ${segSubTab('sources', 'Источники 3')}
+              </div>
+
+              <div class="hidden sm:flex items-center gap-1.5 flex-1 max-w-[260px] h-[28px] px-2.5 rounded-[4px] bg-[#060911] b-all font-mono text-[11px]">
+                <span class="text-cyan font-semibold">/</span>
+                <input id="nodeSearchInput" type="text" value="${state.nodeSearchQuery}" autocomplete="off" placeholder="Фильтр узлов..." class="w-full bg-transparent text-primary placeholder-muted focus:outline-none" />
+              </div>
+            </div>
+
+            <!-- 28x28px (4px radius) Tool Buttons -->
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="state.hideHosts=!state.hideHosts; renderWorkspace();" title="Скрыть / показать хосты" class="w-[28px] h-[28px] rounded-[4px] bg-[#060911] hover:bg-white/[0.07] b-all flex items-center justify-center crisp ${state.hideHosts ? 'text-cyan border-cyan/40' : 'text-secondary hover:text-primary'}">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none"><path d="M2 8C3.6 5 5.6 3.5 8 3.5C10.4 3.5 12.4 5 14 8C12.4 11 10.4 12.5 8 12.5C5.6 12.5 3.6 11 2 8Z" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.7" stroke="currentColor" stroke-width="1.3"/></svg>
+              </button>
+
+              <button onclick="showToast('Подписки синхронизированы')" title="Обновить подписки" class="w-[28px] h-[28px] rounded-[4px] bg-[#060911] hover:bg-white/[0.07] b-all text-secondary hover:text-primary flex items-center justify-center crisp">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none"><path d="M13 8A5 5 0 1 1 11.5 4.4M13 3V5.5H10.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+
+              <button onclick="runLatencyTest()" title="Замерить задержку всех узлов (Ping All)" class="h-[28px] px-2.5 rounded-[4px] bg-[#060911] hover:bg-cyan/15 b-all hover:border-cyan/40 text-secondary hover:text-cyan flex items-center gap-1.5 font-mono text-[10.5px] crisp">
+                <svg class="w-3.5 h-3.5 ${state.pingTesting ? 'animate-spin text-cyan' : ''}" viewBox="0 0 16 16" fill="none"><path d="M3 11A5.5 5.5 0 1 1 13 11M8 8L10.5 5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                <span class="hidden md:inline">${state.pingTesting ? 'Тест...' : 'Ping All'}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Scrollable Content -->
+          <div class="flex-1 overflow-y-auto">
+            ${bodyHtml}
+          </div>
+        `;
+
+        const sInp = document.getElementById('nodeSearchInput');
+        if (sInp) {
+          sInp.addEventListener('input', e => {
+            state.nodeSearchQuery = e.target.value;
+            renderWorkspace();
+            const restored = document.getElementById('nodeSearchInput');
+            if (restored) { restored.focus(); restored.setSelectionRange(restored.value.length, restored.value.length); }
+          });
+        }
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 2: ГРУППЫ
+      // -----------------------------------------------------------------------
+      if (state.activeTab === 'groups') {
+        const { matched, total } = getFilteredGroupNodes();
+        const strategies = [
+          { id: 'select', title: 'select', desc: 'вы выбираете сами' },
+          { id: 'url-test', title: 'url-test', desc: 'самый быстрый ответ' },
+          { id: 'fallback', title: 'fallback', desc: 'первый доступный по порядку' },
+          { id: 'load-balance', title: 'load-balance', desc: 'распределение по всем узлам' }
+        ];
+
+        const yamlOut = [
+          `outbounds:`,
+          `  - tag: "${state.groupName || 'PROXY'}"`,
+          `    type: "${state.groupStrategy}"`,
+          `    url: "${state.groupCheckUrl}"`,
+          `    interval: "${state.groupInterval}s"`,
+          `    tolerance: ${state.groupTolerance}`,
+          `    outbounds:`,
+          ...(matched.length ? matched.map(n => `      - "${n.name}"`) : ['      []'])
+        ].join('\n');
+
+        ws.innerHTML = `
+          <!-- 42px Toolbar -->
+          <div class="h-[42px] px-4 b-b flex items-center justify-between gap-2 shrink-0 bg-white/[0.015]">
+            <div class="flex items-center gap-2">
+              <div class="inline-flex p-[2px] rounded-[4px] bg-[#060911] b-all font-mono text-[11px]">
+                <button onclick="state.groupsMode='form'; renderWorkspace();" class="h-[24px] px-2.5 rounded-[3px] crisp ${state.groupsMode === 'form' ? 'bg-cyan/18 text-cyan border border-cyan/40 font-semibold' : 'text-secondary hover:text-primary'}">Форма</button>
+                <button onclick="state.groupsMode='code'; renderWorkspace();" class="h-[24px] px-2.5 rounded-[3px] crisp ${state.groupsMode === 'code' ? 'bg-cyan/18 text-cyan border border-cyan/40 font-semibold' : 'text-secondary hover:text-primary'}">&lt;/&gt; Код</button>
+              </div>
+              <button onclick="showToast('Создание новой группы балансировки')" class="h-[28px] px-2.5 rounded-[4px] bg-[#060911] hover:bg-white/[0.07] b-all font-mono text-[11px] text-secondary hover:text-primary crisp">+ Группа</button>
+            </div>
+
+            <div class="flex items-center gap-1.5 font-mono text-[11px]">
+              <button onclick="showToast('Изменения отменены')" title="Отменить" class="w-[28px] h-[28px] rounded-[4px] bg-[#060911] hover:bg-white/[0.07] b-all text-secondary hover:text-primary flex items-center justify-center crisp">↩</button>
+              <button onclick="showToast('Группа ${state.groupName} сохранена')" class="h-[28px] px-3 rounded-[4px] bg-cyan/15 hover:bg-cyan/25 border border-cyan/40 text-cyan font-medium crisp">Сохранить</button>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto">
+            ${state.groupsMode === 'code' ? `
+              <div class="p-4 font-mono text-[11.5px]">
+                <div class="text-[10px] text-muted mb-2"># Generated sing-box YAML outbound configuration</div>
+                <pre class="p-3.5 rounded-[4px] bg-[#060911] b-all text-primary overflow-x-auto leading-relaxed m-0">${yamlOut}</pre>
+              </div>
+            ` : `
+              <!-- Sub-header strip -->
+              <div class="h-[34px] px-4 b-b bg-white/[0.015] flex items-center justify-between font-mono text-[11px]">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="font-semibold text-primary">${state.groupName}</span>
+                  <span class="text-muted">·</span>
+                  <span class="text-secondary truncate">самый быстрый · «Мои ссылки» целиком</span>
+                </div>
+                <span class="px-1.5 py-[1px] rounded-[3px] bg-cyan/12 text-cyan border border-cyan/30 text-[10px] tabular-nums shrink-0">[в составе: ${matched.length}]</span>
+              </div>
+
+              <!-- Group Name Row -->
+              <div class="p-4 b-b space-y-1.5">
+                <label class="block font-mono text-[10.5px] uppercase tracking-wider text-secondary">Имя группы</label>
+                <input id="grpNameInput" type="text" value="${state.groupName}" class="ide-input w-full h-[32px] px-2.5 font-mono text-[12px]" />
+              </div>
+
+              <!-- 4-Column 1px-Split Selector for 'Выбор узла' -->
+              <div class="b-b">
+                <div class="h-[28px] px-4 b-b flex items-center font-mono text-[10px] uppercase tracking-wider text-muted bg-white/[0.01]">
+                  Выбор узла (стратегия)
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]">
+                  ${strategies.map(st => {
+                    const act = state.groupStrategy === st.id;
+                    return `
+                      <button onclick="state.groupStrategy='${st.id}'; renderWorkspace();" class="p-3 text-left flex flex-col justify-between gap-1.5 crisp ${act ? 'flat-row-active' : 'hover:bg-white/[0.025]'}">
+                        <div class="flex items-center justify-between w-full font-mono text-[11.5px]">
+                          <span class="font-semibold ${act ? 'text-cyan' : 'text-primary'}">${st.title}</span>
+                          <span class="text-[10px] ${act ? 'text-cyan' : 'text-muted'}">${act ? '[●]' : '[ ]'}</span>
+                        </div>
+                        <div class="text-[11px] text-secondary">${st.desc}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- 3-Column Availability Check -->
+              <div class="p-4 b-b space-y-2">
+                <div class="font-mono text-[10px] uppercase tracking-wider text-muted">Проверка доступности</div>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 font-mono text-[11.5px]">
+                  <div class="md:col-span-8">
+                    <label class="block text-[10.5px] text-secondary mb-1">Адрес проверки</label>
+                    <input type="text" value="${state.groupCheckUrl}" onchange="state.groupCheckUrl=this.value;" class="ide-input w-full h-[32px] px-2.5" />
+                  </div>
+                  <div class="md:col-span-2">
+                    <label class="block text-[10.5px] text-secondary mb-1">Интервал, с</label>
+                    <input type="number" value="${state.groupInterval}" onchange="state.groupInterval=this.value;" class="ide-input w-full h-[32px] px-2.5 tabular-nums" />
+                  </div>
+                  <div class="md:col-span-2">
+                    <label class="block text-[10.5px] text-secondary mb-1">Допуск, мс</label>
+                    <input type="number" value="${state.groupTolerance}" onchange="state.groupTolerance=this.value;" class="ide-input w-full h-[32px] px-2.5 tabular-nums" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Composition Checkboxes + Filter + Live Preview Strip -->
+              <div class="p-4 b-b space-y-3">
+                <div class="font-mono text-[10px] uppercase tracking-wider text-muted">Состав группы</div>
+                <div class="flex flex-wrap gap-4 font-mono text-[11.5px]">
+                  ${SUBSCRIPTION_GROUPS.map(g => `
+                    <label class="flex items-center gap-2 cursor-pointer text-primary">
+                      <input type="checkbox" ${state.groupSources[g.id] ? 'checked' : ''} onchange="state.groupSources['${g.id}']=this.checked; renderWorkspace();" class="accent-cyan w-3.5 h-3.5 cursor-pointer" />
+                      <span>${g.name}</span>
+                      <span class="text-muted text-[10.5px]">(${g.nodes.length})</span>
+                    </label>
+                  `).join('')}
+                </div>
+
+                <div>
+                  <label class="block font-mono text-[10.5px] text-secondary mb-1">Только узлы, в имени которых есть этот текст</label>
+                  <input id="grpFilterInput" type="text" value="${state.groupFilterText}" placeholder="например Poland — или пусто, чтобы взять все" class="ide-input w-full h-[32px] px-2.5 font-mono text-[11.5px] placeholder-muted" />
+                </div>
+
+                <!-- Live Preview Strip -->
+                <div class="p-2.5 rounded-[4px] bg-[#060911] b-all space-y-2">
+                  <div class="flex items-center justify-between font-mono text-[11px]">
+                    <span class="text-secondary">В группу попадёт <strong class="text-primary">${matched.length}</strong> из <strong class="text-primary">${total}</strong></span>
+                    <span class="px-1.5 py-[1px] rounded-[3px] bg-emerald/12 text-emerald text-[9.5px]">● живой список</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5 font-mono text-[10.5px]">
+                    ${matched.map(n => `
+                      <span class="px-2 py-0.5 rounded-[3px] bg-[#0D1322] b-all text-primary">[${n.cc}] ${n.name}</span>
+                    `).join('') || `<span class="text-muted">Нет совпадений</span>`}
+                  </div>
+                </div>
+
+                <div class="flex justify-end">
+                  <button onclick="showToast('Группа PROXY защищена системным маршрутом MATCH')" class="h-[28px] px-3 rounded-[4px] bg-danger/10 hover:bg-danger/20 border border-danger/35 text-danger font-mono text-[11px] crisp">Удалить группу</button>
+                </div>
+              </div>
+
+              <!-- Section: СОБИРАЕТ КЛИЕНТ -->
+              <div>
+                <div class="h-[28px] px-4 b-b bg-white/[0.015] flex items-center font-mono text-[10px] uppercase tracking-wider text-muted">
+                  Собирает клиент
+                </div>
+                <div class="flat-row px-4 py-2.5 flex items-center justify-between">
+                  <div>
+                    <div class="font-mono text-[12px] font-semibold text-primary">AUTO</div>
+                    <div class="text-[11px] text-secondary">load-balance · 19 узлов из 24</div>
+                  </div>
+                  <span class="font-mono text-[10px] px-1.5 py-[1px] rounded-[3px] bg-white/[0.04] b-all text-muted">LOCKED</span>
+                </div>
+                <div class="flat-row px-4 py-2.5 flex items-center justify-between">
+                  <div>
+                    <div class="font-mono text-[12px] font-semibold text-primary">Выбранный выход</div>
+                    <div class="text-[11px] text-secondary">select · куда ведут MATCH и правила «Выбранный выход»</div>
+                  </div>
+                  <span class="font-mono text-[10px] px-1.5 py-[1px] rounded-[3px] bg-white/[0.04] b-all text-muted">LOCKED</span>
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+
+        const gf = document.getElementById('grpFilterInput');
+        if (gf) {
+          gf.addEventListener('input', e => {
+            state.groupFilterText = e.target.value;
+            renderWorkspace();
+            const restored = document.getElementById('grpFilterInput');
+            if (restored) { restored.focus(); restored.setSelectionRange(restored.value.length, restored.value.length); }
+          });
+        }
+        const gn = document.getElementById('grpNameInput');
+        if (gn) gn.addEventListener('input', e => { state.groupName = e.target.value; });
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 3: МАРШРУТИЗАЦИЯ
+      // -----------------------------------------------------------------------
+      if (state.activeTab === 'routing') {
+        const yamlRules = [
+          `route:`,
+          `  enabled: ${state.routingEnabled}`,
+          `  profile: "${state.routingProfile}"`,
+          `  rule_sets:`,
+          `    - tag: "ru-services" # 1 180 доменов`,
+          `      priority: "${state.ruServicesPriority}"`,
+          `      outbound: "${state.ruServicesOutbound}"`,
+          `  presets:`,
+          ...PRESET_BUNDLES.filter(p => p.enabled).map(p => `    - name: "${p.name}" (${p.priority}) -> ${p.outbound}`),
+          `  final: "${state.matchOutbound}"`
+        ].join('\n');
+
+        ws.innerHTML = `
+          <!-- 42px Toolbar -->
+          <div class="h-[42px] px-4 b-b flex items-center justify-between gap-2 shrink-0 bg-white/[0.015] overflow-x-auto">
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="inline-flex p-[2px] rounded-[4px] bg-[#060911] b-all font-mono text-[11px]">
+                <button onclick="state.routingMode='form'; renderWorkspace();" class="h-[24px] px-2.5 rounded-[3px] crisp ${state.routingMode === 'form' ? 'bg-cyan/18 text-cyan border border-cyan/40 font-semibold' : 'text-secondary hover:text-primary'}">Форма</button>
+                <button onclick="state.routingMode='code'; renderWorkspace();" class="h-[24px] px-2.5 rounded-[3px] crisp ${state.routingMode === 'code' ? 'bg-cyan/18 text-cyan border border-cyan/40 font-semibold' : 'text-secondary hover:text-primary'}">&lt;/&gt; Код</button>
+              </div>
+
+              <!-- Hardware Switch: Маршрутизация -->
+              <button onclick="state.routingEnabled=!state.routingEnabled; renderWorkspace();" class="h-[28px] px-2.5 rounded-[4px] bg-[#060911] b-all flex items-center gap-2 font-mono text-[11px] text-primary crisp">
+                <span class="w-6 h-[13px] rounded-[3px] p-[1.5px] flex items-center crisp ${state.routingEnabled ? 'bg-cyan/25 border border-cyan' : 'bg-white/10'}">
+                  <span class="w-2 h-2 rounded-[1.5px] crisp ${state.routingEnabled ? 'bg-cyan translate-x-2.5' : 'bg-muted'}"></span>
+                </span>
+                <span>Маршрутизация</span>
+              </button>
+
+              <select onchange="state.routingProfile=this.value; renderStatusBar(); showToast('Набор: '+this.value);" class="ide-input h-[28px] px-2 font-mono text-[11px]">
+                <option ${state.routingProfile === 'Мой набор' ? 'selected' : ''}>Мой набор</option>
+                <option ${state.routingProfile === 'Глобальный прокси' ? 'selected' : ''}>Глобальный прокси</option>
+              </select>
+
+              <span class="hidden md:inline font-mono text-[10px] px-1.5 py-[2px] rounded-[3px] bg-emerald/12 text-emerald border border-emerald/30">[✓ используется]</span>
+            </div>
+
+            <button onclick="showToast('Правила маршрутизации применены к ядру')" class="h-[28px] px-3 rounded-[4px] bg-cyan/15 hover:bg-cyan/25 border border-cyan/40 text-cyan font-mono text-[11px] font-medium shrink-0 crisp">
+              Сохранить
+            </button>
+          </div>
+
+          <!-- Priority Pipeline Strip -->
+          <div class="px-4 py-1.5 b-b bg-[#060911] font-mono text-[10.5px] text-muted shrink-0 truncate">
+            сверху вниз, решает первое совпадение: <span class="text-secondary">свои правила → высокий → средний → низкий → MATCH</span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto">
+            ${state.routingMode === 'code' ? `
+              <div class="p-4 font-mono text-[11.5px]">
+                <pre class="p-3.5 rounded-[4px] bg-[#060911] b-all text-primary overflow-x-auto leading-relaxed m-0">${yamlRules}</pre>
+              </div>
+            ` : `
+              <!-- Sub-Tabs [ Маршрут | Свои правила ] -->
+              <div class="grid grid-cols-2 b-b font-mono text-[11px]">
+                <button onclick="state.routingSubTab='route'; renderWorkspace();" class="h-[32px] b-r crisp ${state.routingSubTab === 'route' ? 'flat-row-active text-cyan font-semibold' : 'text-secondary hover:text-primary'}">Маршрут</button>
+                <button onclick="state.routingSubTab='custom'; renderWorkspace();" class="h-[32px] crisp ${state.routingSubTab === 'custom' ? 'flat-row-active text-cyan font-semibold' : 'text-secondary hover:text-primary'}">Свои правила (${state.customRules.length})</button>
+              </div>
+
+              ${state.routingSubTab === 'custom' ? `
+                <div>
+                  <div class="h-[34px] px-4 b-b bg-white/[0.015] flex items-center justify-between font-mono text-[11px]">
+                    <span class="text-secondary">Пользовательские правила (высший приоритет)</span>
+                    <button onclick="state.customRules.push({id:'cr_'+Date.now(), type:'DOMAIN-SUFFIX', value:'example.com', outbound:'PROXY'}); renderWorkspace();" class="h-[24px] px-2.5 rounded-[4px] bg-cyan/15 text-cyan border border-cyan/35">+ Добавить</button>
+                  </div>
+                  ${state.customRules.map(r => `
+                    <div class="flat-row px-4 py-2.5 flex items-center justify-between font-mono text-[11.5px]">
+                      <div class="flex items-center gap-2">
+                        <span class="px-1.5 py-[1px] rounded-[3px] bg-indigo/15 text-indigo text-[10px]">${r.type}</span>
+                        <span class="text-primary">${r.value}</span>
+                      </div>
+                      <span class="px-1.5 py-[1px] rounded-[3px] ${r.outbound === 'PROXY' ? 'bg-cyan/15 text-cyan' : 'bg-emerald/15 text-emerald'}">${r.outbound}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `
+                <!-- Section: RULE SETS -->
+                <div>
+                  <div class="h-[30px] px-4 b-b bg-white/[0.015] flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-muted">
+                    <span>Rule Sets · скачанные списки доменов</span>
+                    <div class="flex items-center gap-2 normal-case text-[10.5px]">
+                      <button onclick="showToast('Rule sets обновлены')" class="text-secondary hover:text-primary">↻ Обновить все</button>
+                      <button onclick="showToast('Импорт нового rule-set')" class="text-cyan hover:underline">+ Добавить</button>
+                    </div>
+                  </div>
+
+                  <div class="flat-row px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="text-[12.5px] font-medium text-primary">Российские сервисы</div>
+                      <div class="font-mono text-[10.5px] text-muted tabular-nums">1 180 доменов · скачан 07.12.2026</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 font-mono text-[11px]">
+                      <select onchange="state.ruServicesPriority=this.value;" class="ide-input h-[28px] px-2">
+                        <option ${state.ruServicesPriority === 'Высокий' ? 'selected' : ''}>Высокий</option>
+                        <option ${state.ruServicesPriority === 'Средний' ? 'selected' : ''}>Средний</option>
+                        <option ${state.ruServicesPriority === 'Низкий' ? 'selected' : ''}>Низкий</option>
+                      </select>
+                      <select onchange="state.ruServicesOutbound=this.value;" class="ide-input h-[28px] px-2 text-cyan">
+                        <option value="DIRECT" ${state.ruServicesOutbound === 'DIRECT' ? 'selected' : ''}>DIRECT</option>
+                        <option value="PROXY" ${state.ruServicesOutbound === 'PROXY' ? 'selected' : ''}>PROXY</option>
+                      </select>
+                      <button onclick="showToast('Список Российские сервисы обновлён')" class="w-[28px] h-[28px] rounded-[4px] bg-[#060911] b-all text-secondary hover:text-primary">↻</button>
+                      <button onclick="showToast('Системный список нельзя удалить')" class="w-[28px] h-[28px] rounded-[4px] bg-[#060911] b-all text-secondary hover:text-danger">×</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Section: ГОТОВЫЕ НАБОРЫ -->
+                <div>
+                  <div class="h-[30px] px-4 b-b bg-white/[0.015] flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-muted">
+                    <span>Готовые наборы</span>
+                    <button onclick="showToast('Создание пользовательского набора')" class="normal-case text-[10.5px] text-cyan hover:underline">+ Свой набор</button>
+                  </div>
+
+                  ${PRESET_BUNDLES.map((pr, idx) => `
+                    <div class="flat-row px-4 py-2.5 space-y-2">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                          <button onclick="PRESET_BUNDLES[${idx}].enabled=!PRESET_BUNDLES[${idx}].enabled; renderWorkspace();" class="w-7 h-[14px] rounded-[3px] p-[1.5px] flex items-center crisp ${pr.enabled ? 'bg-cyan/25 border border-cyan' : 'bg-white/[0.08] b-all'}">
+                            <span class="w-2.5 h-2 rounded-[1.5px] crisp ${pr.enabled ? 'bg-cyan translate-x-3' : 'bg-muted'}"></span>
+                          </button>
+                          <div>
+                            <span class="text-[12.5px] font-medium text-primary">${pr.name}</span>
+                            <span class="ml-2 font-mono text-[10.5px] text-muted">${pr.count}</span>
+                          </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 font-mono text-[11px]">
+                          ${pr.enabled ? `
+                            <select onchange="PRESET_BUNDLES[${idx}].priority=this.value;" class="ide-input h-[26px] px-2">
+                              <option ${pr.priority === 'Высокий' ? 'selected' : ''}>Высокий</option>
+                              <option ${pr.priority === 'Средний' ? 'selected' : ''}>Средний</option>
+                              <option ${pr.priority === 'Низкий' ? 'selected' : ''}>Низкий</option>
+                            </select>
+                            <select onchange="PRESET_BUNDLES[${idx}].outbound=this.value;" class="ide-input h-[26px] px-2 text-cyan">
+                              <option value="DIRECT" ${pr.outbound === 'DIRECT' ? 'selected' : ''}>DIRECT</option>
+                              <option value="PROXY" ${pr.outbound === 'PROXY' ? 'selected' : ''}>PROXY</option>
+                              <option value="REJECT" ${pr.outbound === 'REJECT' ? 'selected' : ''}>REJECT</option>
+                            </select>
+                          ` : ''}
+                          <button onclick="PRESET_BUNDLES[${idx}].expanded=!PRESET_BUNDLES[${idx}].expanded; renderWorkspace();" class="h-[26px] px-2 rounded-[4px] bg-[#060911] b-all text-secondary hover:text-cyan">
+                            ${pr.expanded ? '▾ Скрыть' : '▸ Что внутри'}
+                          </button>
+                        </div>
+                      </div>
+
+                      ${pr.expanded ? `
+                        <div class="p-2.5 rounded-[4px] bg-[#060911] b-all font-mono text-[10.5px] text-secondary grid grid-cols-1 sm:grid-cols-2 gap-1">
+                          ${pr.rules.map(rule => `<div class="truncate">• ${rule}</div>`).join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+
+                <!-- Section: BUILD-IN & БАЗЫ ЯДРА -->
+                <div>
+                  <div class="h-[30px] px-4 b-b bg-white/[0.015] flex items-center font-mono text-[10px] uppercase tracking-wider text-muted">
+                    Build-in &amp; Базы ядра
+                  </div>
+
+                  <div class="flat-row px-4 py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-mono text-[12px] font-semibold text-primary">MATCH</div>
+                      <div class="text-[11px] text-secondary">всё, что не поймано выше · сейчас PROXY</div>
+                    </div>
+                    <select onchange="state.matchOutbound=this.value;" class="ide-input h-[28px] px-2.5 font-mono text-[11px] text-cyan">
+                      <option ${state.matchOutbound === 'Выбранный выход' ? 'selected' : ''}>Выбранный выход</option>
+                      <option ${state.matchOutbound === 'PROXY' ? 'selected' : ''}>PROXY</option>
+                      <option ${state.matchOutbound === 'DIRECT' ? 'selected' : ''}>DIRECT</option>
+                    </select>
+                  </div>
+
+                  <div class="flat-row px-4 py-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-mono text-[12px] font-semibold text-primary">GeoIP · GeoSite</div>
+                      <div class="font-mono text-[10.5px] text-muted">GeoSite.dat · 07.12.2026</div>
+                    </div>
+                    <button onclick="showToast('Базы GeoIP.dat и GeoSite.dat актуальны')" class="h-[28px] px-2.5 rounded-[4px] bg-[#060911] hover:bg-white/[0.07] b-all font-mono text-[11px] text-cyan crisp">↻ Обновить</button>
+                  </div>
+                </div>
+              `}
+            `}
+          </div>
+        `;
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 4: НАСТРОЙКИ
+      // -----------------------------------------------------------------------
+      if (state.activeTab === 'settings') {
+        ws.innerHTML = `
+          <div class="h-[42px] px-4 b-b flex items-center justify-between shrink-0 bg-white/[0.015]">
+            <span class="font-mono text-[12px] font-semibold text-primary">НАСТРОЙКИ ЯДРА И ПЕРЕХВАТА</span>
+            <span class="font-mono text-[10.5px] px-1.5 py-[1px] rounded-[3px] bg-indigo/15 text-indigo">sing-box 1.11.4</span>
+          </div>
+          <div class="flex-1 overflow-y-auto">
+            <div class="h-[28px] px-4 b-b bg-white/[0.01] flex items-center font-mono text-[10px] uppercase tracking-wider text-muted">Сетевой интерфейс TUN</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 b-b">
+              <div class="p-4 md:b-r b-b md:border-b-0 space-y-1.5 font-mono text-[11.5px]">
+                <label class="block text-secondary text-[10.5px]">TUN Stack</label>
+                <select onchange="state.tunStack=this.value;" class="ide-input w-full h-[32px] px-2.5">
+                  <option value="mixed" ${state.tunStack === 'mixed' ? 'selected' : ''}>mixed (system TCP + gVisor UDP)</option>
+                  <option value="system" ${state.tunStack === 'system' ? 'selected' : ''}>system</option>
+                  <option value="gvisor" ${state.tunStack === 'gvisor' ? 'selected' : ''}>gvisor</option>
+                </select>
+              </div>
+              <div class="p-4 space-y-1.5 font-mono text-[11.5px]">
+                <label class="block text-secondary text-[10.5px]">MTU интерфейса</label>
+                <input type="number" value="${state.tunMtu}" onchange="state.tunMtu=this.value;" class="ide-input w-full h-[32px] px-2.5 tabular-nums" />
+              </div>
+            </div>
+
+            <div class="h-[28px] px-4 b-b bg-white/[0.01] flex items-center font-mono text-[10px] uppercase tracking-wider text-muted">DNS &amp; Защита от утечек</div>
+            <div class="flat-row px-4 py-3 flex items-center justify-between">
+              <div>
+                <div class="text-[12.5px] font-medium text-primary">DNS Резолвер</div>
+                <div class="font-mono text-[10.5px] text-muted">Шифрованный канал для резолвинга доменов</div>
+              </div>
+              <select onchange="state.dnsMode=this.value;" class="ide-input h-[28px] px-2.5 font-mono text-[11px] text-cyan">
+                <option ${state.dnsMode === 'DoH 1.1.1.1' ? 'selected' : ''}>DoH 1.1.1.1</option>
+                <option ${state.dnsMode === 'DoQ NextDNS' ? 'selected' : ''}>DoQ NextDNS</option>
+                <option ${state.dnsMode === 'DoH Mullvad' ? 'selected' : ''}>DoH Mullvad</option>
+              </select>
+            </div>
+
+            ${[
+              { key: 'fakeIp', title: 'Fake-IP DNS Cache', desc: 'Мгновенный отклик DNS без ожидания удалённого резолва' },
+              { key: 'killSwitch', title: 'Strict Kill Switch', desc: 'Блокировать весь трафик вне туннеля при обрыве узла' },
+              { key: 'lanBypass', title: 'LAN Bypass', desc: 'Пропускать локальные подсети (192.168.0.0/16) напрямую' }
+            ].map(opt => `
+              <div class="flat-row px-4 py-3 flex items-center justify-between">
+                <div>
+                  <div class="text-[12.5px] font-medium text-primary">${opt.title}</div>
+                  <div class="text-[11px] text-secondary">${opt.desc}</div>
+                </div>
+                <button onclick="state['${opt.key}']=!state['${opt.key}']; renderWorkspace();" class="w-8 h-[16px] rounded-[3px] p-[2px] flex items-center crisp ${state[opt.key] ? 'bg-cyan/25 border border-cyan' : 'bg-white/[0.08] b-all'}">
+                  <span class="w-2.5 h-2.5 rounded-[1.5px] crisp ${state[opt.key] ? 'bg-cyan translate-x-3.5' : 'bg-muted'}"></span>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 5: ЛОГИ (LIVE ROUTE STREAM + CONNECTION INSPECTOR)
+      // -----------------------------------------------------------------------
+      if (state.activeTab === 'logs') {
+        const sel = state.traces.find(t => t.id === state.selectedTraceId) || state.traces[0];
+        const filtered = state.traces.filter(t => state.logFilter === 'ALL' || (state.logFilter === 'DIRECT' ? t.outbound === 'DIRECT' : t.outbound !== 'DIRECT'));
+
+        ws.innerHTML = `
+          <div class="h-[42px] px-4 b-b flex items-center justify-between gap-2 shrink-0 bg-white/[0.015]">
+            <div class="flex items-center gap-1.5 font-mono text-[11px]">
+              ${['ALL', 'PROXY', 'DIRECT'].map(f => `
+                <button onclick="state.logFilter='${f}'; renderWorkspace();" class="h-[24px] px-2.5 rounded-[3px] crisp ${state.logFilter === f ? 'bg-cyan/18 text-cyan border border-cyan/40 font-semibold' : 'text-secondary hover:text-primary border border-transparent'}">${f}</button>
+              `).join('')}
+            </div>
+            <span class="font-mono text-[10.5px] text-muted">Кликните по строке для инспекции пакета</span>
+          </div>
+
+          <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <div class="flex-1 overflow-y-auto font-mono text-[11px] tabular-nums">
+              ${filtered.map(t => {
+                const isDirect = t.outbound === 'DIRECT';
+                const isSel = sel && sel.id === t.id;
+                return `
+                  <div onclick="state.selectedTraceId='${t.id}'; renderWorkspace();" class="flat-row h-[34px] px-4 flex items-center justify-between gap-3 cursor-pointer ${isSel ? 'flat-row-active' : ''}">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="text-muted">${t.ts}</span>
+                      <span class="text-primary font-medium w-[92px] truncate">${t.proc}</span>
+                      <span class="text-secondary truncate">${t.dest}</span>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                      <span class="hidden md:inline px-1.5 py-[0.5px] rounded-[3px] bg-white/[0.04] b-all text-secondary text-[10px]">[${t.rule}]</span>
+                      <span class="${isDirect ? 'text-emerald' : 'text-cyan'} font-medium w-[150px] text-right truncate">→ ${t.outbound}</span>
+                      <span class="text-muted w-[42px] text-right">${t.rtt} мс</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            ${sel ? `
+              <div class="b-t bg-[#060911] p-3.5 font-mono text-[11px] space-y-2 shrink-0">
+                <div class="flex items-center justify-between">
+                  <span class="text-cyan font-semibold">INSPECTOR // ${sel.dest}</span>
+                  <span class="text-muted">IP: ${sel.ip} · DNS: ${sel.dns}</span>
+                </div>
+                <div class="flex items-center justify-between text-secondary">
+                  <span>Процесс: <strong class="text-primary">${sel.proc}</strong> · Правило: <strong class="text-primary">[${sel.rule}]</strong></span>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="showToast('Правило добавлено: ${sel.dest} → DIRECT')" class="h-[24px] px-2 rounded-[4px] bg-emerald/12 text-emerald border border-emerald/30">Всегда DIRECT</button>
+                    <button onclick="showToast('Правило добавлено: ${sel.dest} → PROXY')" class="h-[24px] px-2 rounded-[4px] bg-cyan/12 text-cyan border border-cyan/30">Всегда PROXY</button>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+    }
+
+    function renderAll() {
+      renderNavRail();
+      renderLeftColumn();
+      renderWorkspace();
+      renderStatusBar();
+    }
+
+    // =========================================================================
+    // 8. COMMAND PALETTE (Ctrl+K) & INTERACTIVE CHART CROSSHAIR
+    // =========================================================================
+    function getCommands() {
+      const allNodes = SUBSCRIPTION_GROUPS.flatMap(g => g.nodes);
+      return [
+        ...NAV_ITEMS.map(t => ({ label: `Раздел → ${t.label}`, hint: 'Навигация', run: () => setActiveTab(t.id) })),
+        { label: state.navCollapsed ? 'Развернуть боковое меню' : 'Свернуть боковое меню в иконки', hint: 'Ctrl+B', run: toggleNavRail },
+        { label: 'Замерить задержку всех 24 узлов (Ping All)', hint: 'Тест', run: runLatencyTest },
+        { label: state.connected ? 'Отключить туннель' : 'Подключить туннель', hint: 'Питание', run: toggleConnection },
+        { label: 'Перехват → TUN (miray-tun0)', hint: 'Режим', run: () => setInterceptMode('TUN') },
+        { label: 'Перехват → Proxy (SOCKS5)', hint: 'Режим', run: () => setInterceptMode('Proxy') },
+        ...allNodes.slice(0, 8).map(n => ({ label: `Выбрать узел → ${n.name} (${n.proto})`, hint: `${n.ping} мс`, run: () => selectNode(n.id, n.name, n.ping) }))
+      ];
+    }
+
+    function openCmdModal() {
+      state.cmdOpen = true;
+      state.cmdIndex = 0;
+      document.getElementById('cmdModal').classList.remove('hidden');
+      const inp = document.getElementById('cmdInput');
+      inp.value = '';
+      renderCmdList('');
+      setTimeout(() => inp.focus(), 10);
+    }
+
+    function closeCmdModal() {
+      state.cmdOpen = false;
+      document.getElementById('cmdModal').classList.add('hidden');
+    }
+
+    function renderCmdList(q) {
+      const query = q.trim().toLowerCase();
+      const items = getCommands().filter(c => c.label.toLowerCase().includes(query) || c.hint.toLowerCase().includes(query));
+      if (state.cmdIndex >= items.length) state.cmdIndex = 0;
+      const listEl = document.getElementById('cmdList');
+      listEl._items = items;
+      listEl.innerHTML = items.map((c, i) => `
+        <button data-idx="${i}" class="cmd-item w-full h-[34px] px-3 flex items-center justify-between text-left font-mono text-[11px] crisp ${i === state.cmdIndex ? 'bg-cyan/15 text-primary' : 'text-secondary hover:bg-white/[0.04] hover:text-primary'}">
+          <span>${c.label}</span>
+          <span class="text-[10px] text-muted">${c.hint}</span>
+        </button>
+      `).join('');
+
+      listEl.querySelectorAll('.cmd-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-idx'));
+          if (items[idx]) { closeCmdModal(); items[idx].run(); }
+        });
+      });
+    }
+
+    // Oscilloscope hover crosshair
+    const oscWrap = document.getElementById('oscilloscopeWrap');
+    oscWrap.addEventListener('mousemove', e => {
+      const rect = oscWrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const idx = Math.round(ratio * (state.rxSeries.length - 1));
+      if (state.hoverChartIdx !== idx) {
+        state.hoverChartIdx = idx;
+        document.getElementById('hudRxRate').textContent = formatSpeedRu(state.rxSeries[idx]);
+        document.getElementById('hudTxRate').textContent = formatSpeedRu(state.txSeries[idx]);
+        document.getElementById('oscilloscopeSvg').innerHTML = buildOscilloscopeSvg();
+      }
+    });
+    oscWrap.addEventListener('mouseleave', () => {
+      state.hoverChartIdx = null;
+      document.getElementById('hudRxRate').textContent = formatSpeedRu(state.rxSeries[state.rxSeries.length - 1]);
+      document.getElementById('hudTxRate').textContent = formatSpeedRu(state.txSeries[state.txSeries.length - 1]);
+      document.getElementById('oscilloscopeSvg').innerHTML = buildOscilloscopeSvg();
+    });
+
+    // Modal & keyboard listeners
+    document.getElementById('cmdModal').addEventListener('click', e => {
+      if (e.target.id === 'cmdModal') closeCmdModal();
+    });
+    document.getElementById('cmdInput').addEventListener('input', e => {
+      state.cmdIndex = 0;
+      renderCmdList(e.target.value);
+    });
+
+    document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        state.cmdOpen ? closeCmdModal() : openCmdModal();
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleNavRail();
+        return;
+      }
+      if (state.cmdOpen) {
+        const items = document.getElementById('cmdList')._items || [];
+        if (e.key === 'Escape') closeCmdModal();
+        else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.cmdIndex = (state.cmdIndex + 1) % Math.max(items.length, 1);
+          renderCmdList(document.getElementById('cmdInput').value);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          state.cmdIndex = (state.cmdIndex - 1 + items.length) % Math.max(items.length, 1);
+          renderCmdList(document.getElementById('cmdInput').value);
+        } else if (e.key === 'Enter' && items[state.cmdIndex]) {
+          e.preventDefault();
+          closeCmdModal();
+          items[state.cmdIndex].run();
+        }
+      }
+    });
+
+    // 1s Live Telemetry Heartbeat
+    setInterval(() => {
+      if (state.connected) {
+        state.uptimeSec++;
+        const nextRx = Math.max(600, Math.min(8900, state.rxSeries[state.rxSeries.length - 1] + (Math.random() - 0.48) * 900));
+        const nextTx = Math.max(100, Math.min(1350, state.txSeries[state.txSeries.length - 1] + (Math.random() - 0.48) * 140));
+        state.rxSeries.push(nextRx);
+        state.rxSeries.shift();
+        state.txSeries.push(nextTx);
+        state.txSeries.shift();
+        state.rxGB += nextRx / (1024 * 1024 * 1024);
+        state.txMB += nextTx / (1024 * 1024);
+      }
+      renderLeftColumn();
+      renderStatusBar();
+    }, 1000);
+
+    // Boot
+    renderAll();
+    requestAnimationFrame(animateMist);
+  </script>
+</body>
+</html>

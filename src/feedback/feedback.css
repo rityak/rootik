@@ -1,0 +1,190 @@
+@layer rootik {
+  .rk-feedback-tone {
+    --rk-feedback-color: var(--rk-primary);
+  }
+  .rk-feedback-tone[data-rk-tone="info"] {
+    --rk-feedback-color: var(--rk-info);
+  }
+  .rk-feedback-tone[data-rk-tone="success"] {
+    --rk-feedback-color: var(--rk-success);
+  }
+  .rk-feedback-tone[data-rk-tone="warning"] {
+    --rk-feedback-color: var(--rk-warning);
+  }
+  .rk-feedback-tone[data-rk-tone="danger"] {
+    --rk-feedback-color: var(--rk-danger);
+  }
+  .rk-spinner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25em;
+    height: 1.25em;
+    flex: none;
+    color: var(--rk-primary);
+  }
+  .rk-spinner[data-rk-size="sm"] {
+    width: 1em;
+    height: 1em;
+  }
+  .rk-spinner[data-rk-size="lg"] {
+    width: 2em;
+    height: 2em;
+  }
+  .rk-spinner-mark {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 2px solid var(--rk-hairline-strong);
+    border-block-start-color: currentColor;
+    border-radius: 50%;
+    animation: rk-feedback-spin 1s linear infinite;
+  }
+  .rk-progress {
+    min-width: 0;
+    width: 100%;
+  }
+  .rk-feedback-track {
+    display: block;
+    height: calc(var(--rk-font-size) * 0.6);
+    border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
+    border-radius: var(--rk-radius-xs);
+    background: var(--rk-bg-recessed);
+    overflow: hidden;
+  }
+  .rk-feedback-fill {
+    display: block;
+    height: 100%;
+    background: var(--rk-feedback-color);
+  }
+  .rk-progress-indeterminate {
+    animation: rk-feedback-progress 1.4s ease-in-out infinite;
+  }
+  .rk-progress-ring {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 3.5em;
+    height: 3.5em;
+    flex: none;
+  }
+  .rk-progress-ring svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .rk-ring-track,
+  .rk-ring-fill {
+    fill: none;
+    stroke-width: 3;
+  }
+  .rk-ring-track {
+    stroke: var(--rk-hairline-strong);
+  }
+  .rk-ring-fill {
+    stroke: var(--rk-feedback-color);
+  }
+  .rk-ring-content {
+    position: absolute;
+    font-size: var(--rk-text-xs);
+    font-family: var(--rk-font-mono);
+  }
+  .rk-ring-indeterminate {
+    animation: rk-feedback-spin 1s linear infinite;
+  }
+  .rk-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: var(--rk-space-2);
+    max-width: 100%;
+    min-width: 0;
+  }
+  .rk-skeleton-line {
+    display: block;
+    height: 1em;
+    border: var(--rk-hairline-width) solid var(--rk-hairline-subtle);
+    border-radius: var(--rk-radius-xs);
+    background: var(--rk-bg-surface-raised);
+    animation: rk-feedback-pulse 1.6s ease-in-out infinite;
+  }
+  .rk-meter {
+    display: block;
+    appearance: none;
+    width: 100%;
+    height: calc(var(--rk-font-size) * 0.8);
+    border: 0;
+    background: var(--rk-bg-recessed);
+  }
+  .rk-meter::-webkit-meter-bar {
+    border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
+    border-radius: var(--rk-radius-xs);
+    background: var(--rk-bg-recessed);
+    height: 100%;
+  }
+  .rk-meter::-webkit-meter-optimum-value,
+  .rk-meter::-webkit-meter-suboptimum-value,
+  .rk-meter::-webkit-meter-even-less-good-value {
+    background: var(--rk-feedback-color);
+  }
+  .rk-meter::-moz-meter-bar {
+    background: var(--rk-feedback-color);
+  }
+  .rk-busy {
+    position: relative;
+    min-width: 0;
+  }
+  .rk-busy-content[inert] {
+    opacity: 0.5;
+  }
+  .rk-busy-indicator {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--rk-space-2);
+    color: var(--rk-fg-primary);
+    pointer-events: none;
+  }
+  .rk-busy-indicator > span:not(.rk-spinner) {
+    background: var(--rk-bg-elevated);
+    border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
+    padding: var(--rk-space-2);
+    border-radius: var(--rk-radius-xs);
+  }
+  .rk-data-state {
+    min-width: 0;
+  }
+  .rk-data-state .rk-callout-body > .rk-btn {
+    margin-top: var(--rk-space-3);
+  }
+  @keyframes rk-feedback-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes rk-feedback-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(390%);
+    }
+  }
+  @keyframes rk-feedback-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-feedback-animated {
+      animation: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce) {
+    .rk-feedback-animated {
+      animation: none;
+    }
+  }
+}

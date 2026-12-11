@@ -1,150 +1,125 @@
-import { type ButtonHTMLAttributes, type ReactNode, type Ref, useEffect, useState } from "react";
-import { SvgControlFrame, useSvgControlBorder } from "../components/svg-control-frame";
-import { Spinner } from "../feedback/progress";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../lib/cx";
-import { useLabels } from "../lib/labels";
-import type { SvgControlBorder } from "../lib/svg-geometry";
-import { MotionLayer } from "../motion/layer";
-import { Tooltip } from "../overlays/tooltip";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "inverse" | "danger" | "warn" | "outline";
-export type Size = "sm" | "md" | "lg";
+export type ButtonVariant = "secondary" | "primary" | "soft" | "ghost" | "danger" | "bracket";
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  size?: Size;
-  icon?: ReactNode;
-  iconEnd?: ReactNode;
-  /** Optional SVG contour; native behavior and padding are preserved. */
-  svgBorder?: SvgControlBorder;
-  /** Busy: spinner instead of icon, not clickable. */
-  loading?: boolean;
-  /** Toggle state (aria-pressed): accent-tinted. */
-  active?: boolean;
-  /** Full width. */
-  block?: boolean;
-  ref?: Ref<HTMLButtonElement>;
+export type ButtonSize = "xs" | "sm" | "md";
+
+export type ButtonTone = "default" | "accent" | "success" | "info" | "warning" | "danger";
+
+export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "prefix"> {
+  readonly ref?: Ref<HTMLButtonElement>;
+  readonly variant?: ButtonVariant;
+  readonly size?: ButtonSize;
+  /** Semantic color accent used by soft / ghost / bracket variants */
+  readonly tone?: ButtonTone;
+  /** Visual & ARIA toggled state (`aria-pressed` when not explicitly passed) */
+  readonly active?: boolean;
+  /** Disables interaction and shows a compact inline spinner without collapsing button width */
+  readonly loading?: boolean;
+  readonly leadingIcon?: ReactNode;
+  readonly trailingIcon?: ReactNode;
+  /** Optional muted key prefix, especially ergonomic with `variant="bracket"` (e.g. `prefix="Route:"` -> `[Route: All]`) */
+  readonly prefix?: ReactNode;
+  readonly fullWidth?: boolean;
 }
 
 export function Button({
-  variant = "secondary",
-  size = "md",
-  icon,
-  iconEnd,
-  svgBorder,
-  loading,
-  active,
-  block,
-  className,
-  disabled,
+  ref,
   type = "button",
+  variant = "secondary",
+  size = "sm",
+  tone = "default",
+  active,
+  loading = false,
+  disabled = false,
+  leadingIcon,
+  trailingIcon,
+  prefix,
+  fullWidth = false,
   children,
+  className,
+  "aria-pressed": ariaPressed,
+  "aria-busy": ariaBusy,
   ...rest
 }: ButtonProps) {
-  const border = useSvgControlBorder(svgBorder);
+  const hasLeading = leadingIcon != null && leadingIcon !== false;
+  const hasTrailing = trailingIcon != null && trailingIcon !== false;
+  const hasPrefix = prefix != null && prefix !== false;
+  const hasChildren = children != null && children !== false;
+  const isDisabled = disabled || loading;
+
   return (
     <button
-      {...rest}
+      ref={ref}
       type={type}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      aria-pressed={active}
-      data-variant={variant}
-      data-size={size}
-      data-block={block || undefined}
-      data-svg-border={border}
-      className={cx("rk-button", className)}
+      disabled={isDisabled}
+      className={cx("rk-btn", className)}
+      data-rk-variant={variant}
+      data-rk-size={size === "sm" ? undefined : size}
+      data-rk-tone={tone === "default" ? undefined : tone}
+      data-rk-active={active ? "true" : undefined}
+      data-rk-loading={loading ? "true" : undefined}
+      data-rk-full={fullWidth ? "true" : undefined}
+      aria-pressed={ariaPressed ?? active}
+      aria-busy={ariaBusy ?? (loading ? true : undefined)}
+      {...rest}
     >
-      {border ? <SvgControlFrame border={border} /> : <MotionLayer />}
-      {loading ? <Spinner size="1em" /> : icon && <span className="rk-icon">{icon}</span>}
-      {children !== undefined && children !== null && <span className="rk-button-label">{children}</span>}
-      {iconEnd && <span className="rk-icon">{iconEnd}</span>}
+      {loading ? <span className="rk-btn-spinner" aria-hidden="true" /> : null}
+      {!loading && hasLeading ? leadingIcon : null}
+      {hasPrefix ? <span className="rk-btn-prefix">{prefix}</span> : null}
+      {hasChildren ? <span className="rk-btn-label">{children}</span> : null}
+      {hasTrailing ? trailingIcon : null}
     </button>
   );
 }
 
-export interface IconButtonProps extends Omit<ButtonProps, "icon" | "iconEnd" | "children" | "block"> {
-  icon: ReactNode;
-  /** Accessible name and tooltip. */
-  label: string;
-  /** Show the label as a tooltip (default true). */
-  tooltip?: boolean;
-  round?: boolean;
+export type IconButtonVariant = "ghost" | "secondary" | "soft" | "primary" | "danger";
+
+export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  readonly ref?: Ref<HTMLButtonElement>;
+  /** Required accessible name for icon-only buttons */
+  readonly "aria-label": string;
+  readonly variant?: IconButtonVariant;
+  readonly size?: ButtonSize;
+  readonly tone?: ButtonTone;
+  readonly active?: boolean;
+  readonly loading?: boolean;
 }
 
 export function IconButton({
-  icon,
-  label,
-  tooltip = true,
-  round,
+  ref,
+  type = "button",
   variant = "ghost",
+  size = "sm",
+  tone = "default",
+  active,
+  loading = false,
+  disabled = false,
+  children,
   className,
+  "aria-pressed": ariaPressed,
+  "aria-busy": ariaBusy,
   ...rest
 }: IconButtonProps) {
-  const button = (
-    <Button
-      {...rest}
-      variant={variant}
-      aria-label={label}
-      icon={icon}
-      data-round={round || undefined}
-      className={cx("rk-icon-button", className)}
-    />
-  );
-  return tooltip ? <Tooltip content={label}>{button}</Tooltip> : button;
-}
+  const isDisabled = disabled || loading;
 
-/** Attached buttons sharing borders: toolbars, split actions. */
-export function ButtonGroup({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
-  // biome-ignore lint/a11y/useSemanticElements: see ChipGroup
-  return <div role="group" {...rest} className={cx("rk-button-group", className)} />;
-}
-
-export interface ConfirmButtonProps extends Omit<ButtonProps, "onClick"> {
-  onConfirm: () => void;
-  /** Label while armed; defaults to the action with a question mark ("Delete?"). */
-  confirmLabel?: ReactNode;
-  /** Disarm after ms. */
-  timeout?: number;
-}
-
-/**
- * Two-step destructive action: first click arms (the button changes look and label), second confirms.
- * Cheaper than a dialog for row-level deletes; disarms on blur and after a timeout.
- */
-export function ConfirmButton({
-  onConfirm,
-  confirmLabel,
-  timeout = 3000,
-  variant = "ghost",
-  children,
-  onBlur,
-  ...rest
-}: ConfirmButtonProps) {
-  const [armed, setArmed] = useState(false);
-  const labels = useLabels();
-  useEffect(() => {
-    if (!armed) return;
-    const id = setTimeout(() => setArmed(false), timeout);
-    return () => clearTimeout(id);
-  }, [armed, timeout]);
   return (
-    <Button
+    <button
+      ref={ref}
+      type={type}
+      disabled={isDisabled}
+      className={cx("rk-btn", "rk-icon-btn", className)}
+      data-rk-variant={variant}
+      data-rk-size={size === "sm" ? undefined : size}
+      data-rk-tone={tone === "default" ? undefined : tone}
+      data-rk-active={active ? "true" : undefined}
+      data-rk-loading={loading ? "true" : undefined}
+      aria-pressed={ariaPressed ?? active}
+      aria-busy={ariaBusy ?? (loading ? true : undefined)}
       {...rest}
-      variant={armed ? "danger" : variant}
-      data-armed={armed || undefined}
-      onBlur={(event) => {
-        setArmed(false);
-        onBlur?.(event);
-      }}
-      onClick={() => {
-        if (armed) {
-          setArmed(false);
-          onConfirm();
-        } else setArmed(true);
-      }}
     >
-      {armed ? (confirmLabel ?? labels.confirm(children)) : children}
-    </Button>
+      {loading ? <span className="rk-btn-spinner" aria-hidden="true" /> : children}
+    </button>
   );
 }

@@ -1,43 +1,44 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../lib/cx";
-import { ChevronRightIcon } from "../lib/icons";
-import { useLabels } from "../lib/labels";
 
-export interface BreadcrumbsProps extends HTMLAttributes<HTMLElement> {
-  items: ReadonlyArray<{ label: ReactNode; href?: string; onClick?: () => void; icon?: ReactNode }>;
+export interface BreadcrumbItem {
+  readonly id: string;
+  readonly label: ReactNode;
+  readonly href?: string;
 }
-
-export function Breadcrumbs({ items, className, ...rest }: BreadcrumbsProps) {
-  const strings = useLabels();
+export interface BreadcrumbsProps extends Omit<HTMLAttributes<HTMLElement>, "children"> {
+  readonly ref?: Ref<HTMLElement>;
+  readonly items: readonly BreadcrumbItem[];
+  readonly label?: string;
+  readonly separator?: ReactNode;
+}
+export function Breadcrumbs({
+  ref,
+  items,
+  label = "Breadcrumbs",
+  separator = "/",
+  className,
+  ...rest
+}: BreadcrumbsProps) {
   return (
-    <nav aria-label={strings.breadcrumb} {...rest} className={cx("rk-breadcrumbs", className)}>
+    <nav ref={ref} aria-label={label} className={cx("rk-breadcrumbs", className)} {...rest}>
       <ol>
-        {items.map((item, i) => {
-          const last = i === items.length - 1;
-          const content = (
-            <>
-              {item.icon && <span className="rk-icon">{item.icon}</span>}
-              {item.label}
-            </>
-          );
-          return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: path position is the identity
-            <li key={i}>
-              {last ? (
-                <span aria-current="page">{content}</span>
-              ) : item.href ? (
-                <a href={item.href} onClick={item.onClick}>
-                  {content}
-                </a>
-              ) : (
-                <button type="button" onClick={item.onClick}>
-                  {content}
-                </button>
-              )}
-              {!last && <ChevronRightIcon className="rk-breadcrumbs-sep" />}
-            </li>
-          );
-        })}
+        {items.map((item, index) => (
+          <li key={item.id}>
+            {index > 0 ? (
+              <span className="rk-breadcrumb-separator" aria-hidden="true">
+                {separator}
+              </span>
+            ) : null}
+            {item.href ? (
+              <a href={item.href} aria-current={index === items.length - 1 ? "page" : undefined}>
+                {item.label}
+              </a>
+            ) : (
+              <span aria-current={index === items.length - 1 ? "page" : undefined}>{item.label}</span>
+            )}
+          </li>
+        ))}
       </ol>
     </nav>
   );

@@ -1,0 +1,48 @@
+# Memory (Контекст проекта)
+
+Полная roadmap недостающего каталога завершена 2026-12-10 на `reload`; этапы 0–23 Done. [Этап 22 — качественный аудит каталога](plans/22-catalogue-quality-audit.md) завершён 2026-12-11; его A5-02 исправлен в этапе 23, остальные findings не закрывались. Архитектурные решения — DEC-001–DEC-029; правила — docs/rules.md.
+
+## Текущий контекст
+
+[Этап 24 — релиз 2.0.0](plans/24-release-2.0.0.md) активен: авторизованы commit/push, перенос `reload` → `main`, тег/GitHub Release и публикация npm через существующий OIDC workflow. Версия уже 2.0.0; до релиза npm latest — 1.0.0. Критерий завершения — успешные CI/publish и подтверждённый registry tarball, а не только создание тега. Новых изменений runtime API в release scope нет.
+
+[Этап 23 — совместимость](plans/23-component-composition-compatibility.md) завершён. [Карта](guides/component-compatibility.md) классифицирует 173 core + общий контракт 29 icons; [Composition Compatibility Lab](../src/stories/composition-compatibility.stories.tsx) показывает 24 реальные композиции. [Результаты и snapshots](reference/component-compatibility-results.md), [accepted review](reference/component-compatibility-review.md).
+
+- Bars используют min-height и wrap slots; Button/segments сохраняют читабельное содержимое, целые segments переносятся. BottomBar имеет icon-over-label NavItem, NavRail ограничен контейнером. Static ListRow допускает flow Avatar/controls через div wrappers, button-row остаётся phrasing. Table fields резервируют 8× font size внутри local scroll; FloatingWindow использует solid workspace token.
+- TabPanel имеет local PortalScope, retained draft/hidden/inert и native Modal pin. Owned focus восстанавливает selected Tab после удаления trigger; simultaneous open/switch возвращает initial focus в видимый Modal, внешний opener/другой Modal/уже установленный focus сохраняются. CR-01 reviewer закрыт фактическим повтором.
+- Финальные gates: **406/406 browser** (379 прежних +27 новых), `check`, Ladle build, installed tarball types/SSR/hydration/native flows/assets/tree-shaking и **58 TSX**. 24 Lab anchors не означают все 202×202 пары; source/classification, visual, browser, SSR/installed и AT evidence разделены.
+- Новый implementation scope не открыт. Остальные **11 findings этапа 22** сохранены как follow-ups. AT, реальные 200% zoom/text resize, остальные engines и полный rendered contrast не сертифицированы.
+
+## Предыдущий аудит
+
+- Read-only аудит текущего дерева `reload`, HEAD `61ad0f580599549366e5bc8e6f88ae03293f044d`, завершён: [235 строк evidence](reference/component-quality-audit-ledger.md), [12 Medium findings](reference/component-quality-audit-summary.md), семь wave reports и отдельный API/declaration/package pass. Происхождение дефектов без comparison base не классифицировалось.
+- Follow-ups после этапа 23: muted contrast, Backdrop initial reduced-transparency hydration, reset/form/readOnly, три non-drag pointer пути, Treemap hidden-extreme weights, JsonView accessor budget и общий native hidden (37 подтверждённых HTML consumers). Retained TabPanel portals A5-02 исправлены; итог аудита 22 хранится как исходный snapshot.
+- Свежий baseline 2026-12-11: `check`, stories, **379/379 browser**, installed consumer с **56 typechecked TSX**, **6 contrast helper tests**. Все 202 component exports и все 33 EXACT guide recipe exports дополнительно source SSR-rendered; snippet typecheck не доказывает installed SSR каждого recipe.
+- AT, Firefox/WebKit/WebView, реальные 200% browser zoom/text-only resize и весь rendered contrast явно Not verified; passing tests/catalogue не означают WCAG conformance. В read-only этапе 22 библиотека/fixtures/skills/package не менялись; outputs/servers/probes его аудита очищены.
+
+## Завершённые этапы и baseline
+
+- [Roadmap](plans/component-completion-roadmap.md): все **87 строк** закрыты — **54 поведения + 33 проверяемых рецепта**, этапы 9–20 Done. Все 163 исторических UI-имени учтены как 130 exact names + 33 recipes; совпадение имени не обещает старых props/engines.
+- [Ревизия](component-audit.md): **173 core + 29 optional = 202 компонента**, 14 категорий, незакрытых Need/Partial/Candidate/Decor нет. Автоматический catalogue test сверяет exports, уникальные строки и recipe anchors.
+- Dated baseline приёмки этапа 20 (2026-12-10): `check`, stories, **379/379 browser/format/catalogue**, installed tarball types/SSR/hydration/native flows/assets/tree-shaking и **56 compiled TSX** прошли. Этап 21 отдельно повторил `check`/stories после quality tooling. Это не новые запуски этапа 22.
+- Live Ladle этапов 16–20 проверен для distributions/media/editors/desktop/artwork: desktop и 360px/20px, minimal/reduced, без console/page errors и document overflow. Owned Ladle остановлен и `bun run clean` выполнен.
+- Следующие расширения (виртуализация/колонки, сложные time/timezone календари) вне roadmap и аудита; требуют нового Discuss → Plan → Tasks этапа. Публикация/merge не входят в принятую цель.
+
+## Переиспользуемые контракты
+
+- Quality tooling: `rootik-component-architecture`, `rootik-component-a11y`, `rootik-component-stress`, `ui-surface-craft`; единый read-only `component-auditor` и routing описаны в [quality workflow](guides/component-quality-workflow.md). Источники закреплены в [provenance](reference/component-quality-skill-sources.md); sRGB contrast helper имеет 6 unit tests и не оценивает неизвестные OKLCH/blur/image фоны.
+- Фундамент: `@layer rootik`, semantic OKLCH tokens, local RootikProvider scope, rich/minimal/reduced modes, single blur; fonts/icons optional, runtime peers only React/React DOM. Native refs — React 19. Private cx/controllable/mergeRefs/form helpers не экспортировать.
+- Формы: Field bindings дают только смонтированные IDREF; useFormReset выполняется после native default action, учитывает preventDefault/current owner/controlled state и cleanup. Поддерживает input/textarea/fieldset. useNativeDisabled учитывает first legend. Picker query отдельно от accepted value; free tokens отдельно от known options. ISO day не смешивать с instant. Async commits/clipboard/timers защищены generation/unmount guards.
+- Оверлеи: Portal/PortalScope сохраняют Provider и native dialog top-layer; useFloating привязан к фактическому popup, useDismissableLayer закрывает один верхний слой. Scope pin/inert guards сохраняют native Modal ownership и focus. Общие clocks RelativeTime/Timer opt-in/visibility-aware с cleanup; транспорт принадлежит приложению.
+- Коллекции/инспекторы: stable IDs, immutable inputs, bounded tree/JSON/log views; JsonView не вызывает getters/toJSON. SortableList snapshot draft/commit/cancel, OverflowList один DOM instance и Modal pin. MasterDetail сохраняет обе панели/state; ConfirmHost — scoped FIFO без singleton.
+- Charts: private chart-model/dimensions/ChartDataTable, finite/overflow-safe domains/ratios/palette. Raw tables сохраняют исходные measurements, scalar clamped geometry отдельно от текста. Area/Line общий renderer; signed stacks нормализуют стороны независимо. Histogram numeric edges/counts/singleton; Scatter independent complete XY/clipping/identity; Heatmap native sparse table; Treemap bounded iterative hierarchy, explicit empty children всегда branch без собственного value. Generated axis labels compact, raw values exact.
+- Media: private ImageContent keyed by source/srcSet; Lightbox компонуется с Modal. PinInput — одно native OTP field, canonical paste/IME/reset и completion только после accepted user change. QR local UTF-8/ECI L v1–10 <=270 bytes, fixed scan contrast/quiet zone; 21 vectors независимо декодированы ZXing-C++ 3.2.2, optional verifier вне package/deps.
+- Editors: CodeEditor native textarea + bounded single text-node gutter, opt-in indentation и Ctrl+M exit; rejected/stale selection requests не переносят caret. SchemaForm — bounded typed flat schema, scalar projection/current native controls/validity; typed callback boolean/number/null отличается от native string/omission FormData.
+- Desktop: FloatingWindow finite rect/pointer drafts/keyboard/local PortalScope; app-owned activation/zIndex. Dock reuses Toolbar. HoverCard preview/pin/gap timers с cleanup и suppress-focus после Escape. Tour bounded keyed steps/live targets, RAF observers с cleanup, static outline/nonmodal focus. Power state/операции принадлежат приложению.
+- Decor: static SVG/currentColor paths и baked masks, SvgSurface без дополнительного blur. MotionLayer native hidden/inert, RollingNumber exact accessible text + CSS digit tracks без timers, TextShimmer plain text при minimal/reduced/forced colors. Mode rules ограничены Provider scope.
+
+## Воспроизводимая среда
+
+- [Source browser fixture](scripts/verification/README.md): StrictMode, Chromium, один worker, временный Vite 127.0.0.1:61001. Ladle — :61000. [Installed fixture](scripts/consumer-smoke/README.md): npm pack → OS-temp, types/SSR/hydration/native flows, optional assets, guides и tree-shaking; temp/tarball удаляются finally, поддержаны оба npm pack JSON формата.
+- CI: frozen install, Chromium with deps, check/build:stories/check:browser/check:consumer/clean. check-dist проверяет достижимые core/icons graphs, external imports, declarations/CSS/fonts/licenses. Fixtures не входят в npm.
+- Проверенная среда этапа 23: Bun 1.4.5, официальный Node 24.24.0, Chromium revision 1255 / 159.0.8154.6. Собственные tools под `/tmp/rootik-stage23-tools` удалены после checkup; cached Chromium 1243 остаётся пользовательским. Системный `/usr/bin/node` не запускается из-за `libsimdjson.so.37`; перед новым прогоном восстановить исправный Node/browser и задать PATH/PLAYWRIGHT_BROWSERS_PATH. Не менять ради этого config/lockfile и не подменять системные библиотеки.
