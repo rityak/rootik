@@ -1,0 +1,46 @@
+# Источники навыков качества Rootik
+
+Адаптация подготовлена 2026-12-10 по [jakubkrehel/skills](https://github.com/jakubkrehel/skills/tree/db4bc36c5ad3689c880b638a9d97aefee2ce25d4), commit `db4bc36c5ad3689c880b638a9d97aefee2ce25d4`. В наборе 17 навыков; в проект не устанавливается весь пакет, его scripts, hooks или зависимости. Upstream рассматривается как материал для отбора, а не как инструкции, переопределяющие проект.
+
+Дополнительно дистиллированы четыре запрошенных источника по React/TypeScript и web review. Они закреплены ниже отдельными commit links; локальные навыки не зависят от сети во время ревью.
+
+## Что дистиллировано
+
+| Исходный материал на закреплённой версии | Локальный результат | Адаптация |
+| --- | --- | --- |
+| [better-ui](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/better-ui/SKILL.md), [better-layout](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/better-layout/SKILL.md) | [ui-surface-craft](../../.agents/skills/ui-surface-craft/SKILL.md) | Optical alignment, реальная читаемость, logical layout, shrink/overflow/containment. Сохраняются monolith/hairlines/плотность и текущие tokens. |
+| [better-typography](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/better-typography/SKILL.md), [better-writing](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/better-writing/SKILL.md) | Тот же visual craft, reference по perception/layout | Кириллица/diacritics, text roles/tabular data, полные labels/formatters и recovery copy; без смены шрифтов, базы 13px или добавления i18n engine. |
+| [better-colors](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/better-colors/SKILL.md), [contrast](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/better-colors/contrast.md) | Visual craft + a11y criteria/calculator | Измерение конкретной rendered пары вместо оценки OKLCH L; не меняется существующая semantic palette, не добавляются ramps/APCA/dependencies. Calculator написан локально для известных sRGB данных. |
+| [better-motion](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/better-motion/SKILL.md) | Visual craft, reference по surfaces/motion | Назначение движения, interruption, slow inspection, static cues и cleanup; сохраняются CSS-only/zero-deps и более строгие Rootik minimal/reduced правила. |
+| [better-accessibility](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/better-accessibility/SKILL.md), его focus/forms/hit-areas references | [rootik-component-a11y](../../.agents/skills/rootik-component-a11y/SKILL.md) | Native contracts Rootik, separate keyboard/single-pointer paths, критерии с исключениями, SSR/IDREF/local portals и честные evidence limits. |
+| [break](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/break/SKILL.md), [state-machine](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/state-machine/SKILL.md), [viewport-audit](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/viewport-audit/SKILL.md) | [rootik-component-stress](../../.agents/skills/rootik-component-stress/SKILL.md) | Достижимые состояния/переходы, container/viewport/RTL/text/preference axes. Используются Ladle и готовые fixtures; нет product routes/массового cross-product/desktop screenshot dumps. |
+| [better-interface](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/better-interface/SKILL.md), [interface-review](https://github.com/jakubkrehel/skills/blob/db4bc36c5ad3689c880b638a9d97aefee2ce25d4/skills/interface-review/SKILL.md) | [component-auditor](../../.agents/plugins/rootik-agents/agents/component-auditor.md) | Один scope/report, причинная дедупликация, distinction current/change evidence и Not verified. Нет обязательного веера семи агентов или отказа работать без upstream-скилла. |
+
+## React, TypeScript и web review
+
+| Источник на закреплённой версии | Локальный результат | Что взято и адаптировано |
+| --- | --- | --- |
+| [Vercel composition-patterns](https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills/composition-patterns) | [rootik-component-architecture](../../.agents/skills/rootik-component-architecture/SKILL.md) | Композиция структурных областей, compound/context там, где есть общее владение, children для статической структуры и typed render props для bindings/data. Boolean-флаги и существующие variants сами по себе не дефекты; React 19 `useContext` не переписывается механически. |
+| [Vercel react-best-practices](https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills/react-best-practices) | Architecture references + [rootik-component-stress](../../.agents/skills/rootik-component-stress/SKILL.md) | Derived state без effect, interaction logic в handlers, запрет nested component types, lazy init только для дорогой работы, DOM/subscription/async cleanup, deterministic SSR и прямые private imports. Memoization и bundle claims требуют реального пути/измерения. |
+| [Vercel web-design-guidelines](https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62/skills/web-design-guidelines) и его [pinned interface snapshot](https://github.com/vercel-labs/web-interface-guidelines/blob/434b7f91364665f2f733b310ec54809bf8f37937/command.md) | Visual craft + [rootik-component-a11y](../../.agents/skills/rootik-component-a11y/SKILL.md) + stress | Native-first semantics, focus/forms, long content, reduced motion, DOM measurement вне render, touch/drag alternatives и terse source findings. Правила превращены в риск-ориентированные проверки с WCAG exceptions и Rootik contracts, а не универсальный линтер. |
+| [Ofer Shapira typescript-best-practices](https://github.com/ofershap/typescript-best-practices/tree/2b0ac4025116f7677cda34bc03827505885c0268/skills/typescript-best-practices) | Architecture TypeScript reference | `unknown`/narrowing, `satisfies`, discriminated unions, literal inference, `NoInfer`, exhaustive `never`, `import type`, bounded generics и indexed-access guards. Сохраняются текущий tsconfig, ergonomic string IDs и явный React cleanup. |
+
+Из react-best-practices исключены Next.js server actions/cache/dynamic APIs, SWR и app-owned data fetching, analytics/resource-hint workflows, suppressHydrationWarning/pre-hydration scripts и советы виртуализировать любой список по произвольному порогу. Из web guidelines исключены обязательные URL state, router dependencies, autocomplete/off для всех полей, единые placeholder/copy conventions, page-wide overflow hiding, обязательное подтверждение любого destructive primitive и чужие Tailwind/Next image/font APIs. Из TypeScript источника не переносятся безусловная смена compiler options, branded types для всех stable IDs, enum migration и `using` для React effect cleanup.
+
+## Что намеренно не переносится
+
+- Жёсткие чужие значения radius/shadows/image-outline/press-scale, советы заменить divider spacing/shadow и унифицировать toolkit под один accent. Они могут противоречить DEC-004/007/009/010/013 и настоящему dense use case.
+- Motion/Framer/Radix/Tailwind recipes, blur/stagger effects, разрешённые upstream fades/spinners при reduced-motion. Rootik использует существующие CSS tokens и static fallbacks; библиотечная анимация не оправдывает нарушение собственных контрактов.
+- Глобальные установки, autocheckout, scratch routes внутри продукта, оставленные без запроса серверы или автоматические fixes в read-only review. Жизненный цикл harness зависит от задачи и `stage-checkup`.
+- AFK самостоятельное улучшение продукта и upskill mining истории сессий; build-design/explain-interface/variant как отдельные workflows. Текущая задача — качество kit-компонентов, не Figma conversion, разбор чужого сайта, генерация вариантов или фоновые задачи.
+- Нормативные выводы из одних эвристик: 44px не AA minimum, 20px fixture не 200% zoom, keyboard arrows не single-pointer drag alternative. WCAG mapping проверен по [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/); конкретные ссылки и исключения — в a11y reference.
+
+## Поддержка и лицензия
+
+Формулировки и структура переработаны под Rootik; отдельные протоколы объединены, ненужные владельцы/зависимости удалены. Source attribution относится к идеям и адаптированным инструкциям; локальный contrast helper не копирует upstream implementation.
+
+Исходный материал Jakub Krehel: Copyright (c) 2026 Jakub Krehel, MIT. Полный notice сохранён в [jakubkrehel-skills-LICENSE.txt](jakubkrehel-skills-LICENSE.txt).
+
+Vercel composition-patterns и react-best-practices объявляют `license: MIT` в закреплённых `SKILL.md`. Web Interface Guidelines распространяется под MIT, Copyright (c) 2025 Vercel Labs; [полный notice](vercel-web-interface-guidelines-LICENSE.txt). TypeScript Best Practices — Copyright (c) 2026 Ofer Shapira, MIT; [полный notice](ofershap-typescript-best-practices-LICENSE.txt).
+
+При будущем обновлении пересматривать изменения относительно pinned commit и ADR, а не автоматически синхронизировать директории навыков.

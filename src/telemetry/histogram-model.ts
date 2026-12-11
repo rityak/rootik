@@ -21,6 +21,8 @@ export function finiteNumeric(value: number | null | undefined): value is number
 export function interpolateNumeric(min: number, max: number, ratio: number): number {
   if (ratio <= 0) return min;
   if (ratio >= 1) return max;
+  const span = max - min;
+  if (Number.isFinite(span)) return Math.min(max, Math.max(min, min + span * ratio));
   const scale = Math.max(Math.abs(min), Math.abs(max)) || 1;
   return Math.min(max, Math.max(min, ((min / scale) * (1 - ratio) + (max / scale) * ratio) * scale));
 }

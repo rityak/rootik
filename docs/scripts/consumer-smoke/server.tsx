@@ -69,6 +69,27 @@ for (const component of [
   Rootik.WaffleChart,
   Rootik.BulletChart,
   Rootik.Gauge,
+  Rootik.Avatar,
+  Rootik.AvatarGroup,
+  Rootik.Thumbnail,
+  Rootik.ImageGrid,
+  Rootik.Lightbox,
+  Rootik.PinInput,
+  Rootik.QrCode,
+  Rootik.CodeEditor,
+  Rootik.SchemaForm,
+  Rootik.FloatingWindow,
+  Rootik.Dock,
+  Rootik.DockSeparator,
+  Rootik.PowerButton,
+  Rootik.HoverCard,
+  Rootik.Tour,
+  Rootik.SvgArtwork,
+  Rootik.SvgBackdrop,
+  Rootik.SvgSurface,
+  Rootik.MotionLayer,
+  Rootik.RollingNumber,
+  Rootik.TextShimmer,
   Rootik.Histogram,
   Rootik.ScatterChart,
   Rootik.Heatmap,
@@ -88,6 +109,29 @@ for (const component of [
 ])
   assert.equal(typeof component, "function");
 const html = renderToString(<ConsumerApp />);
+assert.match(html, /Installed compatibility header/);
+assert.match(html, /Installed static row/);
+assert.match(html, /Installed media/);
+assert.match(html, /Installed editors/);
+assert.match(html, /Installed desktop environment/);
+assert.match(html, /Installed artwork and motion/);
+assert.match(html, /Installed network artwork/);
+assert.match(html, /rk-number-digit/);
+const motionHTML = renderToString(
+  <Rootik.RootikProvider>
+    <Rootik.RollingNumber value={Number.MIN_VALUE} />
+    <Rootik.RollingNumber value={Number.NaN} />
+    <Rootik.MotionLayer visible={false}>Hidden retained content</Rootik.MotionLayer>
+  </Rootik.RootikProvider>,
+);
+assert.match(motionHTML, /5e-324/);
+assert.match(motionHTML, /hidden="" inert=""/);
+assert.doesNotMatch(motionHTML, /NaN|Infinity|<filter|<animate/);
+assert.doesNotMatch(html, /rk-floating-window|rk-tour-title/);
+assert.match(html, /line one/);
+assert.match(html, /АЁ/);
+assert.match(html, /Привет 🌍/);
+assert.match(html, /one-time-code/);
 assert.match(html, /Проверка установленного Rootik/);
 assert.match(html, /rk-area-chart/);
 assert.match(html, /<title>Proxy: 2<\/title>/, "Sparse sample titles must survive SSR as text");
@@ -99,6 +143,18 @@ assert.match(html, /Installed composition recipes/);
 assert.match(html, /Installed recipe routes/);
 assert.match(html, /Installed recipe panel width/);
 assert.match(html, /Installed composition charts/);
+assert.match(html, /Installed distribution charts/);
+assert.match(html, /Installed histogram samples/);
+assert.match(html, /Installed North \/ Installed Zero/);
+const distributionHTML = renderToString(
+  <Rootik.RootikProvider>
+    <Rootik.Histogram data={[-Number.MAX_VALUE, Number.MAX_VALUE]} />
+    <Rootik.ScatterChart series={[{ id: "s", label: "Pairs", data: [{ id: "p", x: 2, y: null }] }]} />
+    <Rootik.Treemap nodes={[{ id: "empty", label: "Empty branch", value: 100, children: [] }]} />
+  </Rootik.RootikProvider>,
+);
+assert.doesNotMatch(distributionHTML, /NaN|Infinity|rk-treemap-leaf/);
+assert.match(distributionHTML, /<td>—<\/td>/);
 assert.match(html, /Installed stacked routes data/);
 assert.match(html, /Installed bullet measurement/);
 assert.match(html, /aria-valuetext="150 GB"/);

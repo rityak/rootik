@@ -56,6 +56,11 @@ export function SettingsButton() {
 | Цвет и палитры | `ColorPicker`, `ColorSwatches` | [OKLCH, alpha и формы](color-controls.md) |
 | Коллекции | `TreeSelect`, `SortableList`, `OverflowList` | [Выбор, порядок и overflow](collections.md) |
 | Графики и телеметрия | `Sparkline`, `AreaChart`, `LineChart`, `Legend`, `BarChart`, `BarsList`, `Tracker` | [Категории, линии и состояния](categorical-and-line-charts.md) |
+| Artwork и motion | `SvgArtwork`, `SvgBackdrop`, `SvgSurface`, `MotionLayer`, `RollingNumber`, `TextShimmer` | [Статическая графика и доступные эффекты](artwork-and-motion.md) |
+| Оконная среда | `FloatingWindow`, `Dock`, `DockSeparator`, `PowerButton`, `HoverCard`, `Tour` | [Окна, preview и обучение](desktop-environment-and-guidance.md) |
+| Редакторы и schema | `CodeEditor`, `SchemaForm` | [Native code и поля по описанию](editors-and-schema-forms.md) |
+| Media и коды | `Avatar`, `AvatarGroup`, `Thumbnail`, `ImageGrid`, `Lightbox`, `PinInput`, `QrCode` | [Изображения, OTP и QR](media-and-code-entry.md) |
+| Распределения и матрицы | `Histogram`, `ScatterChart`, `Heatmap`, `Treemap` | [Числовые интервалы, XY и площади](distributions-and-matrices.md) |
 | Состав и цели | `StackedBarChart`, `DonutChart`, `WaffleChart`, `BulletChart`, `Gauge` | [Доли, диапазоны и измерения](composition-and-targets.md) |
 
 `Table` — композиционный HTML API. Для базового Table сортировку данных и обработку выбора выполняет приложение; визуальные `sortDirection` и `sortable` сами не меняют массив. Для закреплённой шапки используйте `stickyHeader` и при необходимости `maxHeight`: прокруткой владеет обёртка самой таблицы.
@@ -66,8 +71,8 @@ export function SettingsButton() {
 
 Нечисловой замер внутри ряда разрывает линию: если перед ним остался один замер, он показан отдельной точкой. Измерения по обе стороны пропуска не соединяются. В Data Regression пропуск теперь включается отдельной кнопкой «Имитировать пропуск»; обычный контрольный ряд содержит все пять замеров. На разреженных графиках (до 12 позиций) точки показывают фактические измерения и конец короткого ряда. Без явного tone серии получают цвета из палитры темы; явный tone сохраняется, dashed помогает различать близкие цвета.
 
-## Следующие этапы
+## Состояние roadmap и дальнейшая работа
 
-Полная [дорожная карта](../plans/component-completion-roadmap.md) остаётся активной: после состава/целей предстоят распределения/матрицы, медиа, редакторы, оконная среда, декор. Осталось 25 поведений; все 33 композиционных рецепта готовы и проверены. Планируемые API не считаются экспортируемыми до реализации; текущее состояние отражено в [трекере](../todo.md).
+Полная [дорожная карта](../plans/component-completion-roadmap.md) завершена: этапы 9–20 реализовали 54 поведения, все 33 композиционных рецепта готовы и проверены. Дальнейшая проверка существующего каталога ведётся по [плану качественного аудита](../plans/22-catalogue-quality-audit.md); актуальные задачи отражены в [трекере](../todo.md).
 
 Все 33 композиционных сценария старого каталога имеют [проверяемые рецепты](composition-recipes.md) на текущих компонентах; имена recipes не становятся новыми library exports.

@@ -15,6 +15,7 @@ export interface TreemapRow {
   readonly depth: number;
   readonly path: readonly string[];
   readonly children: number[];
+  readonly branch: boolean;
   readonly sample: number | undefined;
   hasValue: boolean;
   weight: number;
@@ -49,7 +50,8 @@ export function treemapModel(nodes: readonly TreemapNode[], maxNodes: number) {
     const children = item.node.children ?? [],
       position = rows.length,
       root = item.root < 0 ? position : item.root,
-      sample = children.length ? undefined : compositionSample(item.node.value),
+      branch = item.node.children !== undefined,
+      sample = branch ? undefined : compositionSample(item.node.value),
       path = [...item.path, item.node.label];
     rows.push({
       node: item.node,
@@ -57,6 +59,7 @@ export function treemapModel(nodes: readonly TreemapNode[], maxNodes: number) {
       depth: item.depth,
       path,
       children: [],
+      branch,
       sample,
       hasValue: sample !== undefined,
       weight: 0,
@@ -73,8 +76,8 @@ export function treemapModel(nodes: readonly TreemapNode[], maxNodes: number) {
   for (let index = rows.length - 1; index >= 0; index -= 1) {
     const row = rows[index];
     if (!row) continue;
-    if (row.children.length) row.hasValue = row.children.some((child) => rows[child]?.hasValue);
-    row.weight = row.children.length
+    if (row.branch) row.hasValue = row.children.some((child) => rows[child]?.hasValue);
+    row.weight = row.branch
       ? row.children.reduce((sum, child) => sum + (rows[child]?.weight ?? 0), 0)
       : maximum > 0
         ? (row.sample ?? 0) / maximum

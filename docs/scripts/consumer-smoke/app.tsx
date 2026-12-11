@@ -1,4 +1,3 @@
-import { ConsumerDistributionCharts } from "./distribution-charts";
 import { useState } from "react";
 import {
   AreaChart,
@@ -20,13 +19,19 @@ import {
   Text,
 } from "rootik";
 import { ConsumerApplicationServices } from "./application-services";
+import { ConsumerArtworkMotion } from "./artwork-motion";
 import { ConsumerChartFamilies } from "./chart-families";
 import { ConsumerCollections } from "./collections";
 import { ConsumerColorControls } from "./color-controls";
+import { ConsumerCompatibility } from "./compatibility";
 import { ConsumerCompositionCharts } from "./composition-charts";
 import { ConsumerCompositionRecipes } from "./composition-recipes";
 import { ConsumerContentSignals } from "./content-signals";
 import { ConsumerDesktopActions } from "./desktop-actions";
+import { ConsumerDesktopEnvironment } from "./desktop-environment";
+import { ConsumerDistributionCharts } from "./distribution-charts";
+import { ConsumerEditors } from "./editors";
+import { ConsumerMedia } from "./media";
 import { ConsumerStage8 } from "./stage8";
 
 import { ConsumerWorkbench } from "./workbench";
@@ -38,6 +43,11 @@ export function ConsumerApp() {
   const [submitted, setSubmitted] = useState("[]");
   return (
     <RootikProvider clarity="minimal" mode="light">
+      <ConsumerCompatibility />
+      <ConsumerMedia />
+      <ConsumerEditors />
+      <ConsumerDesktopEnvironment />
+      <ConsumerArtworkMotion />
       <Text as="p">Проверка установленного Rootik</Text>
       <Button onClick={() => setCount((value) => value + 1)}>Count: {count}</Button>
       <Field label="Адрес сервера" htmlFor="server-address">

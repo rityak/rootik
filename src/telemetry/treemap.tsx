@@ -72,7 +72,7 @@ export function Treemap({
     visibleRoots = roots.filter((index) => !visibility.current.includes(rows[index]?.node.id ?? "")),
     rectangles = treemapLayout(rows, visibleRoots),
     rootSet = new Set(visibleRoots),
-    tableRows = rows.filter((row) => !row.children.length && rootSet.has(row.root));
+    tableRows = rows.filter((row) => !row.branch && rootSet.has(row.root));
   const active = rectangles.findIndex((rect) => rows[rect.row]?.node.id === selected.current),
     current = active < 0 ? undefined : rows[rectangles[active]?.row ?? -1];
   const safeHeight = Number.isFinite(height) ? Math.max(100, height) : 260;
@@ -125,7 +125,7 @@ export function Treemap({
                   label: row?.node.label ?? "",
                   tone: toneOf(index),
                   marker: "square" as const,
-                  value: row?.children.length
+                  value: row?.branch
                     ? row.hasValue
                       ? `${treemapWeightText(row.weight, model.maximum, formatValue)}${unit ? ` ${unit}` : ""}`
                       : "—"

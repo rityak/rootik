@@ -81,4 +81,4 @@ Tracker показывает named intervals с обязательным status 
 
 Используется существующий Toolbar roving: один Tab stop, Left/Right/Home/End, RTL и disabled/removal repair. Keyboard focus обновляет HUD независимо от старого hover. Ref/native attrs относятся к toolbar div; orientation/loop можно задать как в Toolbar. Все интервалы остаются app-owned данными, компонент не запускает clock/transport. Empty/duplicate IDs имеют явные сообщения.
 
-Все новые визуализации статичны в minimal/reduced modes, используют текущие semantic tones и rootik CSS без нового blur или runtime dependencies. Для stacked/part-to-whole и распределений предназначены следующие группы roadmap.
+Все новые визуализации статичны в minimal/reduced modes, используют текущие semantic tones и rootik CSS без нового blur или runtime dependencies. Следующие семейства уже реализованы: [состав и цели](composition-and-targets.md), [распределения и матрицы](distributions-and-matrices.md).

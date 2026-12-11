@@ -17,7 +17,9 @@ import {
   useState,
 } from "react";
 import { cx } from "../lib/cx";
+import { isElementInert } from "../lib/inert";
 import { useMergedRefs } from "../lib/merge-refs";
+import { PortalScope } from "../overlays/portal";
 
 export type TabsVariant = "line" | "bracket";
 
@@ -294,14 +296,56 @@ export function TabPanel({
   tabIndex = 0,
   className,
   children,
+  onFocusCapture,
+  onBlurCapture,
   ...rest
 }: TabPanelProps) {
   const ctx = useContext(TabsContext);
+  const [node, setNode] = useState<HTMLDivElement | null>(null);
+  const mergedRef = useMergedRefs(ref, setNode);
+  const [modalPinned, setModalPinned] = useState(false);
+  const ownedFocus = useRef(false);
   const selected = ctx.value === value;
+  const visible = selected || (keepMounted && modalPinned);
   const encodedValue = encodeIdPart(value);
   const resolvedId = id ?? `${ctx.baseId}-panel-${encodedValue}`;
   const { registerPanel } = ctx;
   useIsomorphicLayoutEffect(() => registerPanel(value, resolvedId), [registerPanel, value, resolvedId]);
+
+  // Keep the owner of a live native Modal visible until it closes. Local portals
+  // otherwise follow the panel's hidden/inert state without losing their drafts.
+  useIsomorphicLayoutEffect(() => {
+    if (!node || !keepMounted) return;
+    const update = () => setModalPinned(!!node.querySelector("dialog:modal,dialog.rk-modal"));
+    const observer = new MutationObserver(update);
+    observer.observe(node, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+    update();
+    return () => observer.disconnect();
+  }, [node, keepMounted]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!node) return;
+    const active = node.ownerDocument.activeElement;
+    const modal = modalPinned ? [...node.querySelectorAll<HTMLDialogElement>("dialog:modal")].at(-1) : null;
+    if (visible && modal && !modal.contains(active)) {
+      // Initial showModal may run in the same commit that hides its owner. Once
+      // pinned, repair native initial focus without leaving another live Modal.
+      if (active instanceof Element && active.closest("dialog:modal")) return;
+      const candidates = [
+        ...modal.querySelectorAll<HTMLElement>("[autofocus],button,input,select,textarea,a[href],[tabindex]"),
+      ].filter((item) => !item.matches(":disabled") && !isElementInert(item) && item.getClientRects().length);
+      (candidates.find((item) => item.hasAttribute("autofocus")) ?? candidates[0] ?? modal).focus({
+        preventScroll: true,
+      });
+    } else if (
+      !visible &&
+      (node.contains(active) || (ownedFocus.current && active === node.ownerDocument.body))
+    ) {
+      const activeTab = ctx.tabs.find((tab) => tab.value === ctx.value);
+      if (activeTab) node.ownerDocument.getElementById(activeTab.id)?.focus({ preventScroll: true });
+      ownedFocus.current = false;
+    }
+  }, [visible, modalPinned, node, ctx.tabs, ctx.value]);
 
   if (!selected && !keepMounted) {
     return null;
@@ -309,16 +353,26 @@ export function TabPanel({
 
   return (
     <div
-      ref={ref}
+      ref={mergedRef}
       id={resolvedId}
       role="tabpanel"
       aria-labelledby={ctx.tabs.find((tab) => tab.value === value)?.id}
       tabIndex={selected ? tabIndex : -1}
-      hidden={!selected}
+      hidden={!visible}
+      inert={!visible || undefined}
       className={cx("rk-tab-panel", className)}
       {...rest}
+      onFocusCapture={(event) => {
+        onFocusCapture?.(event);
+        ownedFocus.current = true;
+      }}
+      onBlurCapture={(event) => {
+        onBlurCapture?.(event);
+        if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget))
+          ownedFocus.current = false;
+      }}
     >
-      {children}
+      <PortalScope>{children}</PortalScope>
     </div>
   );
 }

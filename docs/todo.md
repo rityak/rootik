@@ -1,197 +1,102 @@
 # TODO
 
-Трекер **Rootik 2.0**, ветка `reload`. Этапы 4–15 завершены. Активна полная итеративная реализация каталога; этап 16 в реализации. Все 33 композиционных рецепта выполнены. Выполнена [ревизия каталога](component-audit.md) относительно релиза 1.0.0.
+Трекер **Rootik 2.0**; релизная ветка `main`, разработка `reload`. Этапы 0–21 и вся roadmap каталога завершены: **54 поведения + 33 рецепта, 87/87 строк**. Текущий состав — [173 core + 29 optional](component-audit.md). Этапы 22–23 завершены: аудит и проверка/исправление совместимости композиций.
 
-## Итеративное завершение каталога — активно
+## Этап 24 — Релиз 2.0.0
 
-Пользователь поручил выполнить весь пул. [Дорожная карта](plans/component-completion-roadmap.md): 54 поведения в 12 группах и 33 проверяемых рецепта; этапы 9–20.
+[План](plans/24-release-2.0.0.md), **Status: Active** (2026-12-11). Пользователь поручил перенести результат в `main`, создать релиз 2.0 и опубликовать обновление в npm.
 
-- [x] Этап 9: ContextMenu, MenuSub, MenuRadioGroup/Item, Menubar/Menu, Toolbar; интеграция и checkup
-- [x] Этап 10: TreeSelect, SortableList, OverflowList
-- [x] Этап 11: ColorPicker/ColorSwatches; 174 browser, 21 TSX, installed SSR/hydration и checkup
-- [x] Этап 12: Timer, Spoiler, Indicator; 194 browser, 23 TSX, installed SSR/hydration и checkup
-- [x] Этап 13: MasterDetail, ConfirmHost, ShortcutsSheet, TableOfContents; 221 browser, 26 TSX и checkup
-- [x] Этап 14: BarChart, BarsList, Tracker, LineChart, Legend; 247 browser, 29 TSX и checkup
-- [x] Этап 15: StackedBarChart, DonutChart, BulletChart, Gauge, WaffleChart
-- [ ] Этап 16: Histogram, Heatmap, ScatterChart, Treemap
-- [ ] Этап 17: Avatar/Group, Thumbnail, ImageGrid, Lightbox, PinInput, QrCode
-- [ ] Этап 18: CodeEditor, SchemaForm
-- [ ] Этап 19: FloatingWindow, Dock/Separator, PowerButton, HoverCard, Tour
-- [ ] Этап 20: SvgArtwork/Backdrop/Surface, MotionLayer, RollingNumber, TextShimmer в текущем стиле
-- [x] Все 33 композиционных рецепта: 11 compiled TSX, SSR всех примеров и installed native flows
-- [ ] Полная приёмка всех 87 строк после оставшихся 25 поведений
+- [x] Проверить ветки, свободную версию/тег, права и GitHub Release → npm Trusted Publishing
+- [x] Обновить README/changelog для 2.0.0, сохранить breaking migration и известные ограничения
+- [ ] Проверить финальный пакет, `check` и CI на точном release candidate
+- [ ] Зафиксировать работу, перенести `reload` в `main` через PR после успешного CI
+- [ ] Создать тег `v2.0.0` и опубликованный GitHub Release на проверенном коммите `main`
+- [ ] Дождаться publish workflow; проверить registry `rootik@2.0.0`, `latest`, provenance и tarball
+- [ ] Stage checkup: закрыть release tracking, убрать локальные build/temp outputs, проверить чистоту дерева
 
-## Этап 16 — Distributions & Matrices
+## Этап 23 — Совместимость композиций
 
-[План](plans/16-distributions-and-matrices.md).
+[План](plans/23-component-composition-compatibility.md), **Status: Done** (2026-12-11). Пользователь поручил сначала составить план, затем проверить внешний вид и совместимость компонентов в разных hosts и исправить подтверждённые проблемы.
 
-- [ ] Histogram: finite numeric bins/counts/raw samples и singleton/edge semantics
-- [ ] ScatterChart: independent XY, clipping/visibility/active ownership и table
-- [ ] Heatmap: native matrix, readable intensity, sparse/keyboard/focus/RTL
-- [ ] Treemap: bounded hierarchical composition, scaled layout/full paths/inspection
-- [ ] Distribution Charts Lab, browser/installed/SSR и compiled guide
-- [ ] Checkup: API/CSS/docs, check/stories/browser/consumer/Ladle и clean
+### C0 — Карта и границы
 
-## Этап 15 — Composition & Targets
+- [x] Классифицировать 173 core exports и общий контракт 29 optional icons: hosts/slots, compound parts, inline content, leaf/data-driven components
+- [x] Записать карту host → children с supported/conditional/invalid примерами и ограничениями HTML/форм/portals
 
-[План](plans/15-composition-and-targets.md).
+### C1 — Composition Compatibility Lab
 
-- [x] Private overflow-safe composition model и signed stacked geometry
-- [x] StackedBarChart: absolute/percent, orientations, visibility/active ownership и table
-- [x] DonutChart/WaffleChart: nonnegative proportions, bounded allocation и native legend/table
-- [x] BulletChart/Gauge: finite bounds, target/ranges, missing/clamped geometry и exact text
-- [x] Composition Charts Lab, 31 browser/installed/SSR и 43 compiled TSX с recipes
-- [x] Checkup: API/CSS/docs, check/stories/browser/consumer/Ladle и clean
+- [x] C01–C05: TopBar и варианты кнопок/групп, SectionHeader, StatusBar, BottomBar; standalone и framed/flush AppShell
+- [x] C06–C09: Toolbar/Dock/NavRail и primitives/panels; поля, menus, icons/indicators, nested Surface
+- [x] C10–C13: ListRow/Table/DataTable/Tabs/Accordion; действия в строках/ячейках и retained content/popups
+- [x] C14–C18: Modal/Drawer/Popover/HoverCard/FloatingWindow/Menu compositions; title/body/footer, local portals и фокус
+- [x] C19–C24: Field/Fieldset/InputGroup, content actions, retained wrappers, charts/MasterDetail, media и nested Provider
 
-## Этап 14 — Categories, Lines & Legend
+### C2 — Проверки и исправления
 
-[План](plans/14-categories-lines-and-legend.md).
+- [x] Проверить и исправить подтверждённые layout/CSS/ownership проблемы; сохранять public/native contracts
+- [x] Desktop, fresh narrow viewport и 280/360px containers; 13/20/26px text, dark/light rich/minimal, representative density/RTL
+- [x] Проверить hit targets/focus, popup clipping, forms/IDREF, reduced preferences/forced colors; открыть screenshots и осмотреть Ladle
+- [x] Добавить meaningful browser regressions и evidence для всех 24 сценариев; source/SSR/installed/visual/AT не смешивать
 
-- [x] Private finite/tone/geometry helpers и самостоятельный Legend
-- [x] Общий Cartesian renderer, LineChart/curves/visibility/data table; сохранить Area behavior
-- [x] BarChart: grouped/signed/orientations/bounds/active category и accessible table
-- [x] BarsList и Tracker: ranking/status history, native actions/roving и dynamic data
-- [x] Chart Families Lab, source/installed/SSR/regression coverage и compiled guide
-- [x] Checkup: API/CSS/docs, check/stories/browser/consumer/Ladle и clean
+### C3 — Приёмка
 
-## Этап 13 — Application Services & Navigation
+- [x] Component-auditor review изменённых hosts и реальных композиций; устранить подтверждённые findings в scope
+- [x] `check`, stories, browser regressions, installed consumer; зафиксировать реальные результаты и ограничения
+- [x] Stage checkup: guide/results/TODO/memory/plan/indexes, cleanup и сохранность исходного dirty tree
 
-[План](plans/13-application-services-and-navigation.md).
+Результат: [карта hosts/children](guides/component-compatibility.md), [24 сценария и evidence](reference/component-compatibility-results.md), [приёмка reviewer](reference/component-compatibility-review.md). Проверки: **406/406 browser**, `check`, stories, installed consumer с **58 TSX**. Исправлен A5-02 этапа 22; остальные 11 findings остаются отдельным scope.
 
-- [x] MasterDetail: desktop/compact, controlled navigation, hidden/inert/local portals и safe focus
-- [x] ConfirmHost/useConfirm: scoped FIFO confirm/prompt, async validation, AbortSignal и lifecycle
-- [x] ShortcutsSheet: grouped searchable Modal/Kbd, stable IDs и empty/invalid
-- [x] TableOfContents: native anchors, scroll container/spy, active ownership и focus/history
-- [x] Lab, browser/consumer/SSR и compiled guide; сохранить regression baseline
-- [x] Checkup: API/CSS/docs, check/stories/browser/consumer/Ladle и clean
+## Этап 22 — Catalogue Quality Audit
 
-## Этап 12 — Measured Content & Time
+[План](plans/22-catalogue-quality-audit.md), **Status: Done** (2026-12-11). Scope: **202 компонента + 33 рецепта = 235 строк** текущего рабочего дерева. Review read-only; подтверждённые дефекты становятся отдельными задачами только после соответствующего поручения на исправление.
 
-[План](plans/12-measured-content-and-time.md).
+### Подготовка — завершена
 
-- [x] Timer: finite time, elapsed/countdown, shared clock, pause/resume/reset/onEnd
-- [x] Spoiler: measurement/CSS lengths/controlled/default, safe focus pin и local portals
-- [x] Indicator: anchored Badge/StatusDot, count/max/zero/labels/RTL/overlap
-- [x] Lab и browser/consumer/SSR/regression coverage, compiled guide
-- [x] Checkup: API/CSS/docs, check/stories/browser/consumer/Ladle и clean
+- [x] Перепроверить project skills и agents: 7 навыков, 4 профиля; routing и evidence-границы согласованы
+- [x] Провести read-only ревизию документации, TODO, ссылок, счётчиков exports/recipes и существующих evidence
+- [x] Актуализировать устаревшие формулировки, сократить завершённую историю и сохранить актуальный backlog
+- [x] Зафиксировать семь волн аудита, роли, ledger и критерии приёмки в плане этапа 22
 
-## Этап 11 — Color Controls
+### A0 — Evidence inventory и API baseline
 
-- [x] Finite ColorValue/strict parser, ColorPicker native chooser/text/channels/alpha
-- [x] ColorSwatches: named RadioGroup, invalid/duplicate/dynamic/empty palette и required
-- [x] Native forms/reset/controlled/disabled/legend, SSR/hydration/consumer, 20 новых browser сценариев
-- [x] Guide, Ladle, API/CSS/docs review, DEC-020, ревизия, baseline и clean
+- [x] Зафиксировать HEAD и текущее dirty/untracked состояние; повторить baseline без выдуманного diff base
+- [x] Создать ledger на 235 строк со Source/Browser/SSR/Installed/Visual/AT/Zoom-Preferences статусами и ссылками на evidence
+- [x] Выполнить `api-architect` проход public exports, hooks/functions, declarations, optional icons и package/dist graph
+- [x] Зафиксировать доступные браузеры/AT и непроверенные границы; прежние 379/56 не считать новым прогоном
 
-## Ревизия компонентов
+### Волны аудита
 
-- [x] [Единый документ](component-audit.md): 14 категорий, описаны все 143 core + 29 optional icon components и все 163 релизных UI-имени; полнота/статусы/ссылки проверены
+- [x] **A1:** theme/backdrop/primitives/typography/icons — 24 core + 29 optional и 7 recipes; включая `visual-auditor` и rendered contrast
+- [x] **A2:** controls/editors — 40 core и 8 recipes; native forms/reset, accepted/draft state, IME, stale async, CodeEditor/SchemaForm
+- [x] **A3:** overlays/FloatingWindow — 22 core и 4 recipes; portals/top layer/focus/IDREF/dismissal и non-drag move/resize
+- [x] **A4:** layout/navigation — 16 core и 9 recipes; SplitPane, MasterDetail, roving, links/history, narrow/sticky/focus
+- [x] **A5:** data — 20 core и 4 recipes; tables/stable IDs/tree/SortableList/OverflowList/async lifecycle
+- [x] **A6:** telemetry — 16 core и recipe `stat`; exact data/geometry, extremes, identity, inspection, labels/non-color evidence
+- [x] **A7:** content/feedback/media/decor — 35 core; clocks/observers/live states/images/Lightbox/QR/reduced/static output
 
-## Этап 8 — Data Workspace & Extended Forms
+### Итоговая приёмка
 
-[План](plans/08-data-workspace-and-extended-forms.md), [обновлённый разбор пробелов](reference/component-gap-analysis-stage-08.md). Пользователь выбрал данные/инспекторы и расширенные формы: файлы, даты, диапазоны. Все **16 компонентов** реализованы; 108/108 browser, installed consumer и 16 TSX-примеров проходят.
+- [x] Объединить wave reports без дублей root causes; каждому confirmed finding назначить воспроизведение, контракт и follow-up
+- [x] Проверить, что все 235 строк имеют явные Verified/Finding/Not verified/N/A результаты по применимым осям
+- [x] Выполнить необходимые повторные API/CSS проверки, документировать фактические команды и непроверенные AT/browsers/zoom/contrast
+- [x] `docs-steward` checkup: синхронизировать ledger/plan/TODO/memory, очистить только созданные аудитом artifacts/servers
 
-- [x] Уточнить API baseline: generic columns, native ref/атрибуты, controlled/default ownership, ISO day/reference time и совместимость clipboard API
-- [x] DataTable: native Table, stable client/manual sort, pagination/totalRows, checkbox selection и корректный фокус вложенных контролов
-- [x] ColumnsMenu/SelectionBar: видимость и обязательные колонки, выбор текущей страницы, bulk actions и возврат фокуса
-- [x] Tree: видимые узлы/стабильные ID, roving/typeahead, selection отдельно от focus, collapse/remove/disabled/ARIA
-- [x] TokenField: свободные валидируемые строки, IME/removal, FormData/required/reset/Fieldset
-- [x] SelectPanel: draft и applied filters, search/counts, Apply/Cancel и композиция с Popover/Drawer
-- [x] Date-only helpers и Calendar: строгие ISO days, referenceDate/locale, constraints, доступная grid navigation и SSR
-- [x] DatePicker/DateRange: ручной draft, committed dates, Field/native validity, два имени диапазона, presets/clear/reset и modal popup lifecycle
-- [x] RangeSlider: два native thumb на общей step-шкале, bounds/overlap/keyboard и формы
-- [x] FileDrop: chooser/drop, atomic rejection, настоящий FileList/FormData, required/reset/disabled/form owner
-- [x] Editable: commit/cancel/blur, validation и async acceptance, сохранение draft и stale/unmount cleanup
-- [x] JsonView: lazy bounded tree, safe values/paths, cycles/unsupported cases и копирование без скрытого усечения
-- [x] RelativeTime/StickToBottom/LogView: deterministic time, общий opt-in clock, bounded logs, append/pause/resume/anchor/trim и cleanup
-- [x] Data Workspace Lab, Extended Forms Lab и интеграция Showcase; все 16 API в реальных сценариях с явно включаемыми edge cases
-- [x] Сохранить исходные 78 browser-сценариев и 12 примеров; добавить component/form/popup/SSR/installed-package регрессии
-- [x] Руководства, catalogue/changelog, новые typechecked TSX-примеры и финальный API/CSS/docs review
-- [x] Stage Checkup после реализации: check/stories/browser/consumer, live Ladle, продвижение долговечных контрактов, clean и Status: Done
+Результат: [235-row ledger](reference/component-quality-audit-ledger.md), [12 Medium findings и scoped follow-ups](reference/component-quality-audit-summary.md), [API pass](reference/component-quality-audit-api.md). Свежие `check`, stories, 379/379 browser, installed consumer с 56 TSX и 6 contrast-helper tests прошли. Все 202 компонента и 33 exact recipe exports source SSR-rendered. AT, реальные 200% zoom/text resize, другие engines и полная rendered-contrast матрица явно Not verified.
 
-## Доработка AreaChart — завершена
+В этапе 22 выполнен только аудит. Его A5-02 исправлен этапом 23; остальные 11 findings остаются отдельным implementation scope. Гипотезы не приравнены к дефектам. Завершение аудита не означает WCAG-сертификацию.
 
-- [x] Различить серии, обозначить sparse samples/границы рядов; вынести NaN-пропуск в явный переключатель с объяснением. Проверены 78/78 browser, SSR/hydration, check/stories/consumer; clean выполнен.
-
-## Этап 7 — Application Workbench
-
-[План](plans/07-application-workbench.md) завершён: 20 компонентов, 74/74 browser, consumer и 12 примеров.
-
-- [x] Spinner, Progress, ProgressRing, Skeleton и Meter: native/ARIA ranges, minimal/reduced preferences
-- [x] BusyOverlay и DataState: inert/local portals, loading/error/empty/ready и retry
-- [x] Breadcrumbs, Pagination, Stepper: ссылки, bounds/current/disabled/keyboard
-- [x] Drawer на Modal: стороны, initial open/focus, popup composition, narrow scrolling
-- [x] ButtonGroup, SplitButton, CopyButton: общие границы, Menu, Clipboard lifecycle/ошибки
-- [x] InputGroup, InputAddon, PasswordInput: native forms, focus/selection/disabled/reset
-- [x] Highlight, Truncate, Timeline: безопасный текст, overflow tooltip, семантика событий
-- [x] Workbench Lab и интеграция Full App Showcase; browser/consumer coverage, сохранить старые 51 сценарий
-- [x] Руководство, catalogue/changelog, новые TSX-примеры из tarball
-- [x] Stage Checkup: check/stories/browser/consumer, live Ladle, API/CSS/docs review, clean
-
-## Этап 6 — Формы и выбор
-
-[План](plans/06-forms-and-selection.md), [сравнение исторических каталогов и пул расширения](reference/component-gap-analysis.md).
-
-- [x] Дополнить Field явным render-prop binding для label/description/error; сохранить htmlFor и обычные children, проверить SSR и дополнительные IDREF
-- [x] Добавить native Fieldset/legend с групповым disabled и корректным поведением составных контролов
-- [x] Добавить Radio/RadioGroup и CheckboxGroup: controlled/uncontrolled, keyboard, required, disabled options, значения формы и select-all recipe
-- [x] Добавить NumberInput: number/null, промежуточный ввод, native validity/min/max/step, единицы, шаг и очистка
-- [x] Реализовать Combobox и необходимый приватный listbox lifecycle поверх существующих positioner/Portal/dismissal; query, selected value, loading/empty/error и app-owned options
-- [x] Реализовать MultiSelect: уникальные известные values, выбранные метки, keyboard удаления, multiple listbox и перенос на узком экране
-- [x] Закрепить FormData, required/invalid focus, reset, disabled Fieldset, controlled state и очистку listeners для всего семейства
-- [x] Собрать Forms & Selection Lab и интеграцию в Full App Showcase; проверить Modal/picker, несколько Provider, русские подписи и визуальную матрицу
-- [x] Добавить browser/consumer регрессии, сохранить исходные 31 сценарий; проверить SSR/hydration и новые exports без Tabler
-- [x] Подготовить руководство forms-and-selection, обновить catalogue/примеры/changelog и проверить 9 TSX-примеров против tarball
-- [x] Выполнить Stage Checkup: check, stories, 51/51 browser, consumer, API/CSS/docs review, clean и актуализация docs
-
+<a id="закрытие-общего-checkup"></a>
 ## Завершённые этапы
 
-- [x] **Этап 0 — Подготовка фундамента и среды** (`b43f623`)
-- [x] **Этап 1 — Цвета, фон, поверхности и лейаут** (`f96e806`, [план](plans/01-foundation-color-and-layout.md))
-- [x] **Этап 2 — Типографика, Markdown/Prose, иконки, контент и офлайн-шрифты** (`03e8bb8`, `d44ba72`, `69bd26d`, [план](plans/02-typography-and-content.md))
-- [x] **Этап 3 — Интерактивные контролы, базовые формы и оконный хром** (`d39feff`, [план](plans/03-controls-and-window-chrome.md), `DEC-013`)
-- [x] **Этап 4 — Оверлеи, структуры данных и SVG-телеметрия** ([план](plans/04-overlays-and-visualization.md), `Status: Done`, `DEC-014`)
-- [x] **Этап 5 — Стабилизация, интеграция и готовность потребителя** ([план](plans/05-stabilization-and-consumer-readiness.md), `Status: Done`)
-- [x] **Этап 6 — Формы и выбор** ([план](plans/06-forms-and-selection.md), `Status: Done`, `DEC-015`)
-- [x] **Этап 15 — Composition & Targets** ([план](plans/15-composition-and-targets.md), `Status: Done`, `DEC-024`)
-- [x] **Этап 14 — Categories, Lines & Legend** ([план](plans/14-categories-lines-and-legend.md), `Status: Done`, `DEC-023`)
-- [x] **Этап 13 — Application Services & Navigation** ([план](plans/13-application-services-and-navigation.md), `Status: Done`, `DEC-022`)
-- [x] **Этап 12 — Measured Content & Time** ([план](plans/12-measured-content-and-time.md), `Status: Done`, `DEC-021`)
-- [x] **Этап 11 — Color Controls** ([план](plans/11-color-controls.md), `Status: Done`, `DEC-020`)
-- [x] **Этап 10 — Collections & Overflow** ([план](plans/10-collections-and-overflow.md), `Status: Done`, `DEC-019`)
-- [x] **Этап 9 — Desktop Menus & Toolbar** ([план](plans/09-desktop-menus-and-toolbar.md), `Status: Done`, `DEC-018`)
-- [x] **Этап 8 — Data Workspace & Extended Forms** ([план](plans/08-data-workspace-and-extended-forms.md), `Status: Done`, `DEC-017`)
-- [x] **Этап 7 — Application Workbench** ([план](plans/07-application-workbench.md), `Status: Done`, `DEC-016`)
+- [x] Этапы 0–20 и общий checkup: [индекс планов](plans/README.md), [завершённая roadmap](plans/component-completion-roadmap.md), [каталог](component-audit.md)
+- [x] Этап 21 — [Component Quality Skills & Auditor](plans/21-component-quality-skills.md): четыре прикладных навыка, routing, read-only component-auditor и проверенный contrast helper
+- [x] Все 33 композиционных рецепта: [руководство](guides/composition-recipes.md) и installed SSR/native-flow baseline
 
-## Этап 4 — итоговые задачи
-
-- [x] Зафиксировать план и `DEC-014`; добавить portalContainer в Provider и zero-dep позиционер
-- [x] Реализовать Modal, CommandPalette, Tooltip, Popover, Menu, ToastProvider/useToast
-- [x] Реализовать Tabs, Accordion и композиционную Table
-- [x] Реализовать Sparkline и многопоточный AreaChart с pointer/keyboard crosshair
-- [x] Подключить стили в `@layer rootik`, публичные компоненты и типы
-- [x] Собрать Overlays & Data Lab, Telemetry Lab и Full App Showcase
-- [x] Закрыть приёмочные дефекты: initial open, popup внутри native dialog, Tooltip trigger, Unicode/SSR Tabs и общая ось AreaChart
-- [x] Пройти сборки, API/CSS-аудиты и браузерную проверку; синхронизировать документацию
-
-## Этап 5 — итоговые задачи
-
-- [x] Закрепить поведение оверлеев, focus/keyboard, SSR/hydration, нескольких Provider и граничных данных регрессиями (**31/31** после повторной приёмки)
-- [x] Дополнить Ladle сценариями композиции, узкого контейнера/крупного шрифта, light/minimal, reduced preferences, sticky header и телеметрии; визуально проверить **17 скриншотов** без page/console errors
-- [x] Проверить tarball consumer: ядро без Tabler, optional icons/fonts, TypeScript, production build, SSR/hydration с первоначально открытой модалкой
-- [x] Усилить `check-dist` обходом графов чанков core/icons, измерить baseline JS/CSS/tree-shaking и включить browser/consumer checks в CI
-- [x] Подготовить quickstart, каталог API, рецепты и changelog; проверять все **7 TSX-примеров** против установленного пакета
-- [x] Пройти `bun run check`, `build:stories`, `check:browser`, `check:consumer`, API/CSS/docs-аудиты; обновить планы, memory и todo
-
-## Закрытие общего checkup
-
-- [x] Дополнить регрессии: outside-click по одному слою, controlled/uncontrolled popup, смена длины данных и независимые reduced preferences; дополнительно remount, вложенные диалоги, хоткеи Provider, отмена Tooltip timer, шрифт 16px
-- [x] Исправить ARIA пустого поиска CommandPalette и чтение результатов `npm pack --json` в npm 11/12
-- [x] Повторить browser/consumer checks и проверить узкую композицию с прокруткой модалки и popup у края
-- [x] Выполнить `bun run clean`, удалить созданные сборки/отчёты и подтвердить отсутствие временного мусора, сохранив рабочие изменения
+Промежуточные счётчики и «следующий этап» внутри Done-планов сохраняются как история соответствующей приёмки, а не как открытые задачи.
 
 ## Backlog следующих этапов — расширение UI kit
 
-Актуальная оценка: [ревизия каталога](component-audit.md). Все группы 16–20 входят в обязательную roadmap. За её границами остаются:
+Эти расширения находятся вне обязательного scope аудита и требуют отдельного Discuss → Plan → Tasks:
 
 - Отдельная измеримая виртуализация, resize/reorder колонок — при необходимости, вне текущей базовой коллекции.
 - Время/таймзоны и open-ended/сложные календарные диапазоны — отдельные контракты после date-only основы.

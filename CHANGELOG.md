@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## [2.0.0] - 2026-12-11
+
+- Verify 24 real component compositions and document host/child compatibility. Fix responsive bars and button groups, static ListRow content, table fields, floating-window surfaces and wrapped overlay/code actions. Keep retained TabPanel portals and native Modal focus attached to their owning panel. Add 27 browser regressions and installed-package composition checks; the complete suite passes 406 browser tests and 58 consumer TSX examples.
+
+- Complete the remaining catalogue with static SvgArtwork, baked SvgBackdrop/SvgSurface, native MotionLayer, exact-text RollingNumber and CSS TextShimmer. Preserve Provider/reduced/forced-color fallbacks and verify public/historical catalogue accounting.
+
+- Add viewport-bounded nonmodal FloatingWindow, Toolbar Dock/semantic separator, application-owned PowerButton, gap-safe interactive HoverCard and keyed target Tour. Include desktop lab, native pointer/focus/cleanup/browser/installed checks and three compiled examples.
+
+- Add native CodeEditor with bounded text gutter, opt-in indentation/Tab escape and form/reset ownership; typed flat SchemaForm with current native controls, scalar projection, validity/errors and canonical submission. Include Editors Lab, browser/installed coverage and two compiled recipes.
+
+- Add Avatar/AvatarGroup, source-keyed Thumbnail and ImageGrid, Modal Lightbox, native PinInput with OTP/paste/reset/completion ownership, and dependency-free UTF-8 QrCode with independent ZXing verification. Include Media Lab, installed SSR/hydration and three compiled examples.
+
+- Add Histogram numeric bins and sample evidence, independent XY ScatterChart, readable sparse Heatmap and bounded hierarchical Treemap. Include static finite geometry, native tables/visibility/inspection, Distribution Charts Lab, 41 browser scenarios and installed SSR/hydration coverage.
 
 - Document all 33 composition recipes with strict installed-package examples, SSR coverage and combined native form/reset, confirm, menu checkbox, navigation, dialog, toast undo and resize flows.
 - Add signed absolute/percent StackedBarChart, nonnegative DonutChart and bounded WaffleChart composition, plus BulletChart/Gauge measurements with independent targets and ranges. Include overflow-safe geometry, native legends/data tables, static SVG, Composition Charts Lab and source/installed-package verification fixtures.
@@ -41,4 +53,4 @@
 - Add browser regressions, isolated npm tarball checks for types/SSR/hydration/assets/tree-shaking, consumer guides and integrated Ladle examples.
 - Correct empty CommandPalette ARIA state, accept npm 11/12 pack output in consumer checks, and extend regressions for dismissal, controlled popups, live data and independent reduced preferences.
 
-The 2.0 rewrite is under development; future stages will expand the available component set.
+Rootik 2.0 is a breaking rewrite for React 19. The 1.x API, props and rendering engines are not preserved; start with the new consumer guides. The catalogue contains 173 core components, 29 optional icon adapters and 33 composition recipes. The quality audit retains 11 confirmed follow-ups after the A5-02 fix; see the [audit summary](https://github.com/rityak/rootik/blob/main/docs/reference/component-quality-audit-summary.md) and [compatibility results](https://github.com/rityak/rootik/blob/main/docs/reference/component-compatibility-results.md).

@@ -1,6 +1,6 @@
 {
   "name": "rootik-agents",
   "displayName": "Rootik Workspace Agents",
-  "version": "1.0.0",
-  "description": "Specialized subagents for Rootik 2.0: docs hygiene steward, CSS/visual performance auditor, and TypeScript public API reviewer."
+  "version": "1.1.0",
+  "description": "Rootik workspace reviewers: evidence-based component quality/accessibility auditor, docs steward, CSS/visual performance auditor, and TypeScript API architect."
 }

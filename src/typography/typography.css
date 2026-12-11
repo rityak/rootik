@@ -191,6 +191,7 @@
 
   .rk-code-block-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--rk-space-2);
@@ -207,11 +208,16 @@
   .rk-code-block-title,
   .rk-code-block-lang {
     display: inline-block;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     line-height: 1.2;
   }
 
   .rk-code-block-header-end {
     display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
     align-items: center;
     gap: var(--rk-space-2);
   }

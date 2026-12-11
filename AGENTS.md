@@ -21,12 +21,20 @@ We work in structured stages, always following: **Discuss → Plan → Tasks →
   - `project-bootstrap` — orient at session/stage start.
   - `stage-planning` — run design discussion, write plan to `docs/plans/`, populate `docs/todo.md`, update `docs/memory.md`.
   - `ui-surface-craft` — implement visual layers, tokens, SVG textures, and Ladle playgrounds.
+  - `rootik-component-architecture` — React 19 composition, explicit state ownership, effects/SSR/performance and strict TypeScript internals.
+  - `rootik-component-a11y` — native semantics, keyboard/focus/forms/portals, WCAG criteria and measured accessibility evidence.
+  - `rootik-component-stress` — reachable states/transitions, constrained containers, preferences and source/installed consumer verification.
   - `stage-checkup` — mandatory end-of-stage verification and `docs/` hygiene pass.
 - Specialized workspace subagents live in `.agents/plugins/rootik-agents/agents/`:
+  - `component-auditor` — primary component-quality reviewer; combines architecture/state ownership, accessibility, visual and consumer evidence in one read-only report.
   - `docs-steward` — audits and cleans `docs/` after stages.
   - `visual-auditor` — reviews CSS cascade, OKLCH contrast, transparency/blur performance, and SVG rules.
   - `api-architect` — reviews TypeScript contracts, public exports, and bundle surface.
 - Built-in `browser` subagent can be used to visually inspect Ladle (`bun run dev` on `:61000`).
+
+For acceptance of a new or substantially changed component batch, use the `component-auditor` profile against the named components and their real compositions. Reuse relevant verification evidence and bring in API/CSS specialists only where needed. A docs/tooling-only change does not trigger an audit of the whole catalogue. If the host cannot instantiate the workspace agent, read its profile and apply that workflow directly; do not claim a custom agent/tool ran when it did not.
+
+Skill/agent routing, invocation examples and upstream attribution: [docs/guides/component-quality-workflow.md](./docs/guides/component-quality-workflow.md). Review requests stay read-only; confirmed findings become scoped implementation work when fixes are already authorized. Passing tests or the component inventory do not certify WCAG conformance.
 
 ## Commands
 

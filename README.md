@@ -46,25 +46,31 @@ export function App() {
 
 Load the stylesheet once in the application entry. Rootik uses native CSS in `@layer rootik`; application styles can override it. The core has no runtime dependencies beyond React peers and loads no fonts or icon package.
 
-- [Application states, navigation, Drawer and compound controls](https://github.com/rityak/rootik/blob/reload/docs/guides/application-workbench.md)
-- [DataTable, Tree, filters, JSON and log inspectors](https://github.com/rityak/rootik/blob/reload/docs/guides/data-workspace.md)
-- [Files, ISO dates, date ranges and token fields](https://github.com/rityak/rootik/blob/reload/docs/guides/extended-forms.md)
-- [Desktop menus, context actions and keyboard toolbars](https://github.com/rityak/rootik/blob/reload/docs/guides/desktop-actions.md)
-- [Categorical bars, line curves, legends, ranking and status history](https://github.com/rityak/rootik/blob/reload/docs/guides/categorical-and-line-charts.md)
-- [Signed stacks, composition charts, targets and gauges](https://github.com/rityak/rootik/blob/reload/docs/guides/composition-and-targets.md)
-- [Responsive master/detail, confirmation queues, shortcuts and contents](https://github.com/rityak/rootik/blob/reload/docs/guides/application-services-and-navigation.md)
-- [Timers, measured disclosures and notification indicators](https://github.com/rityak/rootik/blob/reload/docs/guides/measured-content-and-time.md)
-- [Color editing, transparency and named palettes](https://github.com/rityak/rootik/blob/reload/docs/guides/color-controls.md)
-- [Tree selection, pointer/keyboard ordering and measured overflow](https://github.com/rityak/rootik/blob/reload/docs/guides/collections.md)
-- [All 33 composition recipes](https://github.com/rityak/rootik/blob/reload/docs/guides/composition-recipes.md)
-- [Getting started and API catalogue](https://github.com/rityak/rootik/blob/reload/docs/guides/getting-started.md)
-- [Themes, layout and controlled forms](https://github.com/rityak/rootik/blob/reload/docs/guides/theming-and-composition.md)
-- [Forms, validation and searchable selection](https://github.com/rityak/rootik/blob/reload/docs/guides/forms-and-selection.md)
-- [Overlays, accessibility, SSR and browser requirements](https://github.com/rityak/rootik/blob/reload/docs/guides/overlays-and-ssr.md)
+- [Application states, navigation, Drawer and compound controls](https://github.com/rityak/rootik/blob/main/docs/guides/application-workbench.md)
+- [DataTable, Tree, filters, JSON and log inspectors](https://github.com/rityak/rootik/blob/main/docs/guides/data-workspace.md)
+- [Files, ISO dates, date ranges and token fields](https://github.com/rityak/rootik/blob/main/docs/guides/extended-forms.md)
+- [Desktop menus, context actions and keyboard toolbars](https://github.com/rityak/rootik/blob/main/docs/guides/desktop-actions.md)
+- [Categorical bars, line curves, legends, ranking and status history](https://github.com/rityak/rootik/blob/main/docs/guides/categorical-and-line-charts.md)
+- [Static SVG artwork, surfaces and reduced-safe text/motion](https://github.com/rityak/rootik/blob/main/docs/guides/artwork-and-motion.md)
+- [Floating windows, Dock, power state, HoverCard and Tour](https://github.com/rityak/rootik/blob/main/docs/guides/desktop-environment-and-guidance.md)
+- [Native code editing and typed schema forms](https://github.com/rityak/rootik/blob/main/docs/guides/editors-and-schema-forms.md)
+- [Avatars, images, Lightbox, native OTP and local QR](https://github.com/rityak/rootik/blob/main/docs/guides/media-and-code-entry.md)
+- [Numeric histograms, XY scatter, sparse matrices and treemaps](https://github.com/rityak/rootik/blob/main/docs/guides/distributions-and-matrices.md)
+- [Signed stacks, composition charts, targets and gauges](https://github.com/rityak/rootik/blob/main/docs/guides/composition-and-targets.md)
+- [Responsive master/detail, confirmation queues, shortcuts and contents](https://github.com/rityak/rootik/blob/main/docs/guides/application-services-and-navigation.md)
+- [Timers, measured disclosures and notification indicators](https://github.com/rityak/rootik/blob/main/docs/guides/measured-content-and-time.md)
+- [Color editing, transparency and named palettes](https://github.com/rityak/rootik/blob/main/docs/guides/color-controls.md)
+- [Tree selection, pointer/keyboard ordering and measured overflow](https://github.com/rityak/rootik/blob/main/docs/guides/collections.md)
+- [Component compatibility, slots and real composition lab](https://github.com/rityak/rootik/blob/main/docs/guides/component-compatibility.md)
+- [All 33 composition recipes](https://github.com/rityak/rootik/blob/main/docs/guides/composition-recipes.md)
+- [Getting started and API catalogue](https://github.com/rityak/rootik/blob/main/docs/guides/getting-started.md)
+- [Themes, layout and controlled forms](https://github.com/rityak/rootik/blob/main/docs/guides/theming-and-composition.md)
+- [Forms, validation and searchable selection](https://github.com/rityak/rootik/blob/main/docs/guides/forms-and-selection.md)
+- [Overlays, accessibility, SSR and browser requirements](https://github.com/rityak/rootik/blob/main/docs/guides/overlays-and-ssr.md)
 
 Optional offline fonts: import `rootik/fonts.css`. Optional Tabler icons: install `@tabler/icons-react` and import adapters from `rootik/icons`. These additions are independent of the core.
 
-Rootik 2.0 is under development. The current component set is a foundation; further stages will expand forms, navigation, application states and data tools. Planned additions are tracked in [docs/todo.md](https://github.com/rityak/rootik/blob/reload/docs/todo.md).
+Rootik **2.0.0** is the React 19 rewrite: 173 core components, 29 optional icon adapters and 33 composition recipes. Upgrading from 1.x requires migration to the new API; legacy props and engines are not preserved. See the [changelog](CHANGELOG.md), [getting started guide](https://github.com/rityak/rootik/blob/main/docs/guides/getting-started.md) and [known limitations](https://github.com/rityak/rootik/blob/main/docs/reference/component-quality-audit-summary.md). A5-02 from that audit was resolved in the compatibility stage; 11 findings remain tracked in [docs/todo.md](https://github.com/rityak/rootik/blob/main/docs/todo.md).
 
 ## Verification
 
@@ -78,7 +84,7 @@ bun run check:consumer
 bun run clean
 ```
 
-`check:browser` verifies behavior and rendering in Chromium. `check:consumer` installs the actual npm tarball into an isolated fixture, checks types, SSR/hydration, optional assets and tree-shaking. Build the library before running it. Details and coverage limits: [verification guide](https://github.com/rityak/rootik/blob/reload/docs/scripts/verification/README.md).
+`check:browser` verifies behavior and rendering in Chromium. `check:consumer` installs the actual npm tarball into an isolated fixture, checks types, SSR/hydration, optional assets and tree-shaking. Build the library before running it. Details and coverage limits: [verification guide](https://github.com/rityak/rootik/blob/main/docs/scripts/verification/README.md).
 
 ## Publish
 
@@ -93,12 +99,15 @@ bun run clean
 | `src/` | yes | Library source, stories under `src/stories/` (dev only) |
 | `scripts/` | yes | `check-dist.ts`, `clean.ts` — no runtime in the package |
 | `.ladle/` | yes | Ladle config + preview styles; build output → `.ladle/build/` (ignored) |
+| `docs/` | yes | Plans, guides, catalogue, references and verification fixtures |
+| `.agents/` | yes | Project skills and workspace agent profiles |
+| `AGENTS.md` | yes | Project workflow, commands and agent routing |
 | `.github/workflows/` | yes | CI and npm publish |
 | `dist/` | no | `bun run build` — published to npm |
 | `node_modules/` | no | dependencies |
 
-Everything else at the repo root is config (`package.json`, `tsconfig*.json`, `vite*.config.ts`, `biome.json`).
+Root-level `package.json`, `tsconfig*.json`, `vite*.config.ts` and `biome.json` contain toolchain configuration.
 
 ## Branch
 
-Rewrite work lives on **`reload`** until merged to `main`. Release line: **2.0.0**.
+Stable releases are published from **`main`**. Development branch: **`reload`**. Release line: **2.x**.

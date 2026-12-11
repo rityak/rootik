@@ -17,6 +17,8 @@
 
     position: relative;
     display: inline-flex;
+    flex-shrink: 0;
+    max-width: 100%;
     align-items: center;
     justify-content: center;
     gap: var(--rk-space-2);
@@ -30,7 +32,8 @@
     font-size: var(--rk-text-sm);
     font-weight: 500;
     line-height: 1.2;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
     cursor: pointer;
     user-select: none;
     transition:
@@ -43,6 +46,7 @@
   .rk-btn-label,
   .rk-btn-prefix {
     display: inline-block;
+    min-width: 0;
     line-height: 1.2;
   }
 
@@ -376,6 +380,7 @@
      ========================================================================= */
   .rk-segmented {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: stretch;
     gap: 2px;
     padding: 2px;
@@ -401,6 +406,9 @@
     --rk-seg-border: var(--rk-primary-border);
 
     display: inline-flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
     align-items: center;
     justify-content: center;
     gap: var(--rk-space-1);
@@ -414,7 +422,8 @@
     font-size: var(--rk-text-xs);
     font-weight: 500;
     line-height: 1.2;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
     cursor: pointer;
     user-select: none;
     transition:
@@ -424,7 +433,7 @@
   }
 
   .rk-segmented[data-rk-full="true"] .rk-segment {
-    flex: 1;
+    flex: 1 1 auto;
   }
 
   .rk-segmented[data-rk-size="xs"] .rk-segment {
@@ -478,6 +487,7 @@
 
   .rk-segment-label {
     display: inline-block;
+    min-width: 0;
     line-height: 1.2;
   }
 

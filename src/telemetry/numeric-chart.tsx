@@ -2,6 +2,11 @@ import type { ReactNode } from "react";
 import { shortenAxisLabel } from "./chart-model";
 import { interpolateNumeric } from "./histogram-model";
 
+/** Keep generated tick labels short; raw samples retain their exact formatter. */
+export function numericTickText(value: number, format: (value: number) => string): string {
+  return format === String ? String(Number(value.toPrecision(6))) : format(value);
+}
+
 export function numericTicks(min: number, max: number): readonly number[] {
   return [...new Set(Array.from({ length: 4 }, (_, index) => interpolateNumeric(min, max, index / 3)))];
 }

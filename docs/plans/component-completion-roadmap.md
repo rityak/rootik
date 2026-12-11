@@ -1,6 +1,7 @@
 # Полное расширение каталога Rootik
 
-**Status:** Active  
+**Status:** Done
+
 **Authorized:** 2026-12-09 — пользователь поручил итеративно сделать весь недостающий пул, группируя связанные элементы, без остановки на очередном плане.
 
 ## Goal
@@ -18,11 +19,11 @@
 | 13 | Сервисы и навигация | MasterDetail, ConfirmHost, ShortcutsSheet, TableOfContents | Готов: [план 13](13-application-services-and-navigation.md), 221 browser / 26 TSX |
 | 14 | Категории и линии | BarChart, BarsList, Tracker, LineChart, Legend | Готов: [план 14](14-categories-lines-and-legend.md), 247 browser / 29 TSX |
 | 15 | Состав и цели | StackedBarChart, DonutChart, BulletChart, Gauge, WaffleChart | Готов: [план 15](15-composition-and-targets.md), 278 browser / 43 TSX с recipes |
-| 16 | Распределения и матрицы | Histogram, Heatmap, ScatterChart, Treemap | Запланирован |
-| 17 | Медиа, профили и ввод кода | Avatar, AvatarGroup, Thumbnail, ImageGrid, Lightbox, PinInput, QrCode | Запланирован |
-| 18 | Редактор и схемы форм | CodeEditor, SchemaForm | Запланирован |
-| 19 | Оконная среда и обучение | FloatingWindow, Dock, DockSeparator, PowerButton, HoverCard, Tour | Запланирован |
-| 20 | Декоративные сценарии | SvgArtwork, SvgBackdrop, SvgSurface, MotionLayer, RollingNumber, TextShimmer | Запланирован |
+| 16 | Распределения и матрицы | Histogram, Heatmap, ScatterChart, Treemap | Готов: [план 16](16-distributions-and-matrices.md), 319 browser / 46 TSX |
+| 17 | Медиа, профили и ввод кода | Avatar, AvatarGroup, Thumbnail, ImageGrid, Lightbox, PinInput, QrCode | Готов: [план 17](17-media-profiles-and-code-entry.md), 336 browser/format / 49 TSX |
+| 18 | Редактор и схемы форм | CodeEditor, SchemaForm | Готов: [план 18](18-editors-and-schema-forms.md), 351 browser/format / 51 TSX |
+| 19 | Оконная среда и обучение | FloatingWindow, Dock, DockSeparator, PowerButton, HoverCard, Tour | Готов: [план 19](19-desktop-environment-and-guidance.md), 366 browser/format / 54 TSX |
+| 20 | Декоративные сценарии | SvgArtwork, SvgBackdrop, SvgSurface, MotionLayer, RollingNumber, TextShimmer | Готов: [план 20](20-static-artwork-and-motion.md), 379 browser/format/catalogue / 56 TSX |
 
 ## Рецепты (33) — Done
 
@@ -42,3 +43,7 @@ AppearanceSettings, Scope, Card, ChartPanel, ActionBar, PageHeader, PageBody, Sp
 ## Verification / Completion
 
 Для всех 87 строк фиксировать доказательство: export и meaningful browser/SSR scenario либо работающий рецепт. Не считать точное совпадение имени совместимостью старых props. Общая цель завершается только после всех групп/рецептов, обновлённой ревизии без незакрытых нужных сценариев и общего checkup. Счётчик компонентов и тестов обновлять по факту.
+
+## Final acceptance — 2026-12-10
+
+All **87 rows** accepted: **54 behaviors + 33 recipes**. Catalogue: **173 core + 29 optional components**, all **163 historical names** accounted for as **130 exact names + 33 recipes**. Public exports/unique catalogue rows/recipe anchors are guarded by catalogue.spec.ts; source browser/native flows, installed tarball SSR/hydration/assets/tree-shaking and every documentation TSX example pass. Total: **379 tests / 56 compiled TSX**. API/CSS/docs checkup and clean completed after stage 20. No unresolved candidate, decor, partial or needed behavior remains within this roadmap; old props/engines are not promised by name equality.

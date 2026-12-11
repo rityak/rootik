@@ -211,3 +211,50 @@
   - DonutChart/WaffleChart принимают finite nonnegative quantities; invalid/negative — missing, не ноль. Shares нормализуются до суммирования; Waffle использует bounded largest-remainder allocation с input-order ties. Все исходные категории остаются в native legend/table даже при нулевой площади/числе клеток; visibility исключает их из текущего состава, сохраняя palette/preferences.
   - BulletChart/Gauge различают measurement, optional target и scale. Clamped geometry и native meter используют finite normalized domain, а summary/table/aria-valuetext получают исходное измерение через formatter. Missing не создаёт meter/measurement geometry. Bullet именует интервалы в static Legend; target не подменяет progress semantics.
   - Все пять API входят в core. SVG статичны и SSR-детерминированы, controls/table находятся отдельно от image plot; новые radial/scalar charts не требуют DOM observers, gradients/blur или runtime dependencies.
+
+## DEC-025 — Числовые распределения, sparse матрица и bounded hierarchy
+
+- **Статус:** принято в реализации этапа 16 согласованной roadmap
+- **Суть:**
+  - Histogram использует numeric X и count Y. Explicit edges строго возрастают, [from,to), последний закрыт справа; auto edges bounded/deduplicated, равные samples дают singleton impulse. Raw sample table сохраняет missing/outside evidence.
+  - ScatterChart строит независимые XY domains только по полным finite pairs. Clipping не перемещает точки на края; исходные coordinates остаются в таблице. Point IDs глобально уникальны, pointer nearest имеет pixel threshold и input-order ties. Accepted active/visibility отделены от данных.
+  - Heatmap — native sparse table с headers и числовым текстом поверх discrete semantic intensity. Optional native buttons имеют separate focus/active, roving/RTL и repair при удалении. Duplicate/orphan coordinates и превышение maxCells дают явную ошибку.
+  - Treemap валидирует bounded iterative hierarchy (IDs/cycles/depth/nodes), вычисляет scaled weights из nonnegative leaves и статический slice/dice. Наличие children определяет branch даже при пустом массиве; branch value игнорируется. Full paths/zero/missing сохраняются вне SVG, top-level Legend и positive-leaf inspection используют стабильные IDs.
+  - Все четыре API входят в core без новых runtime deps, gradients/blur/clock. Numeric plots переиспользуют measured dimensions с cleanup; matrix/hierarchy не требуют дополнительных observers.
+
+## DEC-026 — Native media, единый OTP control и локальный QR
+
+- **Статус:** принято в реализации этапа 17 согласованной roadmap
+- **Суть:**
+  - Avatar/Thumbnail сохраняют readable names/fallback; ошибка загрузки привязана к source/srcSet. Группы и галереи получают immutable unique IDs, overflow и selection остаются явными. Presence компонуется с Indicator.
+  - Lightbox использует текущий Modal, его portal/top-layer/focus lifecycle. View привязан к image ID, disabled элементы пропускаются, исчезнувший ID даёт первый доступный view без выдуманного accepted callback. Данных/сети/zoom engine в компоненте нет.
+  - PinInput — одно native text поле для OTP/autofill/paste/IME с canonical ASCII alphabet, full-length validity и current native form/reset ownership. Completion требует принятого user change; default/external/reset/rejection его не вызывают.
+  - QrCode кодирует непустой корректный Unicode в UTF-8/ECI 26, ECC L, версии 1–10 (до 270 bytes), Reed–Solomon/interleave и eight-mask selection. Over-limit/ill-formed input отклоняется целиком. Machine-readable paper/ink фиксированы white/black с quiet zone 4 modules; это формат данных, не новый theme color. SSR детерминирован; независимый ZXing подтвердил version/block/Unicode vectors.
+  - Семь API входят в core без новых runtime deps, blur/gradient/animation или скрытых глобальных listeners.
+
+## DEC-027 — Native code editing и typed flat schema
+
+- **Статус:** принято в реализации этапа 18 согласованной roadmap
+- **Суть:**
+  - CodeEditor сохраняет native textarea как единственный editing/form control. Декоративный gutter — один bounded text node (до 5000 строк), local scroll sync; Tab capture opt-in с Ctrl+M exit. Indentation requests восстанавливают selection только для принятого значения, не stale/rejected work. Native typing/IME/reset/readOnly/disabled остаются платформенными, IDE/parser/history engine не вводится.
+  - SchemaForm — native form из flat discriminated SchemaField, не произвольный JSON Schema. Typed scalar projection, bounded unique safe field names/options, current Field/controls, external sync errors/customValidity и optional canonical submit согласованы с native FormData/validity/disabled/reset. Checkbox false и number null имеют typed representation, native FormData сохраняет HTML string/omission semantics.
+  - useFormReset дополнен HTMLTextAreaElement без изменения общего lifecycle. Два новых API входят в core без runtime deps, глобальных shortcuts, blur/animation или async validation engine.
+
+## DEC-028 — Nonmodal desktop и достижимое обучение
+
+- **Статус:** принято в реализации этапа 19 согласованной roadmap
+- **Суть:**
+  - FloatingWindow использует local Portal/PortalScope, finite viewport-clamped rect, pointer draft/commit/cancel и keyboard move/resize. Accepted geometry независима от view clamp. Порядок окон задаёт приложение через activation/zIndex; global manager/focus trap не вводится. Opt-in focus/restoration сохраняет внешнее перемещение фокуса.
+  - Dock переиспользует Toolbar; separator — native hr. PowerButton показывает app-owned off/on/pending/error через native Button, не запускает connection/clock.
+  - HoverCard компонуется с Popover: hover/focus preview не забирает focus, click/Enter pin открывает interactive focus; delays/cancel/gap удерживают содержимое достижимым. Escape restoration подавляет немедленное повторное focus-preview. Timers освобождаются при close/disable/unmount.
+  - Tour получает bounded unique keyed steps и target functions. Live target geometry/outline обновляется RAF-batched observers с cleanup; missing/removed targets сохраняют navigation. Dialog nonmodal, existing positioner/dismissal/portals; focus/accepted step/target geometry разделены. Business navigation остаётся приложению.
+  - Шесть API входят в core без новых runtime deps, blur/gradient или глобального window manager.
+
+## DEC-029 — Статический artwork и CSS-only motion с точным текстом
+
+- **Статус:** принято в реализации финального этапа 20 согласованной roadmap
+- **Суть:**
+  - SvgArtwork — статические semantic/currentColor paths с named/decorative semantics. SvgBackdrop использует запечённые static SVG masks; SvgSurface компонуется с текущим Surface и не добавляет blur. Minimal/reduced-transparency/forced colors убирают background decor, сохраняя content.
+  - MotionLayer — native div с hidden/inert и optional CSS entrance, без deferred exit/geometry engine. RollingNumber сохраняет точный текущий finite/missing текст для accessibility и использует декоративные CSS digit tracks; SSR initial state статичен, clocks/tweens/timers отсутствуют.
+  - TextShimmer принимает string content и рисует semantic sheen только в rich. Provider scopes, независимые reduced preferences и forced colors сохраняют plain readable text/точные цифры без animation/gradient. QR paper/ink исключены из forced color remapping ради machine-readable контраста.
+  - Шесть API входят в core без runtime deps, live SVG filters или нового styling/animation engine. Полная roadmap закрывает 54 поведения + 33 recipes; exact names не обещают legacy props.

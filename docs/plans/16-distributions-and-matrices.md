@@ -1,7 +1,9 @@
 # Stage 16 — Distributions & Matrices
 
-**Status:** Active  
-**Phase:** Implement  
+**Status:** Done
+
+**Phase:** Stage Checkup complete
+
 **Authorized:** полная последовательная [roadmap](component-completion-roadmap.md), продолжение 2026-12-10.
 
 ## Goal
@@ -32,3 +34,7 @@ src/telemetry: histogram(+private bins), scatter-chart, heatmap, treemap(+privat
 - Refs/native attributes, controlled/default ownership, dynamic resize/font/unmount, SSR/hydration and installed export/types/table interactions.
 - 360px/20px dark/light rich/minimal, independent reduced preferences, nested Provider и axis text bboxes; live Ladle/API/CSS/docs reviews.
 - Check/stories/browser/consumer, catalogue/ADR/baseline/roadmap/todo/memory и clean, затем группа 17. Цель не завершена до всех групп.
+
+## Acceptance — 2026-12-10
+
+319/319 browser, including 41 distribution scenarios; check/stories/installed tarball SSR/hydration/native flows and 46 compiled TSX pass. API/CSS/docs reviewed; DEC-025 and catalogue updated (152 core). Empty branch value no longer creates a leaf; generated axis labels are compact while raw tables remain exact. Live Ladle desktop and 360px/20px light/minimal/reduced: no page/console errors or document overflow; numeric X labels do not overlap. Clean completed, owned Ladle stopped. Continue stage 17; 21 behaviors remain.

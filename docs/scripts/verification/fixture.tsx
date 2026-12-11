@@ -1,17 +1,22 @@
-import { DistributionChartsDemo } from "../../../src/stories/distribution-charts-demo";
-import { DistributionChartsFixture } from "./distribution-charts-fixture";
 import { ApplicationServicesDemo } from "../../../src/stories/application-services-demo";
+import { ArtworkMotionDemo } from "../../../src/stories/artwork-motion-demo";
 import { ChartFamiliesDemo } from "../../../src/stories/chart-families-demo";
 import { CollectionsDemo } from "../../../src/stories/collections-demo";
 import { ColorControlsDemo } from "../../../src/stories/color-controls-demo";
 import { CompositionChartsDemo } from "../../../src/stories/composition-charts-demo";
+import { CompositionCompatibilityDemo } from "../../../src/stories/composition-compatibility-demo";
 import { ContentSignalsDemo } from "../../../src/stories/content-signals-demo";
 import { DataWorkspaceDemo } from "../../../src/stories/data-workspace-demo";
 import { DesktopActionsDemo } from "../../../src/stories/desktop-actions-demo";
+import { DesktopEnvironmentDemo } from "../../../src/stories/desktop-environment-demo";
+import { DistributionChartsDemo } from "../../../src/stories/distribution-charts-demo";
+import { EditorsDemo } from "../../../src/stories/editors-demo";
 import { ExtendedFormsDemo } from "../../../src/stories/extended-forms-demo";
+import { MediaDemo } from "../../../src/stories/media-demo";
 import { ChartContracts } from "./chart-families-fixture";
 import { CollectionsContracts } from "./collections-fixture";
 import { CompositionChartsFixture } from "./composition-charts-fixture";
+import { DistributionChartsFixture } from "./distribution-charts-fixture";
 import { Stage8Contracts } from "./stage8-fixture";
 import "../../../src/styles/styles.css";
 import "../../../src/fonts/fonts.css";
@@ -396,11 +401,31 @@ createRoot(document.getElementById("root") as HTMLElement).render(
     <RootikProvider
       mode={params.get("mode") === "light" ? "light" : "dark"}
       clarity={params.get("clarity") === "minimal" ? "minimal" : "rich"}
-      density={params.get("density") === "compact" ? "compact" : "default"}
+      density={
+        params.get("density") === "compact"
+          ? "compact"
+          : params.get("density") === "comfortable"
+            ? "comfortable"
+            : "default"
+      }
+      dir={params.get("direction") === "rtl" ? "rtl" : undefined}
       fontSize={Number(params.get("font")) || 13}
       style={{ minHeight: "100vh", padding: scenario === "matrix" ? 0 : "1em", boxSizing: "border-box" }}
     >
-      {scenario === "distribution-contracts" ? (
+      {scenario === "compatibility" ? (
+        <CompositionCompatibilityDemo
+          chrome={params.get("chrome") === "flush" ? "flush" : "framed"}
+          width={params.get("container") ?? undefined}
+        />
+      ) : scenario === "artwork-motion" ? (
+        <ArtworkMotionDemo />
+      ) : scenario === "desktop-environment" ? (
+        <DesktopEnvironmentDemo />
+      ) : scenario === "editors" ? (
+        <EditorsDemo />
+      ) : scenario === "media" ? (
+        <MediaDemo />
+      ) : scenario === "distribution-contracts" ? (
         <DistributionChartsFixture />
       ) : scenario === "distribution-charts" ? (
         <DistributionChartsDemo />

@@ -7,7 +7,7 @@ import { useChartDimensions } from "./chart-dimensions";
 import { chartBounds, chartRatio, chartTone } from "./chart-model";
 import { finiteNumeric } from "./histogram-model";
 import { Legend } from "./legend";
-import { NumericAxes, numericLayout, numericTicks } from "./numeric-chart";
+import { NumericAxes, numericLayout, numericTicks, numericTickText } from "./numeric-chart";
 import type { TelemetryTone } from "./sparkline";
 
 export interface ScatterChartPoint {
@@ -126,7 +126,9 @@ export function ScatterChart({
     yTicks = numericTicks(yBounds.min, yBounds.max);
   const xText = (value: number) => `${formatX(value)}${xUnit ? ` ${xUnit}` : ""}`;
   const yText = (value: number) => `${formatY(value)}${yUnit ? ` ${yUnit}` : ""}`;
-  const box = numericLayout(width, plotHeight, fontSize, yTicks.map(yText), showGrid);
+  const axisX = (value: number) => `${numericTickText(value, formatX)}${xUnit ? ` ${xUnit}` : ""}`;
+  const axisY = (value: number) => `${numericTickText(value, formatY)}${yUnit ? ` ${yUnit}` : ""}`;
+  const box = numericLayout(width, plotHeight, fontSize, yTicks.map(axisY), showGrid);
   const xAt = (value: number) => box.left + chartRatio(value, xBounds.min, xBounds.max) * box.width;
   const yAt = (value: number) => box.top + (1 - chartRatio(value, yBounds.min, yBounds.max)) * box.height;
   const points = complete
@@ -143,7 +145,16 @@ export function ScatterChart({
     `${point.seriesLabel} — ${point.label ?? point.id}: X ${xText(point.x)}, Y ${yText(point.y)}`;
   const announcement = active ? describe(active) : "";
   const keyboard = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!interactive || !hasData) return;
+    if (
+      !interactive ||
+      !hasData ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
     const position = points.findIndex((point) => point.id === active?.id);
     let next: number;
     if (event.key === "Home") next = 0;
@@ -244,8 +255,8 @@ export function ScatterChart({
                   yTicks={yTicks}
                   xAt={xAt}
                   yAt={yAt}
-                  formatX={xText}
-                  formatY={yText}
+                  formatX={axisX}
+                  formatY={axisY}
                   box={box}
                   fontSize={fontSize}
                 />
