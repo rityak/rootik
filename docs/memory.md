@@ -1,10 +1,12 @@
 # Memory (Контекст проекта)
 
-Полная roadmap недостающего каталога завершена 2026-12-10 на `reload`; этапы 0–24 Done. [Этап 22 — качественный аудит каталога](plans/22-catalogue-quality-audit.md) завершён 2026-12-11; его A5-02 исправлен в этапе 23, остальные findings не закрывались. Архитектурные решения — DEC-001–DEC-029; правила — docs/rules.md.
+Полная roadmap недостающего каталога завершена 2026-12-10 на `reload`; этапы 0–25 Done. [Этап 22 — качественный аудит каталога](plans/22-catalogue-quality-audit.md) завершён 2026-12-11; его A5-02 исправлен в этапе 23, остальные findings не закрывались. Архитектурные решения — DEC-001–DEC-029; правила — docs/rules.md.
 
 ## Текущий контекст
 
-[Этап 24 — релиз 2.0.0](plans/24-release-2.0.0.md) завершён: [PR #75](https://github.com/rityak/rootik/pull/75) перенёс `reload` в `main`; [GitHub Release v2.0.0](https://github.com/rityak/rootik/releases/tag/v2.0.0) запустил успешный OIDC publish. [npm rootik@2.0.0](https://www.npmjs.com/package/rootik/v/2.0.0), `latest=2.0.0`, release/gitHead `b0808b3c776c484f6b0e9a4877a91e3f71e1c47f`. CI candidate и main прошли, публичный tarball integrity/provenance и 192 dist hashes совпали; обычный npm install + React 19 SSR/CSS smoke прошёл. В release scope runtime API не менялся; финальный docs-only checkup идёт после тега. Новый implementation scope не открыт.
+[Этап 25 — документация для ИИ-агентов](plans/25-ai-agent-documentation.md) завершён: [короткое consumer-руководство](guides/ai-agents.md) и [llms.txt](../llms.txt), ссылки из README/каталога; индекс включён в npm `files` для следующей публикации. Check/stories/installed consumer (59 TSX) прошли; ссылки и пакет проверены, созданные артефакты удалены. Нового runtime scope нет.
+
+[Этап 24 — релиз 2.0.0](plans/24-release-2.0.0.md) завершён: [PR #75](https://github.com/rityak/rootik/pull/75) перенёс `reload` в `main`; [GitHub Release v2.0.0](https://github.com/rityak/rootik/releases/tag/v2.0.0) запустил успешный OIDC publish. [npm rootik@2.0.0](https://www.npmjs.com/package/rootik/v/2.0.0), `latest=2.0.0`, release/gitHead `b0808b3c776c484f6b0e9a4877a91e3f71e1c47f`. CI candidate и main прошли, публичный tarball integrity/provenance и 192 dist hashes совпали; обычный npm install + React 19 SSR/CSS smoke прошёл. В release scope runtime API не менялся; финальный отчёт сохранён docs-only коммитом `67729ad` после тега.
 
 [Этап 23 — совместимость](plans/23-component-composition-compatibility.md) завершён. [Карта](guides/component-compatibility.md) классифицирует 173 core + общий контракт 29 icons; [Composition Compatibility Lab](../src/stories/composition-compatibility.stories.tsx) показывает 24 реальные композиции. [Результаты и snapshots](reference/component-compatibility-results.md), [accepted review](reference/component-compatibility-review.md).
 

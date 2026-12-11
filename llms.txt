@@ -1,0 +1,18 @@
+# Rootik
+
+> React 19 UI kit для панелей, dashboards и desktop-приложений. Нативный CSS, TypeScript, без обязательных runtime-зависимостей кроме React / React DOM.
+
+Начни с руководства для ИИ-агентов. Строй интерфейс снизу вверх: тема → поверхности → layout → компоненты. Бизнес-логика и данные принадлежат приложению. Используй публичные импорты `rootik` и `rootik/styles.css`; проверяй props по декларациям установленной версии. Ссылки ниже ведут на исходные Markdown-файлы репозитория в main; для фиксированной версии используй соответствующий release tag.
+
+## Руководство
+
+- [Rootik для ИИ-агентов](https://raw.githubusercontent.com/rityak/rootik/main/docs/guides/ai-agents.md): короткие правила разработки приложения, подключение и пример.
+- [Подключение и каталог API](https://raw.githubusercontent.com/rityak/rootik/main/docs/guides/getting-started.md): компоненты и ссылки на подробные разделы.
+
+## По задаче
+
+- [Темы и композиция](https://raw.githubusercontent.com/rityak/rootik/main/docs/guides/theming-and-composition.md): Provider, токены, каркас, controlled state.
+- [Формы и выбор](https://raw.githubusercontent.com/rityak/rootik/main/docs/guides/forms-and-selection.md): binding полей, валидация, picker state.
+- [Совместимость компонентов](https://raw.githubusercontent.com/rityak/rootik/main/docs/guides/component-compatibility.md): hosts, slots и HTML-вложенность.
+- [Рецепты композиции](https://raw.githubusercontent.com/rityak/rootik/main/docs/guides/composition-recipes.md): готовые паттерны на публичном API.
+- [Оверлеи и SSR](https://raw.githubusercontent.com/rityak/rootik/main/docs/guides/overlays-and-ssr.md): порталы, focus, клиентская граница и требования браузера.

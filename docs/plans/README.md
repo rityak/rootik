@@ -4,9 +4,11 @@
 
 ## Текущий статус
 
-Этапы 0–24 завершены; Rootik 2.0.0 выпущен в GitHub и npm (`latest`). Новый implementation scope не открыт. [Оставшиеся audit findings](../reference/component-quality-audit-summary.md) требуют отдельного поручения; A5-02 исправлен этапом 23.
+Этапы 0–25 завершены; Rootik 2.0.0 выпущен в GitHub и npm (`latest`), руководство для ИИ-агентов и `llms.txt` оформлены. Нового runtime scope нет. [Оставшиеся audit findings](../reference/component-quality-audit-summary.md) требуют отдельного поручения; A5-02 исправлен этапом 23.
 
 ## Завершённые этапы
+
+- [Stage 25 — AI agent documentation](25-ai-agent-documentation.md) — **Done**, краткое consumer-руководство, `llms.txt`, навигация, 59 compiled TSX и проверка состава пакета.
 
 - [Stage 24 — Release 2.0.0](24-release-2.0.0.md) — **Done**, main/PR/CI, GitHub Release, npm latest/provenance и публичная установка подтверждены.
 

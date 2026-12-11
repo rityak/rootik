@@ -2,6 +2,8 @@
 
 Dark-first React UI toolkit (**2.x**): Vite library build, TypeScript, plain CSS, zero runtime dependencies besides React.
 
+For AI agents building applications: start with the [concise Rootik guide](https://github.com/rityak/rootik/blob/main/docs/guides/ai-agents.md). [llms.txt](https://github.com/rityak/rootik/blob/main/llms.txt) links to the guide and focused API documentation.
+
 ## Requirements
 
 - [Bun](https://bun.sh) (`packageManager` in `package.json`)
