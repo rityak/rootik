@@ -36,3 +36,7 @@
 @import "../telemetry/target-charts.css";
 @import "../telemetry/numeric-charts.css";
 @import "../telemetry/matrix-charts.css";
+@import "../media/media.css";
+@import "../editors/editors.css";
+@import "../desktop/desktop.css";
+@import "../decor/decor.css";

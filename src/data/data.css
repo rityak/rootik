@@ -321,6 +321,12 @@
     line-height: 1.4;
   }
 
+  /* Auto table layout must reserve usable editing space rather than shrink
+     percentage-width field shells to the column header's short text. */
+  .rk-table-td :where(.rk-input-shell, .rk-select-shell, .rk-picker) {
+    min-width: calc(var(--rk-font-size) * 8);
+  }
+
   .rk-table[data-rk-compact="true"] .rk-table-th,
   .rk-table[data-rk-compact="true"] .rk-table-td {
     padding: var(--rk-space-1) var(--rk-space-3);

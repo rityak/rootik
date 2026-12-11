@@ -3,7 +3,7 @@
 **Дата:** 2026-12-10  
 **Текущая версия:** рабочее дерево `reload`, 2.0.0 в разработке  
 **База сравнения:** релиз `v1.0.0`, commit `a6a114a`  
-**Этапы 8–15:** реализованы данные/формы, меню/коллекции, цветовые и временные контролы, сервисы навигации, категории/линии и состав/цели графиков. Этап 15 принят по [плану](plans/15-composition-and-targets.md): 278 browser / 43 compiled TSX, installed consumer и live Ladle. Все [33 рецепта](guides/composition-recipes.md) проверены. Полная последовательность остаётся активной в [roadmap](plans/component-completion-roadmap.md).
+**Этапы 8–20:** реализованы данные/формы, меню/коллекции, цветовые и временные контролы, сервисы навигации, категории/линии и состав/цели графиков. Этапы 16–17: распределения/матрицы и media/code entry; [план 17](plans/17-media-profiles-and-code-entry.md), source/installed/SSR, независимый QR decoder и 56 compiled TSX; весь каталог дополнен static artwork/motion — [план 20](plans/20-static-artwork-and-motion.md). Все [33 рецепта](guides/composition-recipes.md) проверены. Полная последовательность принята: 379 browser/format/catalogue и 56 TSX; [roadmap](plans/component-completion-roadmap.md) завершена.
 
 ## Как читать документ
 
@@ -24,19 +24,19 @@
 
 | Показатель | Количество |
 | --- | ---: |
-| Создано компонентов ядра, включая providers и составные части | 148 |
+| Создано компонентов ядра, включая providers и составные части | 173 |
 | Дополнительных компонентов в опциональном rootik/icons | 29 |
-| Всего уникальных созданных компонентов core + optional icons | 177 |
+| Всего уникальных созданных компонентов core + optional icons | 202 |
 | Публичных компонентных имён в релизе 1.0.0 | 163 |
-| Релизных имён, совпадающих с нынешними экспортами | 105 |
-| Остальных релизных имён, разобранных ниже | 58 |
+| Релизных имён, совпадающих с нынешними экспортами | 130 |
+| Остальных релизных имён, разобранных ниже | 33 |
 | Из них: нужно | 0 |
 | Из них: частично | 0 |
 | Из них: рецепт | 33 |
-| Из них: кандидат | 19 |
-| Из них: декор | 6 |
+| Из них: кандидат | 0 |
+| Из них: декор | 0 |
 
-Типы, hooks, обычные функции и константы не считаются компонентами. Иконки не включены в 148 компонентов ядра. Private Picker/PortalScope/MenuContext, story-компоненты и внутренние render helpers не образуют отдельный публичный каталог.
+Типы, hooks, обычные функции и константы не считаются компонентами. **29 optional icon adapters** не включены в 173 core; core `Icon` и `IconProvider` уже входят в эти 173. Private Picker/PortalScope/MenuContext, story-компоненты и внутренние render helpers не образуют отдельный публичный каталог.
 
 В таблицах «В 1.0» отмечается **только точное совпадение имени**. Другие релизные соответствия находятся сразу под созданными компонентами той же категории. Каждый текущий публичный UI-компонент core и каждое релизное имя учтены ровно один раз. Это ревизия наличия и роли компонентов; совместимость каждой пропсы и каждого поведения 1.0 отдельно не заявляется.
 
@@ -44,20 +44,20 @@
 
 | Категория | Уже создано в core | Релизных имён для отдельного разбора |
 | --- | ---: | ---: |
-| [Тема, фон и поверхности](#foundation) | 6 | 8 |
+| [Тема, фон и поверхности](#foundation) | 10 | 4 |
 | [Раскладка и прокрутка](#layout) | 10 | 6 |
-| [Каркас приложения и навигация](#shell) | 15 | 9 |
+| [Каркас приложения и навигация](#shell) | 18 | 6 |
 | [Текст, типографика и документация](#typography) | 12 | 1 |
-| [Контент, списки и сигналы](#content) | 16 | 6 |
-| [Кнопки и действия](#actions) | 5 | 2 |
-| [Формы, ввод и выбор](#forms) | 26 | 9 |
+| [Контент, списки и сигналы](#content) | 18 | 4 |
+| [Кнопки и действия](#actions) | 6 | 1 |
+| [Формы, ввод и выбор](#forms) | 27 | 8 |
 | [Загрузка, измерения и состояния данных](#feedback) | 7 | 0 |
-| [Оверлеи, меню и уведомления](#overlays) | 18 | 5 |
+| [Оверлеи, меню и уведомления](#overlays) | 20 | 3 |
 | [Таблицы, вкладки и структуры данных](#data) | 19 | 0 |
-| [Графики и телеметрия](#charts) | 12 | 4 |
+| [Графики и телеметрия](#charts) | 16 | 0 |
 | [Иконки](#icons) | 2 | 0 |
-| [Изображения, профили и обмен данными](#media) | 0 | 6 |
-| [Редакторы и генераторы интерфейса](#editors) | 0 | 2 |
+| [Изображения, профили и обмен данными](#media) | 6 | 0 |
+| [Редакторы и генераторы интерфейса](#editors) | 2 | 0 |
 
 <a id="foundation"></a>
 
@@ -73,6 +73,10 @@
 | [Surface](../src/primitives/surface.tsx) | Поверхность заданного материала, padding, границы и радиуса; без накопления вложенных blur. | Другое/новое имя |
 | [ColorPicker](../src/controls/color-picker.tsx) | Native chooser, strict OKLCH/hex/rgb draft и alpha/channels; accepted CSS value в native форме, controlled/reset/required. | То же имя |
 | [ColorSwatches](../src/controls/color-swatches.tsx) | Именованная палитра на native RadioGroup; stable IDs, alpha preview, labels/keyboard/required и invalid options. | То же имя |
+| [SvgArtwork](../src/decor/artwork.tsx) | Static semantic circuit/grid/orbit paths, named/decorative SVG, no filter/geometry engine. | То же имя |
+| [SvgBackdrop](../src/decor/artwork.tsx) | Baked static SVG masks, pointer-inert semantic backdrop; minimal/reduced-transparency fallback. | То же имя |
+| [SvgSurface](../src/decor/artwork.tsx) | Existing Surface composition with baked decorative background and foreground content; no extra blur. | То же имя |
+| [MotionLayer](../src/decor/motion.tsx) | Native hidden/inert preserves child state, optional CSS entrance; no deferred lifecycle. | То же имя |
 
 Сопоставление с остальными компонентами релиза:
 
@@ -82,10 +86,6 @@
 | [Scope](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/theme/provider.tsx) | Рецепт | Локальное оформление вложенной области. Базовый сценарий покрывает вложенный RootikProvider. [Проверяемый рецепт](guides/composition-recipes.md#scope). |
 | [Card](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/card.tsx) | Рецепт | Контейнер содержимого. Surface, Stack, Heading; отдельное карточное семейство не требуется. [Проверяемый рецепт](guides/composition-recipes.md#card). |
 | [ChartPanel](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/charts/chart-panel.tsx) | Рецепт | Панель графика с заголовком/действиями. Surface, SectionHeader и AreaChart; новый контейнер не обязателен. [Проверяемый рецепт](guides/composition-recipes.md#chart-panel). |
-| [SvgArtwork](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/layout/svg-artwork.tsx) | Декор | Декоративная SVG-композиция. Старую генерацию геометрии не переносить автоматически. |
-| [SvgBackdrop](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/layout/svg-backdrop.tsx) | Декор | Старый SVG-фон. Основной фон даёт Backdrop; дополнительные рисунки оценивать заново. |
-| [SvgSurface](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/layout/svg-surface.tsx) | Декор | Старая декоративная поверхность. Surface закрывает основу; прежний border/geometry engine не переносится. |
-| [MotionLayer](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/motion/layer.tsx) | Декор | Анимационный слой переходов/раскладки. Отдельного API нет; нужен сценарий с minimal/reduced motion. |
 
 <a id="layout"></a>
 
@@ -140,6 +140,9 @@
 | [Breadcrumbs](../src/navigation/breadcrumbs.tsx) | Цепочка разделов: nav/ol, настоящие ссылки и текущий пункт. | То же имя |
 | [Pagination](../src/navigation/pagination.tsx) | Страницы с ограниченным числом кнопок, bounds и реальными href. | То же имя |
 | [Stepper](../src/navigation/stepper.tsx) | Статические или интерактивные шаги со статусами и адаптацией в узком контейнере. | То же имя |
+| [FloatingWindow](../src/desktop/floating-window.tsx) | Nonmodal Portal window, finite bounds, pointer draft/commit/cancel, keyboard handles, accepted rect and app-owned activation/zIndex. | То же имя |
+| [Dock](../src/navigation/dock.tsx) | Toolbar composition with native roving/RTL/disabled actions and local overflow. | То же имя |
+| [DockSeparator](../src/navigation/dock.tsx) | Native hr separator in Dock with logical orientation. | То же имя |
 
 Сопоставление с остальными компонентами релиза:
 
@@ -151,9 +154,6 @@
 | [TitleBar](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/layout/chrome.tsx) | Рецепт | Оконная шапка. TopBar с WindowControls и drag region. [Проверяемый рецепт](guides/composition-recipes.md#title-bar). |
 | [Splitter](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/layout/splitter.tsx) | Рецепт | Две изменяемые панели. SplitPane поддерживает pointer/keyboard resize; проценты/storage старого API не обещаются. [Проверяемый рецепт](guides/composition-recipes.md#splitter). |
 | [ResizablePanel](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/layout/resizable-panel.tsx) | Рецепт | Изменяемая область. Двухпанельный сценарий есть в SplitPane; самостоятельная кромка/многопанельность отдельно. [Проверяемый рецепт](guides/composition-recipes.md#resizable-panel). |
-| [FloatingWindow](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/layout/floating-window.tsx) | Кандидат | Перемещаемое немодальное окно с заголовком и закрытием. Нужен сценарий нескольких окон, viewport bounds и keyboard move. |
-| [Dock](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/navigation/dock.tsx) | Кандидат | Панель закреплённых приложений/действий. Для обычной навигации есть NavRail/BottomBar; специального desktop-паттерна нет. |
-| [DockSeparator](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/navigation/dock.tsx) | Кандидат | Часть Dock. Рассматривать с Dock; базовую геометрию уже может дать Divider. |
 
 <a id="typography"></a>
 
@@ -206,6 +206,8 @@
 | [RelativeTime](../src/content/relative-time.tsx) | Относительное время с явным now, UTC title и общим opt-in clock. | То же имя |
 | [Timer](../src/content/timer.tsx) | Elapsed/countdown с explicit referenceTime, pause/resume/reset/onEnd once; общий visibility-aware clock и SSR. | То же имя |
 | [Indicator](../src/feedback/indicator.tsx) | Anchored count/dot на Badge/StatusDot: max/zero/labels, logical corners/RTL и circle overlap; native child action сохраняется. | То же имя |
+| [RollingNumber](../src/decor/motion.tsx) | Exact finite/missing accessible text and decorative CSS digit tracks; deterministic SSR, no timers. | То же имя |
+| [TextShimmer](../src/decor/motion.tsx) | Semantic CSS sheen on string contents; plain text for minimal/reduced/forced colors. | То же имя |
 
 Сопоставление с остальными компонентами релиза:
 
@@ -215,8 +217,6 @@
 | [Item](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/data/item.tsx) | Рецепт | Универсальная строка. Базовую композицию предоставляет ListRow. [Проверяемый рецепт](guides/composition-recipes.md#item). |
 | [ItemGroup](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/data/item.tsx) | Рецепт | Группа строк. List, заголовки и разделители. [Проверяемый рецепт](guides/composition-recipes.md#item-group). |
 | [Nest](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/card.tsx) | Рецепт | Вложенный контент/отступ. Stack/Box и секции; не заменяет будущую tree semantics. [Проверяемый рецепт](guides/composition-recipes.md#nest). |
-| [RollingNumber](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/rolling-number.tsx) | Декор | Анимированное изменение числа. Text уже есть; эффект оценивать отдельно. |
-| [TextShimmer](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/text-shimmer.tsx) | Декор | Мерцание текста. Отдельного API нет; нужен сценарий с reduced-motion fallback. |
 
 <a id="actions"></a>
 
@@ -231,12 +231,12 @@
 | [ButtonGroup](../src/controls/button-group.tsx) | Смежная группа кнопок с общей геометрией и обычным Tab-порядком. | То же имя |
 | [SplitButton](../src/controls/split-button.tsx) | Основное действие и отдельный trigger существующего Menu. | То же имя |
 | [CopyButton](../src/controls/copy-button.tsx) | Clipboard-действие с pending/success/error и защитой от устаревших async результатов. | То же имя |
+| [PowerButton](../src/controls/power-button.tsx) | Native Button off/on/pending/error presentation; application owns connection and transitions. | То же имя |
 
 Сопоставление с остальными компонентами релиза:
 
 | Компонент релиза | Статус | Задача, текущая опора и что остаётся |
 | --- | --- | --- |
-| [PowerButton](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/controls/power-button.tsx) | Кандидат | Крупное действие подключения/питания. Button active/loading покрывает основу; специальную графику определяет экран. |
 | [ConfirmButton](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/controls/button.tsx) | Рецепт | Подтверждение действия. Button и Modal; готового специализированного wrapper нет. [Проверяемый рецепт](guides/composition-recipes.md#confirm-button). |
 
 <a id="forms"></a>
@@ -273,6 +273,7 @@
 | [DatePicker](../src/controls/date-picker.tsx) | ISO date input с отдельным draft, native validity и компактным календарным Popover. | Другое/новое имя |
 | [DateRange](../src/controls/date-range.tsx) | Пара date-only границ с preset, проверкой порядка/полноты и двумя именами формы. | То же имя |
 | [RangeSlider](../src/controls/range-slider.tsx) | Два native range thumb с общим step base, ordered bounds и FormData. | То же имя |
+| [PinInput](../src/controls/pin-input.tsx) | Один native OTP input: paste/autofill/IME, canonical value, full-length validity, controlled/reset/fieldset и accepted completion. | То же имя |
 
 Сопоставление с остальными компонентами релиза:
 
@@ -286,7 +287,6 @@
 | [ChoiceCards](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/controls/choice.tsx) | Рецепт | Одиночный выбор. RadioGroup/SegmentedControl и текущие поверхности вместо старого карточного оформления. [Проверяемый рецепт](guides/composition-recipes.md#choice-cards). |
 | [CheckboxCards](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/controls/choice.tsx) | Рецепт | Множественный выбор. CheckboxGroup и собственное содержимое строки. [Проверяемый рецепт](guides/composition-recipes.md#checkbox-cards). |
 | [ChipGroup](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/controls/choice.tsx) | Рецепт | Компактные варианты выбора. Текущие selection controls; отдельная стилистика не переносится. [Проверяемый рецепт](guides/composition-recipes.md#chip-group). |
-| [PinInput](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/controls/pin-input.tsx) | Кандидат | OTP/PIN-ввод с keyboard/paste/autocomplete контрактом. Native Input уже позволяет простой одноразовый код. |
 
 <a id="feedback"></a>
 
@@ -330,6 +330,8 @@
 | [MenuRadioItem](../src/overlays/menu-radio.tsx) | Menuitemradio с checked/disabled, единственным value change и closeOnSelect. | То же имя |
 | [Menubar](../src/overlays/menubar.tsx) | Desktop bar с roving focus и одной открытой value, переключением roots и Tab exit. | То же имя |
 | [MenubarMenu](../src/overlays/menubar.tsx) | Именованный пункт Menubar с popup Menu, keyboard first/last entry и hover switching. | То же имя |
+| [HoverCard](../src/overlays/hover-card.tsx) | Popover preview with gap/focus timers, explicit pin/interactive focus and safe dismissal/cleanup. | То же имя |
+| [Tour](../src/overlays/tour.tsx) | Bounded keyed steps, live/missing targets, static outline/position, nonmodal focus/navigation and cleanup. | То же имя |
 
 Сопоставление с остальными компонентами релиза:
 
@@ -338,8 +340,6 @@
 | [Dialog](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/overlays/dialog.tsx) | Рецепт | Базовая модалка представлена Modal; совместимость старых props не обещается. [Проверяемый рецепт](guides/composition-recipes.md#dialog). |
 | [Toaster](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/overlays/toast.tsx) | Рецепт | Уведомления представлены ToastProvider/useToast. [Проверяемый рецепт](guides/composition-recipes.md#toaster). |
 | [MenuCheckboxItem](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/navigation/menu.tsx) | Рецепт | MenuItem selected уже предоставляет checkbox semantics. [Проверяемый рецепт](guides/composition-recipes.md#menu-checkbox-item). |
-| [HoverCard](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/overlays/hover-card.tsx) | Кандидат | Расширенная карточка по hover/focus с интерактивным содержимым. Tooltip/Popover дают части задачи, общий lifecycle отсутствует. |
-| [Tour](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/overlays/tour.tsx) | Кандидат | Пошаговое обучение с привязкой к элементам и фокусом. Stepper сам не подсвечивает целевые элементы. |
 
 <a id="data"></a>
 
@@ -391,15 +391,12 @@
 | [BulletChart](../src/telemetry/bullet-chart.tsx) | Измерение, цель и именованные интервалы на общей шкале; clamped geometry сохраняет исходные значения в тексте/таблице, finite native meter и missing state. | То же имя |
 | [Gauge](../src/telemetry/gauge.tsx) | Статическая полукруглая шкала с needle/target, finite/reversed/equal bounds, native measurement semantics и исходными значениями независимо от clipping. | То же имя |
 | [WaffleChart](../src/telemetry/waffle-chart.tsx) | Дискретный состав с ограниченным числом клеток, deterministic largest-remainder allocation, native Legend и таблицей исходных величин через formatValue. | То же имя |
+| [Histogram](../src/telemetry/histogram.tsx) | Numeric bins/counts, nonuniform explicit edges, singleton impulse, bounded auto edges, raw sample evidence и accepted inspection. | То же имя |
+| [Heatmap](../src/telemetry/heatmap.tsx) | Native sparse matrix, readable values/intensity, coordinates/budget validation, optional roving/RTL/focus repair и accepted active cell. | То же имя |
+| [ScatterChart](../src/telemetry/scatter-chart.tsx) | Independent finite XY pairs, clipping без edge invention, nearest pointer/input-order inspection, Legend и raw table. | То же имя |
+| [Treemap](../src/telemetry/treemap.tsx) | Bounded hierarchy, scaled slice/dice, leaf weights/full paths, top-level visibility, zero/missing и optional inspection. | То же имя |
 
-Сопоставление с остальными компонентами релиза:
-
-| Компонент релиза | Статус | Задача, текущая опора и что остаётся |
-| --- | --- | --- |
-| [Histogram](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/charts/charts.tsx) | Кандидат | Распределение значений по интервалам. |
-| [Heatmap](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/charts/heatmap.tsx) | Кандидат | Матрица значений/интенсивности по двум осям. |
-| [ScatterChart](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/charts/scatter-chart.tsx) | Кандидат | Точки по независимым X/Y-значениям для корреляций. |
-| [Treemap](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/charts/part-charts.tsx) | Кандидат | Иерархический состав площадями прямоугольников. |
+Все релизные имена этой категории представлены; новый контракт описан в [руководстве](guides/distributions-and-matrices.md).
 
 <a id="icons"></a>
 
@@ -452,31 +449,27 @@
 
 ## Изображения, профили и обмен данными
 
-Публичных компонентов этой категории в текущем core пока нет.
-
-Сопоставление с остальными компонентами релиза:
-
-| Компонент релиза | Статус | Задача, текущая опора и что остаётся |
+| Компонент | Назначение и текущая граница | В 1.0 |
 | --- | --- | --- |
-| [Avatar](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/display.tsx) | Кандидат | Изображение/инициалы профиля, fallback и presence. |
-| [AvatarGroup](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/display.tsx) | Кандидат | Группа профилей с перекрытием и overflow. |
-| [Thumbnail](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/image-grid.tsx) | Кандидат | Компактное превью изображения с fallback и выбранным состоянием. |
-| [ImageGrid](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/image-grid.tsx) | Кандидат | Сетка медиа с согласованными размерами/выбором. |
-| [Lightbox](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/lightbox.tsx) | Кандидат | Крупный просмотр медиа с навигацией, фокусом и закрытием. |
-| [QrCode](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/qr-code.tsx) | Кандидат | QR-представление текста/конфигурации; алгоритм и доступная подпись требуют отдельного решения. |
+| [Avatar](../src/media/avatar.tsx) | Named image/Unicode initials и source-keyed error fallback; presence компонуется с Indicator. | То же имя |
+| [AvatarGroup](../src/media/avatar.tsx) | Keyed native list, bounded visible people и truthful overflow count. | То же имя |
+| [Thumbnail](../src/media/thumbnail.tsx) | Native figure/img/caption, alt, cover/contain и source-keyed fallback. | То же имя |
+| [ImageGrid](../src/media/image-grid.tsx) | Responsive keyed media list, optional native selection/actions и disabled items. | То же имя |
+| [Lightbox](../src/media/lightbox.tsx) | Modal image viewer, stable IDs, keyboard/RTL, disabled/removal/rejection и native focus return. | То же имя |
+| [QrCode](../src/media/qr-code.tsx) | Local UTF-8/ECI, ECC L versions 1–10, quiet zone, bounded payload и independent decoder verification. | То же имя |
+
+Все релизные имена этой категории представлены; новый контракт — [media guide](guides/media-and-code-entry.md).
 
 <a id="editors"></a>
 
 ## Редакторы и генераторы интерфейса
 
-Публичных компонентов этой категории в текущем core пока нет.
-
-Сопоставление с остальными компонентами релиза:
-
-| Компонент релиза | Статус | Задача, текущая опора и что остаётся |
+| Компонент | Назначение и текущая граница | В 1.0 |
 | --- | --- | --- |
-| [CodeEditor](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/content/code-block.tsx) | Кандидат | Редактирование кода/конфигурации. CodeBlock отображает код, Textarea даёт ввод; полноценного editor-контракта нет. |
-| [SchemaForm](https://github.com/rityak/rootik/blob/a6a114ae90a8e7a62ce7c484d5eb580f2637c737/src/forms/schema-form.tsx) | Кандидат | Форма из описания полей. Field/Fieldset — кирпичики, schema/validation engine отсутствует. |
+| [CodeEditor](../src/editors/code-editor.tsx) | Native textarea, bounded line-number text/gutter, controlled/default text/reset, opt-in indentation and Tab escape; без IDE/parser engine. | То же имя |
+| [SchemaForm](../src/editors/schema-form.tsx) | Typed bounded flat field schema, scalar values, native controls/errors/validity/FormData/reset/disabled and optional canonical submit. | То же имя |
+
+Все релизные имена этой категории представлены; новый контракт — [guide](guides/editors-and-schema-forms.md).
 
 ## Дополнения этапа 8, которых не было в релизе
 
@@ -494,12 +487,12 @@ Calendar и DatePicker созданы в этапе 8 как date-only фунд�
 
 Старые low-level Floating и MenuContext исключены из компонентного счёта: в reload позиционирование и menu context приватные, Portal публичный. Старые hooks/format/virtual/selection helpers не объявляются восстановленными по одному факту наличия похожего компонента. Их публичность оценивается отдельно при необходимости.
 
-## Выводы для следующего выбора
+## Итог полной roadmap
 
-1. Состав/цели реализованы и приняты в этапе 15; следующий функциональный пул — распределения/матрицы. Весь остаток включён в [итеративную дорожную карту](plans/component-completion-roadmap.md).
-2. Осталось 25 поведенческих сценариев в категориях «Кандидат»/«Декор»; все 33 рецепта выполнены и проверены. Нулевые счётчики «Нужно»/«Частично» не завершают полную цель: оставшиеся группы явно включены в roadmap.
-3. Все 33 рецепта показаны в документации, скомпилированы против tarball и проверены через SSR/installed flows. Новый компонент нужен там, где появляется повторяемое поведение или семантика, а не только прежнее название.
-4. Кандидаты по media/auth, редакторам, специальным графикам и оконной среде сохранены в каталоге релизных возможностей; все эти группы включены в полную дорожную карту, их реализация ещё предстоит.
-5. Этап 8 реализован: таблица/дерево/фильтры, файлы/даты/диапазоны и JSON/логи/время. Актуальные результаты проверок указаны в [плане этапа](plans/08-data-workspace-and-extended-forms.md).
+Все 87 строк исходного остатка реализованы: 54 самостоятельных поведения и 33 проверяемых рецепта. Все 163 исторических UI-имени учтены ровно один раз: 130 совпадают с текущими экспортами, 33 покрыты скомпилированными/SSR/installed рецептами. Неразобранных кандидатов, декора, частичных и нужных сценариев нет.
+
+Каталог содержит 173 core + 29 optional компонентов; автоматическая [проверка учёта](scripts/verification/catalogue.spec.ts) сверяет exports, уникальные строки, точные соответствия и recipe anchors. Проверки поведения и ограничения нового API описаны в guide/плане каждой группы. Совпадение имени по-прежнему не обещает старых props или старого geometry/editor engine.
+
+За пределами принятого каталога остаются отдельные расширения: измеримая виртуализация, resize/reorder колонок и сложные time/timezone календари. Они требуют нового обсуждения/плана и не являются незакрытой частью этих 87 строк.
 
 Справочно: [состав и цели](guides/composition-and-targets.md), [подключение и API](guides/getting-started.md), [первое сравнение main/beta](reference/component-gap-analysis.md), [разбор перед этапом 8](reference/component-gap-analysis-stage-08.md).

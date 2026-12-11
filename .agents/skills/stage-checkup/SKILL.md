@@ -19,6 +19,8 @@ Run a full hygiene and verification pass at the end of every stage so the codeba
 2. **Audit `docs/todo.md`:**
    - Mark completed items `[x]`.
    - Remove obsolete scratch items and move unfinished follow-ups cleanly to the next stage or Backlog.
+   - For a Rootik component milestone, apply `.agents/plugins/rootik-agents/agents/component-auditor.md` to the changed components/compositions. Reuse the actual source/browser/consumer evidence; distinguish confirmed findings from missing AT/zoom/contrast verification. Use API/CSS specialists only for unresolved specialist questions. Do not substitute catalogue counts for quality acceptance.
+   - For a skills/docs-only milestone, validate the changed skill metadata, links and executable helpers as well as project-required baseline checks; do not pretend a new whole-kit accessibility audit ran.
 3. **Prune and promote `docs/memory.md`:**
    - Promote permanent architectural choices to `docs/decisions.md`.
    - Promote recurring engineering or workflow constraints to `docs/rules.md`.

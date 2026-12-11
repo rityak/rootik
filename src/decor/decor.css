@@ -1,0 +1,136 @@
+@layer rootik {
+  .rk-svg-artwork {
+    display: block;
+    width: 100%;
+    height: auto;
+    color: var(--rk-primary);
+  }
+  .rk-svg-backdrop {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-color: var(--rk-primary);
+    opacity: var(--rk-artwork-opacity, 0.18);
+    mask-size: cover;
+    mask-position: center;
+    mask-repeat: no-repeat;
+  }
+  .rk-svg-backdrop[data-rk-artwork="circuit"] {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360' fill='none'%3E%3Cpath d='M0 72H156L204 120H436L484 72H640M0 288H156L204 240H436L484 288H640M80 0V120L140 180V360M560 0V120L500 180V360M240 0V72H400V0M240 360V288H400V360M284 144H356V216H284Z' stroke='black'/%3E%3C/svg%3E");
+  }
+  .rk-svg-backdrop[data-rk-artwork="grid"] {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360' fill='none'%3E%3Cpath d='M0 60H640M0 120H640M0 180H640M0 240H640M0 300H640M80 0V360M160 0V360M240 0V360M320 0V360M400 0V360M480 0V360M560 0V360' stroke='black'/%3E%3C/svg%3E");
+  }
+  .rk-svg-backdrop[data-rk-artwork="orbits"] {
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360' fill='none'%3E%3Cpath d='M140 180a180 80 0 1 0 360 0a180 80 0 1 0-360 0M240 180a80 160 0 1 0 160 0a80 160 0 1 0-160 0M80 180H560M320 0V360' stroke='black'/%3E%3C/svg%3E");
+  }
+  .rk-svg-surface {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .rk-svg-surface-content {
+    position: relative;
+    min-width: 0;
+    z-index: 1;
+  }
+  .rk-motion-layer {
+    min-width: 0;
+  }
+  .rk-rolling-number {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+    font-family: var(--rk-font-mono);
+  }
+  .rk-number-digit {
+    display: inline-block;
+    height: 1em;
+    overflow: hidden;
+    vertical-align: -0.1em;
+    line-height: 1;
+  }
+  .rk-number-track {
+    display: inline-flex;
+    flex-direction: column;
+    transform: translateY(-50%);
+  }
+  .rk-number-track > span {
+    display: block;
+    height: 1em;
+    line-height: 1;
+  }
+  .rk-text-shimmer {
+    color: inherit;
+  }
+  @keyframes rk-enter {
+    from {
+      opacity: 0;
+      transform: translateY(0.35em);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes rk-number-roll {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-50%);
+    }
+  }
+  @keyframes rk-text-sheen {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-svg-backdrop {
+      display: none;
+    }
+    :scope[data-rk-clarity="rich"] .rk-motion-layer[data-rk-animate="true"] {
+      animation: rk-enter 240ms var(--rk-ease-out);
+    }
+    :scope[data-rk-clarity="rich"]
+      .rk-rolling-number[data-rk-animate="true"]
+      .rk-number-track[data-rk-changing="true"] {
+      animation: rk-number-roll 360ms var(--rk-ease-out);
+    }
+    :scope[data-rk-clarity="rich"] .rk-text-shimmer[data-rk-active="true"] {
+      background: linear-gradient(
+        110deg,
+        var(--rk-fg-secondary) 20%,
+        var(--rk-fg-primary) 45%,
+        var(--rk-primary) 50%,
+        var(--rk-fg-primary) 55%,
+        var(--rk-fg-secondary) 80%
+      );
+      background-size: 200% 100%;
+      background-clip: text;
+      color: transparent;
+      animation: rk-text-sheen 3s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+      :scope[data-rk-clarity] .rk-motion-layer[data-rk-animate="true"],
+      :scope[data-rk-clarity]
+        .rk-rolling-number[data-rk-animate="true"]
+        .rk-number-track[data-rk-changing="true"] {
+        animation: none;
+      }
+      :scope[data-rk-clarity] .rk-text-shimmer[data-rk-active="true"] {
+        background: none;
+        color: inherit;
+        animation: none;
+      }
+    }
+    @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+      :scope[data-rk-clarity] .rk-svg-backdrop {
+        display: none;
+      }
+    }
+  }
+}

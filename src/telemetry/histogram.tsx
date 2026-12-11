@@ -5,7 +5,7 @@ import { Callout } from "../typography/callout";
 import { useChartDimensions } from "./chart-dimensions";
 import { chartRatio } from "./chart-model";
 import { finiteNumeric, type HistogramBin, histogramBins } from "./histogram-model";
-import { NumericAxes, numericLayout, numericTicks } from "./numeric-chart";
+import { NumericAxes, numericLayout, numericTicks, numericTickText } from "./numeric-chart";
 import type { TelemetryTone } from "./sparkline";
 
 export interface HistogramProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
@@ -78,7 +78,16 @@ export function Histogram({
       : `[${quantity(bin.from)}, ${quantity(bin.to)}${bin.closed ? "]" : ")"}`;
   const announcement = active ? `${binLabel(active)}: ${formatCount(active.count)}` : "";
   const keyboard = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!interactive || !hasData) return;
+    if (
+      !interactive ||
+      !hasData ||
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
     const position = model.bins.findIndex((bin) => bin.id === active?.id);
     let next: number;
     if (event.key === "Home") next = 0;
@@ -158,7 +167,7 @@ export function Histogram({
                   yTicks={yTicks}
                   xAt={xAt}
                   yAt={yAt}
-                  formatX={quantity}
+                  formatX={(value) => `${numericTickText(value, formatValue)}${unit ? ` ${unit}` : ""}`}
                   formatY={formatCount}
                   box={box}
                   fontSize={fontSize}

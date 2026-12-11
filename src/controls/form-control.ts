@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-type FormControl = HTMLInputElement | HTMLFieldSetElement;
+type FormControl = HTMLInputElement | HTMLTextAreaElement | HTMLFieldSetElement;
 
 /** Restore React ownership after the browser's reset default action, including form changes. */
 export function useFormReset(control: FormControl | null, reset: () => void): void {

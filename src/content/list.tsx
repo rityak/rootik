@@ -41,6 +41,7 @@ function renderRowBody(
   trailing: ReactNode,
   children: ReactNode,
   wrap: boolean,
+  interactive: boolean,
 ) {
   if (children != null && children !== false) {
     return children;
@@ -49,27 +50,30 @@ function renderRowBody(
   const hasDesc = description != null && description !== false;
   const hasMeta = meta != null && meta !== false;
   const hasTrailing = trailing != null && trailing !== false;
+  // Static rows may contain flow content such as Avatar and field groups. The
+  // button variant must keep phrasing wrappers and noninteractive children.
+  const Tag = interactive ? "span" : "div";
 
   return (
     <>
-      {hasLeading ? <span className="rk-list-row-leading">{leading}</span> : null}
-      <span className="rk-list-row-main">
+      {hasLeading ? <Tag className="rk-list-row-leading">{leading}</Tag> : null}
+      <Tag className="rk-list-row-main">
         {title != null && title !== false ? (
-          <span className="rk-list-row-title" title={!wrap && typeof title === "string" ? title : undefined}>
+          <Tag className="rk-list-row-title" title={!wrap && typeof title === "string" ? title : undefined}>
             {title}
-          </span>
+          </Tag>
         ) : null}
         {hasDesc ? (
-          <span
+          <Tag
             className="rk-list-row-desc"
             title={!wrap && typeof description === "string" ? description : undefined}
           >
             {description}
-          </span>
+          </Tag>
         ) : null}
-      </span>
-      {hasMeta ? <span className="rk-list-row-meta">{meta}</span> : null}
-      {hasTrailing ? <span className="rk-list-row-trailing">{trailing}</span> : null}
+      </Tag>
+      {hasMeta ? <Tag className="rk-list-row-meta">{meta}</Tag> : null}
+      {hasTrailing ? <Tag className="rk-list-row-trailing">{trailing}</Tag> : null}
     </>
   );
 }
@@ -106,7 +110,7 @@ export function ListRow({
         onClick={onClick}
         {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
       >
-        {renderRowBody(leading, title, description, meta, trailing, children, wrap)}
+        {renderRowBody(leading, title, description, meta, trailing, children, wrap, true)}
       </button>
     );
   }
@@ -120,7 +124,7 @@ export function ListRow({
       data-rk-wrap={wrap ? "true" : undefined}
       {...(rest as HTMLAttributes<HTMLDivElement>)}
     >
-      {renderRowBody(leading, title, description, meta, trailing, children, wrap)}
+      {renderRowBody(leading, title, description, meta, trailing, children, wrap, false)}
     </div>
   );
 }

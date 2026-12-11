@@ -190,16 +190,14 @@ for (const label of ["Adjacent bins", "Subnormal bins"])
     await button(page, label).click();
     const root = page.getByTestId("contract-histogram");
     await finiteGeometry(root);
-    const bins = await root
-      .locator(".rk-histogram-bin")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => ({
-          id: node.getAttribute("data-rk-bin"),
-          from: Number(node.getAttribute("data-rk-from")),
-          to: Number(node.getAttribute("data-rk-to")),
-          count: Number(node.getAttribute("data-rk-count")),
-        })),
-      );
+    const bins = await root.locator(".rk-histogram-bin").evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        id: node.getAttribute("data-rk-bin"),
+        from: Number(node.getAttribute("data-rk-from")),
+        to: Number(node.getAttribute("data-rk-to")),
+        count: Number(node.getAttribute("data-rk-count")),
+      })),
+    );
     expect(new Set(bins.map((bin) => bin.id)).size).toBe(bins.length);
     expect(
       bins.every((bin) => Number.isFinite(bin.from) && Number.isFinite(bin.to) && bin.to > bin.from),
@@ -269,7 +267,7 @@ test("scatter visibility retains tones and all raw rows, restores empty charts a
   await expect(root.getByRole("table").getByRole("row")).toHaveCount(10);
   await expect(tree(page).locator('[data-rk-root="north"]')).toHaveCount(0);
   await root.getByRole("button", { name: "South", exact: true }).click();
-  await expect(root.getByText("No data", { exact: true })).toBeVisible();
+  await expect(plot(root).getByText("No data", { exact: true })).toBeVisible();
   await root.getByRole("button", { name: "North", exact: true }).click();
   await expect(root.locator(".rk-scatter-point")).toHaveCount(4);
 });
@@ -388,7 +386,7 @@ test("treemap derives branch weights from leaves and preserves full paths, zero 
   await expect(root.locator(".rk-treemap-leaf")).toHaveCount(4);
   await expect(
     root.locator(
-      '[data-rk-node="north-zero"],[data-rk-node="north-missing"],[data-rk-node="south-negative"]',
+      'rect[data-rk-node="north-zero"],rect[data-rk-node="north-missing"],rect[data-rk-node="south-negative"]',
     ),
   ).toHaveCount(0);
   expect((await area(root, "north")) / (await area(root, "south"))).toBeCloseTo(10 / 3, 1);
@@ -414,7 +412,7 @@ test("treemap leaf keyboard and pointer inspection retain accepted stable identi
   await expect(active).toHaveText("north-late");
   await target.press("Escape");
   await expect(active).toHaveText("none");
-  const leaf = await root.locator('[data-rk-node="north-backup"]').boundingBox();
+  const leaf = await root.locator('rect[data-rk-node="north-backup"]').boundingBox();
   if (!leaf) throw new Error("Treemap leaf not measured");
   await page.mouse.move(leaf.x + leaf.width / 2, leaf.y + leaf.height / 2);
   await expect(active).toHaveText("north-backup");
@@ -451,7 +449,8 @@ test("empty branches carry no invented value or area", async ({ page }) => {
   const root = page.getByTestId("contract-treemap");
   await expect(root.locator(".rk-treemap-leaf")).toHaveCount(0);
   await expect(root.getByRole("alert")).toHaveCount(0);
-  await expect(root.getByText("No data", { exact: true })).toBeVisible();
+  await expect(plot(root).getByText("No data", { exact: true })).toBeVisible();
+  await expect(root.getByRole("button", { name: "Empty branch", exact: true })).toContainText("—");
 });
 for (const label of ["Extreme data", "Tiny data"])
   test(`finite scaled distribution geometry and readable tables: ${label}`, async ({ page }) => {
@@ -538,7 +537,9 @@ test("numeric ResizeObservers are disconnected on unmount and rebound to remount
   });
   await page.goto(url);
   const live = () =>
-    page.evaluate(() => (window as Window & { distributionLiveObservers: number }).distributionLiveObservers);
+    page.evaluate(
+      () => (window as Window & { distributionLiveObservers?: number }).distributionLiveObservers ?? 0,
+    );
   await expect.poll(live).toBeGreaterThanOrEqual(2);
   const initial = await live();
   await button(page, "Unmount plots").click();
@@ -557,6 +558,14 @@ for (const mode of ["dark", "light"])
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(`${url}&mode=${mode}&clarity=${clarity}&font=20`);
       for (const root of [histogram(page), scatter(page), tree(page)]) await finiteGeometry(root);
+      for (const root of [histogram(page), scatter(page)]) {
+        expect(
+          await root.locator('[data-rk-axis="x"]').evaluateAll((nodes) => {
+            const boxes = nodes.map((node) => node.getBoundingClientRect());
+            return boxes.every((box, index) => !index || box.left >= (boxes[index - 1]?.right ?? 0) - 1);
+          }),
+        ).toBe(true);
+      }
       const overflow = () =>
         page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
       await expect.poll(overflow).toBe(true);
@@ -582,13 +591,11 @@ test("nested Provider and independent reduced-transparency preserve opaque reada
     inner = page.getByTestId("inner-distribution-provider");
   await expect(outer).toHaveAttribute("data-rk-clarity", "minimal");
   await expect(inner).toHaveAttribute("data-rk-clarity", "rich");
-  const styles = await inner
-    .locator('td[data-rk-cell="r1c2"]')
-    .evaluate((node) => ({
-      background: getComputedStyle(node).backgroundColor,
-      opacity: getComputedStyle(node).opacity,
-      animation: getComputedStyle(node).animationName,
-    }));
+  const styles = await inner.locator('td[data-rk-cell="r1c2"]').evaluate((node) => ({
+    background: getComputedStyle(node).backgroundColor,
+    opacity: getComputedStyle(node).opacity,
+    animation: getComputedStyle(node).animationName,
+  }));
   expect(styles.background).not.toBe("rgba(0, 0, 0, 0)");
   expect(styles.opacity).toBe("1");
   expect(styles.animation).toBe("none");

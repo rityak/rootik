@@ -238,6 +238,21 @@ try {
     "rk-composition-chart",
     "rk-stacked-bar-chart",
     "rk-gauge",
+    "rk-histogram",
+    "rk-scatter-chart",
+    "rk-heatmap",
+    "rk-treemap",
+    "rk-image-grid",
+    "rk-qr-code",
+    "rk-pin-input",
+    "rk-code-editor",
+    "rk-schema-form",
+    "rk-floating-window",
+    "rk-tour-title",
+    "rk-power-button",
+    "rk-svg-artwork",
+    "rk-number-digit",
+    "rk-text-shimmer",
   ]) {
     assert.ok(whole.code.includes(marker), `Whole-core measurement must retain ${marker}`);
     assert.ok(!tiny.code.includes(marker), `Text-only consumer retained unused ${marker}`);
@@ -507,6 +522,130 @@ try {
           );
           assert.equal(await composition.locator(".rk-gauge meter").count(), 0);
           assert.equal(await composition.locator(".rk-gauge-needle").count(), 0);
+          const artwork = page.getByRole("region", { name: "Installed artwork and motion" });
+          const motionDraft = artwork.getByRole("textbox", { name: "Installed motion draft", exact: true });
+          await motionDraft.fill("preserved");
+          await artwork.getByRole("button", { name: "Installed toggle motion" }).click();
+          assert.equal(await artwork.locator(".rk-motion-layer").getAttribute("hidden"), "");
+          await artwork.getByRole("button", { name: "Installed toggle motion" }).click();
+          assert.equal(await motionDraft.inputValue(), "preserved");
+          await artwork.getByRole("button", { name: "Installed increment number" }).click();
+          assert.equal(
+            await artwork.getByTestId("installed-rolling-number").locator(".rk-sr-only").innerText(),
+            "121",
+          );
+          assert.equal(
+            await artwork
+              .getByRole("img", { name: "Installed network artwork", exact: true })
+              .locator("path")
+              .count(),
+            1,
+          );
+          const environment = page.getByRole("region", { name: "Installed desktop environment" });
+          const installedWindowTrigger = environment.getByRole("button", {
+            name: "Installed window",
+            exact: true,
+          });
+          await installedWindowTrigger.click();
+          const installedWindow = page.getByRole("dialog", {
+            name: "Installed floating inspector",
+            exact: true,
+          });
+          await installedWindow.getByRole("button", { name: /Move window/ }).press("ArrowRight");
+          assert.equal(await installedWindow.getByRole("textbox").inputValue(), "retained");
+          await installedWindow.getByRole("button", { name: "Close window", exact: true }).click();
+          await environment.getByRole("button", { name: "Installed connect", exact: true }).click();
+          assert.equal(
+            await environment
+              .getByRole("button", { name: "Installed connected", exact: true })
+              .getAttribute("aria-pressed"),
+            "true",
+          );
+          await environment.getByRole("button", { name: "Installed preview", exact: true }).click();
+          const installedPreview = page.getByRole("dialog", { name: "Installed hover details", exact: true });
+          await installedPreview.getByRole("textbox").fill("reachable");
+          await page.keyboard.press("Escape");
+          await page.waitForFunction(() => !document.querySelector('[aria-label="Installed hover details"]'));
+          await environment.getByRole("button", { name: "Installed start tour" }).click();
+          const installedTour = page.getByRole("dialog", { name: "Installed dock tour", exact: true });
+          await installedTour.getByRole("button", { name: "Finish", exact: true }).click();
+          const editors = page.getByRole("region", { name: "Installed editors" });
+          const installedEditor = editors.getByRole("textbox", {
+            name: "Installed code editor",
+            exact: true,
+          });
+          await installedEditor.focus();
+          await installedEditor.evaluate((node: HTMLTextAreaElement) => node.setSelectionRange(0, 0));
+          await installedEditor.press("Tab");
+          assert.equal(await installedEditor.inputValue(), "  line one\nline two");
+          await editors.getByRole("button", { name: "Installed editor reset" }).click();
+          await page.waitForFunction(
+            () =>
+              document.querySelector<HTMLTextAreaElement>('[name="config"]')?.value === "line one\nline two",
+          );
+          await editors.getByRole("textbox", { name: "Installed schema host" }).fill("north");
+          await editors.getByRole("button", { name: "Installed schema save" }).click();
+          assert.equal(
+            await editors.getByLabel("Installed schema payload").innerText(),
+            '{"host":"north","port":8080,"enabled":true}',
+          );
+          const media = page.getByRole("region", { name: "Installed media" });
+          const installedImageTrigger = media.getByRole("button", {
+            name: "Installed second photograph",
+            exact: true,
+          });
+          await installedImageTrigger.click();
+          const installedViewer = page.getByRole("dialog", { name: "Installed photographs", exact: true });
+          assert.equal(await installedViewer.getByRole("status").innerText(), "2 / 2");
+          await page.keyboard.press("ArrowLeft");
+          assert.equal(await installedViewer.getByRole("status").innerText(), "1 / 2");
+          await page.keyboard.press("Escape");
+          assert.equal(
+            await installedImageTrigger.evaluate((node) => node === node.ownerDocument.activeElement),
+            true,
+          );
+          const installedOTP = media.getByRole("textbox", { name: "Installed OTP", exact: true });
+          await installedOTP.fill("98-76");
+          await media.getByRole("button", { name: "Installed code submit", exact: true }).click();
+          assert.equal(await media.getByLabel("Installed media payload").innerText(), '[["otp","9876"]]');
+          await media.getByRole("button", { name: "Installed code reset", exact: true }).click();
+          await page.waitForFunction(
+            () => document.querySelector<HTMLInputElement>('[name="otp"]')?.value === "12",
+          );
+          assert.equal(await installedOTP.inputValue(), "12");
+          assert.equal(
+            await media.getByRole("img", { name: "Installed QR", exact: true }).locator(".rk-qr-ink").count(),
+            1,
+          );
+          const distributions = page.getByRole("region", { name: "Installed distribution charts" });
+          const installedHistogram = distributions.getByRole("img", {
+            name: "Installed histogram",
+            exact: true,
+          });
+          await installedHistogram.focus();
+          await installedHistogram.press("Home");
+          assert.match(await installedHistogram.locator("..").locator(".rk-numeric-hud").innerText(), /: 2$/);
+          const installedScatter = distributions.locator(".rk-scatter-chart");
+          await installedScatter.getByRole("button", { name: "Installed first series", exact: true }).click();
+          assert.equal(await installedScatter.locator(".rk-scatter-point").count(), 1);
+          const installedMatrix = distributions.locator(".rk-heatmap");
+          const installedCell = installedMatrix.getByRole("button", {
+            name: "Installed CPU, Morning: 0",
+            exact: true,
+          });
+          await installedCell.focus();
+          await installedCell.press("ArrowRight");
+          await page.keyboard.press("Enter");
+          assert.equal(await distributions.getByLabel("Installed active matrix cell").innerText(), "cpu-pm");
+          const installedTreemap = distributions.locator(".rk-treemap");
+          await installedTreemap.getByRole("img").focus();
+          await page.keyboard.press("End");
+          assert.match(
+            await installedTreemap.locator(".rk-treemap-hud").innerText(),
+            /Installed South \/ Installed Backup: 2/,
+          );
+          await installedTreemap.getByRole("button", { name: "Installed North", exact: true }).click();
+          assert.equal(await installedTreemap.locator(".rk-treemap-leaf").count(), 1);
           const recipes = page.getByRole("region", { name: "Installed composition recipes" });
           await recipes
             .getByRole("textbox", { name: "Recipe profile name", exact: true })
@@ -664,6 +803,67 @@ try {
               ["low", "10"],
               ["high", "80"],
             ],
+          );
+          const compatibility = page.getByRole("region", { name: "Installed compatibility", exact: true });
+          await compatibility.getByRole("textbox", { name: "Installed header search" }).fill("Header query");
+          await compatibility.getByRole("button", { name: "Installed header apply", exact: true }).click();
+          assert.equal(await compatibility.getByLabel("Installed chrome count").innerText(), "1");
+          assert.deepEqual(
+            await compatibility
+              .locator(".rk-top-bar,.rk-section-header,.rk-status-bar")
+              .evaluateAll((nodes) =>
+                nodes.flatMap((node) => {
+                  const host = node.getBoundingClientRect();
+                  return [...node.querySelectorAll("button,input,select")]
+                    .filter((child) => {
+                      const box = child.getBoundingClientRect();
+                      return (
+                        box.width &&
+                        (box.left < host.left - 1 ||
+                          box.right > host.right + 1 ||
+                          box.top < host.top - 1 ||
+                          box.bottom > host.bottom + 1)
+                      );
+                    })
+                    .map((child) => child.getAttribute("aria-label") ?? child.textContent);
+                }),
+              ),
+            [],
+            "Installed controls must fit their chrome hosts",
+          );
+          assert.equal(
+            await compatibility.locator(".rk-list-row-leading").evaluate((node) => node.tagName),
+            "DIV",
+          );
+          await compatibility
+            .getByRole("textbox", { name: "Installed retained draft" })
+            .fill("Accepted draft");
+          await compatibility.getByRole("button", { name: "Installed tab filter", exact: true }).click();
+          await page.getByRole("button", { name: "Switch installed from popup", exact: true }).click();
+          await page
+            .getByRole("dialog", { name: "Installed retained popup", exact: true })
+            .waitFor({ state: "hidden" });
+          await compatibility.getByRole("tab", { name: "Installed compose first", exact: true }).click();
+          assert.equal(
+            await compatibility.getByRole("textbox", { name: "Installed retained draft" }).inputValue(),
+            "Accepted draft",
+          );
+          await compatibility
+            .getByRole("button", { name: "Open installed compatibility modal", exact: true })
+            .click();
+          const retainedModal = page.getByRole("dialog", { name: "Installed retained modal", exact: true });
+          await retainedModal
+            .getByRole("button", { name: "Switch installed behind modal", exact: true })
+            .click();
+          assert.equal(await retainedModal.isVisible(), true);
+          assert.equal(await retainedModal.evaluate((node) => node.matches(":modal")), true);
+          await page.keyboard.press("Escape");
+          await retainedModal.waitFor({ state: "hidden" });
+          assert.equal(
+            await compatibility
+              .getByRole("tab", { name: "Installed compose second", exact: true })
+              .evaluate((node) => node === document.activeElement),
+            true,
           );
           await page.getByRole("button", { name: "Отправить пакетную форму" }).click();
           assert.deepEqual(JSON.parse(await page.getByLabel("Результат пакетной формы").innerText()), [

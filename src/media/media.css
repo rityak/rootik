@@ -1,0 +1,158 @@
+@layer rootik {
+  .rk-avatar {
+    display: inline-flex;
+    position: relative;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5em;
+    height: 2.5em;
+    border: 1px solid var(--rk-hairline-strong);
+    border-radius: var(--rk-radius-sm);
+    background: var(--rk-bg-surface);
+    color: var(--rk-fg-primary);
+    overflow: hidden;
+    font-weight: 600;
+  }
+  .rk-avatar[data-rk-size="sm"] {
+    width: 2em;
+    height: 2em;
+  }
+  .rk-avatar[data-rk-size="lg"] {
+    width: 3.5em;
+    height: 3.5em;
+  }
+  .rk-media-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .rk-media-fallback {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    color: var(--rk-fg-secondary);
+  }
+  .rk-avatar-group {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: var(--rk-space-1);
+  }
+  .rk-avatar-group > li {
+    display: flex;
+  }
+  .rk-avatar-overflow {
+    font-family: var(--rk-font-mono);
+  }
+  .rk-thumbnail {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    gap: var(--rk-space-1);
+  }
+  .rk-thumbnail-frame {
+    aspect-ratio: 4 / 3;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--rk-bg-recessed);
+    border: 1px solid var(--rk-hairline);
+  }
+  .rk-thumbnail[data-rk-fit="contain"] .rk-media-image {
+    object-fit: contain;
+  }
+  .rk-thumbnail figcaption {
+    color: var(--rk-fg-secondary);
+    font-size: var(--rk-text-sm);
+    overflow-wrap: anywhere;
+  }
+  .rk-image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--rk-image-min)), 1fr));
+    gap: var(--rk-space-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .rk-image-grid > li {
+    position: relative;
+    min-width: 0;
+  }
+  .rk-image-grid-action {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+  }
+  .rk-image-grid-action:disabled {
+    cursor: default;
+  }
+  .rk-image-grid-action:focus-visible,
+  .rk-image-grid [data-rk-selected] {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: -2px;
+  }
+  .rk-image-grid > li[data-rk-selected] {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: -2px;
+  }
+  .rk-lightbox .rk-thumbnail-frame {
+    max-height: 65dvh;
+    aspect-ratio: auto;
+    height: min(60dvh, 30em);
+  }
+  .rk-lightbox-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--rk-space-2);
+    margin-block-start: var(--rk-space-3);
+  }
+  .rk-lightbox-navigation button {
+    font: inherit;
+    color: var(--rk-fg-primary);
+    background: var(--rk-bg-surface);
+    border: 1px solid var(--rk-hairline-strong);
+    border-radius: var(--rk-radius-sm);
+    padding: var(--rk-space-2);
+  }
+  .rk-lightbox-navigation button:disabled {
+    color: var(--rk-fg-disabled);
+  }
+  .rk-pin-input {
+    letter-spacing: 0.35em;
+    font-variant-numeric: tabular-nums;
+    min-width: 0;
+  }
+  .rk-qr-code {
+    forced-color-adjust: none;
+    display: block;
+    max-width: 100%;
+    height: auto;
+    flex: none;
+    shape-rendering: crispEdges;
+  }
+  /* QR contrast/quiet zone is a machine-readable format, independent of UI theme. */
+  .rk-qr-paper {
+    fill: white;
+  }
+  .rk-qr-ink {
+    fill: black;
+  }
+  .rk-qr-code[data-rk-invalid] {
+    color: var(--rk-danger);
+    fill: currentColor;
+    font: 12px var(--rk-font-mono);
+  }
+}

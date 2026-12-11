@@ -95,7 +95,10 @@ export function DistributionChartsDemo() {
     tree = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setTags(
-      [histogram.current, scatter.current, matrix.current, tree.current]
+      (mounted
+        ? [histogram.current, scatter.current, matrix.current, tree.current]
+        : [null, null, null, null]
+      )
         .map((node) => node?.tagName ?? "none")
         .join(","),
     );

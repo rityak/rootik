@@ -90,7 +90,7 @@ export function DistributionChartsFixture() {
         : treeMode === "duplicate"
           ? [roots[0], roots[0]].filter((node) => node !== undefined)
           : treeMode === "empty-branch"
-            ? [{ id: "branch", label: "Empty branch", children: [] }]
+            ? [{ id: "branch", label: "Empty branch", value: 100, children: [] }]
             : roots.map((node) => ({
                 ...node,
                 children: node.children?.filter((leaf) => !(removed && leaf.id === "a1")),
