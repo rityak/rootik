@@ -1,63 +1,67 @@
-import type { ReactNode } from "react";
-import { cx } from "../lib/cx";
-import { ChevronDownIcon } from "../lib/icons";
-import { useLabels } from "../lib/labels";
-import { Menu } from "../navigation/menu";
-import { Button, type ButtonProps } from "./button";
+import { type ReactNode, useEffect, useState } from "react";
+import { useMergedRefs } from "../lib/merge-refs";
+import { Menu } from "../overlays/menu";
+import { Button, type ButtonProps, IconButton } from "./button";
+import { ButtonGroup } from "./button-group";
+import { useNativeDisabled } from "./form-control";
 
-export interface SplitButtonProps extends Omit<ButtonProps, "iconEnd" | "block"> {
-  /** Menu content for the chevron: MenuItem, MenuSub, MenuSeparator… */
-  menu: ReactNode;
-  /** Accessible name of the chevron; default "More actions". */
-  menuLabel?: string;
+export interface SplitButtonProps extends ButtonProps {
+  readonly menu: ReactNode;
+  readonly menuLabel?: string;
+  readonly groupLabel?: string;
 }
-
-/**
- * Primary action plus a chevron with related ones ("Export" ▾ JSONL / CSV / Captions): one joined control,
- * the main part runs the default, the chevron opens a Menu aligned to the group's end.
- */
 export function SplitButton({
+  ref,
   menu,
-  menuLabel,
+  menuLabel = "More actions",
+  groupLabel,
+  disabled = false,
+  loading = false,
+  size,
   variant = "secondary",
-  size = "md",
-  disabled,
-  loading,
-  svgBorder,
-  className,
   children,
   ...rest
 }: SplitButtonProps) {
-  const labels = useLabels();
+  const [button, setButton] = useState<HTMLButtonElement | null>(null);
+  const mergedRef = useMergedRefs(setButton, ref);
+  const inactive = useNativeDisabled(button, disabled || loading);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (inactive) setOpen(false);
+  }, [inactive]);
   return (
-    // biome-ignore lint/a11y/useSemanticElements: see ButtonGroup
-    <div role="group" className={cx("rk-button-group rk-split-button", className)} data-size={size}>
-      <Button
-        {...rest}
-        loading={loading}
-        svgBorder={svgBorder}
-        variant={variant}
-        size={size}
-        disabled={disabled}
-      >
+    <ButtonGroup aria-label={groupLabel}>
+      <Button {...rest} ref={mergedRef} disabled={disabled} loading={loading} size={size} variant={variant}>
         {children}
       </Button>
       <Menu
-        placement="bottom-end"
-        trigger={
-          <Button
-            variant={variant}
+        open={open && !inactive}
+        onOpenChange={setOpen}
+        align="end"
+        trigger={(props) => (
+          <IconButton
+            {...props}
+            aria-label={menuLabel}
+            disabled={inactive}
             size={size}
-            disabled={disabled || loading}
-            svgBorder={svgBorder}
-            aria-label={menuLabel ?? labels.moreActions}
-            className="rk-split-toggle"
-            icon={<ChevronDownIcon />}
-          />
-        }
+            variant={variant === "bracket" ? "ghost" : variant}
+          >
+            <svg
+              viewBox="0 0 16 16"
+              width="1em"
+              height="1em"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+            >
+              <path d="m4 6 4 4 4-4" />
+            </svg>
+          </IconButton>
+        )}
       >
         {menu}
       </Menu>
-    </div>
+    </ButtonGroup>
   );
 }

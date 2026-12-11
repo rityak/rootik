@@ -1,0 +1,67 @@
+@layer rootik {
+  .rk-timer {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .rk-spoiler {
+    position: relative;
+    min-width: 0;
+  }
+  .rk-spoiler-probe {
+    position: absolute;
+    width: 0;
+    height: var(--rk-spoiler-limit);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .rk-spoiler-viewport[data-rk-clamped] {
+    max-height: var(--rk-spoiler-limit);
+    overflow: clip;
+  }
+  .rk-spoiler-content {
+    display: flow-root;
+    min-width: 0;
+  }
+  .rk-spoiler-toggle {
+    margin-block-start: var(--rk-space-2);
+  }
+  .rk-indicator {
+    display: inline-flex;
+    position: relative;
+    vertical-align: middle;
+    max-width: 100%;
+  }
+  .rk-indicator[hidden] {
+    display: none;
+  }
+  .rk-indicator-marker {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    display: inline-flex;
+    inset-block-start: var(--rk-indicator-inset, 0%);
+    inset-inline-end: var(--rk-indicator-inset, 0%);
+    transform: translate(var(--rk-indicator-x, 50%), var(--rk-indicator-y, -50%));
+    border-radius: var(--rk-radius-sm);
+    outline: 2px solid var(--rk-bg-workspace);
+  }
+  .rk-indicator[data-rk-overlap="circle"] {
+    --rk-indicator-inset: 15%;
+  }
+  .rk-indicator[data-rk-placement$="start"] > .rk-indicator-marker {
+    inset-inline-end: auto;
+    inset-inline-start: var(--rk-indicator-inset, 0%);
+    --rk-indicator-x: -50%;
+  }
+  .rk-indicator[data-rk-placement^="bottom"] > .rk-indicator-marker {
+    inset-block-start: auto;
+    inset-block-end: var(--rk-indicator-inset, 0%);
+    --rk-indicator-y: 50%;
+  }
+  .rk-indicator:dir(rtl) > .rk-indicator-marker {
+    --rk-indicator-x: -50%;
+  }
+  .rk-indicator[data-rk-placement$="start"]:dir(rtl) > .rk-indicator-marker {
+    --rk-indicator-x: 50%;
+  }
+}

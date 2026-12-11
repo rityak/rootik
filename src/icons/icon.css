@@ -1,0 +1,54 @@
+@layer rootik {
+  .rk-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--rk-icon-size, calc(var(--rk-font-size) * 1.2308));
+    height: var(--rk-icon-size, calc(var(--rk-font-size) * 1.2308));
+    color: currentColor;
+    line-height: 1;
+    vertical-align: middle;
+  }
+
+  .rk-icon > svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .rk-icon[data-rk-size="xs"] {
+    --rk-icon-size: calc(var(--rk-font-size) * 0.9231);
+  }
+  .rk-icon[data-rk-size="sm"] {
+    --rk-icon-size: calc(var(--rk-font-size) * 1.0769);
+  }
+  .rk-icon[data-rk-size="lg"] {
+    --rk-icon-size: calc(var(--rk-font-size) * 1.5385);
+  }
+
+  .rk-icon[data-rk-tone="primary"] {
+    color: var(--rk-fg-primary);
+  }
+  .rk-icon[data-rk-tone="secondary"] {
+    color: var(--rk-fg-secondary);
+  }
+  .rk-icon[data-rk-tone="muted"] {
+    color: var(--rk-fg-muted);
+  }
+  .rk-icon[data-rk-tone="accent"] {
+    color: var(--rk-primary);
+  }
+  .rk-icon[data-rk-tone="success"] {
+    color: var(--rk-success);
+  }
+  .rk-icon[data-rk-tone="info"] {
+    color: var(--rk-info);
+  }
+  .rk-icon[data-rk-tone="warning"] {
+    color: var(--rk-warning);
+  }
+  .rk-icon[data-rk-tone="danger"] {
+    color: var(--rk-danger);
+  }
+}

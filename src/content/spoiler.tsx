@@ -1,70 +1,127 @@
-import { type HTMLAttributes, type ReactNode, useId } from "react";
+import {
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+import { Button } from "../controls/button";
+import { useControllableState } from "../lib/controllable";
 import { cx } from "../lib/cx";
-import { useControllable, useElementSize } from "../lib/hooks";
-import { ChevronDownIcon } from "../lib/icons";
-import { useLabels } from "../lib/labels";
+import { PortalScope } from "../overlays/portal";
 
 export interface SpoilerProps extends HTMLAttributes<HTMLDivElement> {
-  /** Collapsed height in px. */
-  maxHeight?: number;
-  expanded?: boolean;
-  defaultExpanded?: boolean;
-  onExpandedChange?: (expanded: boolean) => void;
-  showLabel?: ReactNode;
-  hideLabel?: ReactNode;
-  children: ReactNode;
+  readonly ref?: Ref<HTMLDivElement>;
+  /** A nonnegative CSS height (numbers are pixels). Defaults to 8em. */
+  readonly maxHeight?: number | string;
+  readonly expanded?: boolean;
+  readonly defaultExpanded?: boolean;
+  readonly onExpandedChange?: (expanded: boolean) => void;
+  readonly showLabel?: ReactNode;
+  readonly hideLabel?: ReactNode;
 }
-
-/**
- * Clamps long content (release notes, captions, logs) to `maxHeight` with a fade and a Show more / less
- * toggle. The toggle only appears when the content actually overflows; focusing something inside the
- * hidden part expands it, so keyboard users never land on invisible links.
- */
+/** Visual clamp; full text remains accessible, and focused content is always revealed. */
 export function Spoiler({
-  maxHeight = 96,
+  ref,
+  maxHeight = "8em",
   expanded,
   defaultExpanded = false,
   onExpandedChange,
-  showLabel,
-  hideLabel,
-  className,
+  showLabel = "Show more",
+  hideLabel = "Show less",
   children,
+  className,
+  style,
   ...rest
 }: SpoilerProps) {
-  const labels = useLabels();
-  const [open, setOpen] = useControllable(expanded, defaultExpanded, onExpandedChange);
-  const content = useElementSize<HTMLDivElement>();
+  const state = useControllableState(expanded, defaultExpanded, onExpandedChange);
+  const [content, setContent] = useState<HTMLDivElement | null>(null);
+  const [probe, setProbe] = useState<HTMLSpanElement | null>(null);
+  const [overflow, setOverflow] = useState<boolean | null>(null);
+  const [focused, setFocused] = useState(false);
+  const requested = useRef(false);
   const id = useId();
-  const overflowing = content.height > maxHeight + 1;
+  const open = state.current || focused;
+  const limit =
+    typeof maxHeight === "number"
+      ? `${Number.isFinite(maxHeight) ? Math.max(0, maxHeight) : 0}px`
+      : maxHeight;
+  useEffect(() => {
+    if (!content || !probe) return;
+    const win = content.ownerDocument.defaultView;
+    if (!win) return;
+    let frame = 0;
+    const measure = () => {
+      setOverflow(
+        win.CSS.supports("height", limit) && content.scrollHeight > probe.getBoundingClientRect().height + 1,
+      );
+      if (!content.contains(content.ownerDocument.activeElement)) {
+        setFocused(false);
+        requested.current = false;
+      }
+    };
+    const schedule = () => {
+      win.cancelAnimationFrame(frame);
+      frame = win.requestAnimationFrame(measure);
+    };
+    const resize = new ResizeObserver(schedule);
+    resize.observe(content);
+    resize.observe(probe);
+    const mutation = new MutationObserver(schedule);
+    mutation.observe(content, { childList: true, subtree: true, characterData: true });
+    content.ownerDocument.fonts.addEventListener("loadingdone", schedule);
+    measure();
+    return () => {
+      resize.disconnect();
+      mutation.disconnect();
+      win.cancelAnimationFrame(frame);
+      content.ownerDocument.fonts.removeEventListener("loadingdone", schedule);
+    };
+  }, [content, probe, limit]);
   return (
     <div
       {...rest}
+      ref={ref}
       className={cx("rk-spoiler", className)}
-      data-expanded={open || undefined}
-      data-overflowing={overflowing || undefined}
+      style={{ "--rk-spoiler-limit": limit, ...style } as CSSProperties}
+      data-rk-expanded={open || undefined}
+      data-rk-overflow={overflow ?? undefined}
     >
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: listens for focus moving into its content */}
+      <span ref={setProbe} aria-hidden="true" className="rk-spoiler-probe" />
       <div
         id={id}
-        className="rk-spoiler-content"
-        style={{ maxHeight: open || !overflowing ? content.height || undefined : maxHeight }}
-        onFocus={() => {
-          if (!open && overflowing) setOpen(true);
+        className="rk-spoiler-viewport"
+        data-rk-clamped={(!open && overflow !== false) || undefined}
+        onFocusCapture={() => {
+          setFocused(true);
+          if (!state.current && !requested.current) {
+            requested.current = true;
+            state.set(true);
+          }
+        }}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            setFocused(false);
+            requested.current = false;
+          }
         }}
       >
-        <div ref={content.ref}>{children}</div>
+        <div ref={setContent} className="rk-spoiler-content">
+          <PortalScope>{children}</PortalScope>
+        </div>
       </div>
-      {overflowing && (
-        <button
-          type="button"
+      {overflow !== false && (
+        <Button
           className="rk-spoiler-toggle"
           aria-expanded={open}
           aria-controls={id}
-          onClick={() => setOpen(!open)}
+          onClick={() => state.set(!open)}
         >
-          {open ? (hideLabel ?? labels.showLess) : (showLabel ?? labels.showMore)}
-          <ChevronDownIcon data-open={open || undefined} />
-        </button>
+          {open ? hideLabel : showLabel}
+        </Button>
       )}
     </div>
   );

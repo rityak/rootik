@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rootik Component Accessibility"
+  short_description: "Audit native controls, focus and WCAG evidence"
+  default_prompt: "Use $rootik-component-a11y to audit a Rootik component and report reproducible accessibility findings."

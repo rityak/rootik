@@ -1,0 +1,80 @@
+@layer rootik {
+  .rk-color-picker {
+    display: grid;
+    gap: var(--rk-space-3);
+    min-width: 0;
+  }
+  .rk-color-native {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+  }
+  .rk-color-native > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .rk-color-native:focus-within {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: 2px;
+  }
+  .rk-color-preview {
+    display: inline-grid;
+    position: relative;
+    width: 1.8em;
+    height: 1.8em;
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 1px solid var(--rk-hairline-strong);
+    border-radius: var(--rk-radius-xs);
+  }
+  .rk-color-checker {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .rk-color-checker > span {
+    background: var(--rk-bg-workspace);
+  }
+  .rk-color-checker > span:nth-child(2),
+  .rk-color-checker > span:nth-child(3) {
+    background: var(--rk-hairline-strong);
+  }
+  .rk-color-ink {
+    position: absolute;
+    inset: 0;
+    background-color: var(--rk-color-preview);
+  }
+  .rk-color-empty {
+    position: relative;
+    place-self: center;
+    color: var(--rk-fg-muted);
+  }
+  .rk-color-channel-group {
+    min-width: 0;
+  }
+  .rk-color-channels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+    gap: var(--rk-space-2);
+  }
+  .rk-color-channel-group .rk-slider {
+    margin-block-start: var(--rk-space-3);
+  }
+  .rk-color-swatch-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rk-space-2);
+    min-width: 0;
+  }
+}
+@layer rootik {
+  .rk-color-unavailable {
+    color: var(--rk-fg-muted);
+    cursor: default;
+  }
+}

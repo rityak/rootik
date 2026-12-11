@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rootik Component Architecture"
+  short_description: "Review React composition, state and strict TypeScript"
+  default_prompt: "Use $rootik-component-architecture to review this Rootik component's composition, state ownership, React lifecycle and TypeScript without changing its public contract."

@@ -3,14 +3,11 @@
   "compilerOptions": {
     "noEmit": false,
     "declaration": true,
-    "emitDeclarationOnly": false,
-    "declarationMap": true,
-    "rootDir": "src",
+    "emitDeclarationOnly": true,
     "outDir": "dist",
-    "types": [],
-    "paths": {},
-    "sourceMap": true
+    "rootDir": "src",
+    "types": []
   },
   "include": ["src"],
-  "exclude": ["src/stories", "src/**/*.test.ts", "src/**/*.test.tsx"]
+  "exclude": ["src/stories", "src/**/*.stories.tsx", "src/vite-env.d.ts"]
 }

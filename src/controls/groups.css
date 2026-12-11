@@ -1,0 +1,106 @@
+@layer rootik {
+  .rk-button-group {
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+    gap: 0;
+    padding: 3px;
+    margin: -3px;
+    overflow-x: auto;
+  }
+  .rk-button-group > .rk-btn {
+    border-radius: 0;
+    flex: none;
+  }
+  .rk-button-group > .rk-btn ~ .rk-btn {
+    margin-inline-start: -1px;
+  }
+  .rk-button-group > .rk-btn:nth-child(1 of .rk-btn) {
+    border-start-start-radius: var(--rk-radius-sm);
+    border-end-start-radius: var(--rk-radius-sm);
+  }
+  .rk-button-group > .rk-btn:nth-last-child(1 of .rk-btn) {
+    border-start-end-radius: var(--rk-radius-sm);
+    border-end-end-radius: var(--rk-radius-sm);
+  }
+  .rk-button-group > .rk-btn:focus-visible {
+    z-index: 1;
+  }
+  .rk-button-group[data-rk-orientation="vertical"] {
+    flex-direction: column;
+  }
+  .rk-button-group[data-rk-orientation="vertical"] > .rk-btn {
+    border-radius: 0;
+  }
+  .rk-button-group[data-rk-orientation="vertical"] > .rk-btn ~ .rk-btn {
+    margin-inline-start: 0;
+    margin-top: -1px;
+  }
+  .rk-button-group[data-rk-orientation="vertical"] > .rk-btn:nth-child(1 of .rk-btn) {
+    border-start-start-radius: var(--rk-radius-sm);
+    border-start-end-radius: var(--rk-radius-sm);
+  }
+  .rk-button-group[data-rk-orientation="vertical"] > .rk-btn:nth-last-child(1 of .rk-btn) {
+    border-end-start-radius: var(--rk-radius-sm);
+    border-end-end-radius: var(--rk-radius-sm);
+  }
+  .rk-input-group {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rk-input-group > * {
+    min-width: 0;
+    border-radius: 0;
+  }
+  .rk-input-group > .rk-input-shell,
+  .rk-input-group > .rk-select-shell,
+  .rk-input-group > .rk-picker {
+    flex: 1;
+    width: 0;
+  }
+  .rk-input-group > * + * {
+    margin-inline-start: -1px;
+  }
+  .rk-input-group > :first-child {
+    border-start-start-radius: var(--rk-radius-sm);
+    border-end-start-radius: var(--rk-radius-sm);
+  }
+  .rk-input-group > :last-child {
+    border-start-end-radius: var(--rk-radius-sm);
+    border-end-end-radius: var(--rk-radius-sm);
+  }
+  .rk-input-group > :focus-within {
+    z-index: 1;
+  }
+  .rk-input-addon {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: var(--rk-space-2);
+    border: var(--rk-hairline-width) solid var(--rk-hairline);
+    background: var(--rk-bg-surface);
+    color: var(--rk-fg-secondary);
+    font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-sm);
+    flex: none;
+  }
+  .rk-password-toggle {
+    border: 0;
+    padding: var(--rk-space-1);
+    border-radius: var(--rk-radius-xs);
+    background: transparent;
+    color: var(--rk-fg-secondary);
+    font-size: var(--rk-text-xs);
+    cursor: pointer;
+    white-space: normal;
+  }
+  .rk-password-toggle:hover:not(:disabled) {
+    color: var(--rk-fg-primary);
+    background: var(--rk-primary-container);
+  }
+  .rk-password-toggle:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}

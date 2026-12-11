@@ -1,260 +1,166 @@
-import { type CSSProperties, type KeyboardEvent, useMemo, useRef, useState } from "react";
-import { announce } from "../lib/announce";
+import { type HTMLAttributes, type Ref, useCallback, useState } from "react";
+import { CopyButton } from "../controls/copy-button";
+import { Tree, type TreeNode } from "../data/tree";
 import { cx } from "../lib/cx";
-import { useClipboard } from "../lib/hooks";
-import { ChevronRightIcon, icon } from "../lib/icons";
-import { useLabels } from "../lib/labels";
-import { CopyButton } from "./copy-button";
-
-type Path = ReadonlyArray<string | number>;
-
-const PathIcon = icon(
-  <>
-    <circle cx="6" cy="5" r="2" />
-    <path d="M6 7v9a3 3 0 0 0 3 3h7M12 5h6M18 3v4" />
-    <circle cx="18" cy="19" r="2" />
-  </>,
-);
-
-const IDENT = /^[A-Za-z_$][\w$]*$/;
-
-/** `$.config.layers[2]["dropout rate"]` */
-export function jsonPath(path: Path): string {
-  return path.reduce<string>(
-    (out, part) =>
-      typeof part === "number"
-        ? `${out}[${part}]`
-        : IDENT.test(part)
-          ? `${out}.${part}`
-          : `${out}[${JSON.stringify(part)}]`,
-    "$",
+import { Highlight } from "./highlight";
+export interface JsonViewProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+  readonly ref?: Ref<HTMLDivElement>;
+  readonly value: unknown;
+  readonly query?: string;
+  readonly label?: string;
+  readonly defaultExpandedPaths?: readonly string[];
+  readonly maxDepth?: number;
+  readonly maxNodes?: number;
+  readonly copyValueLabel?: string;
+  readonly copyPathLabel?: string;
+  readonly copiedLabel?: string;
+  readonly copyErrorLabel?: string;
+  readonly limitLabel?: string;
+}
+function entries(value: unknown): readonly [string, PropertyDescriptor][] | null {
+  if (!value || typeof value !== "object") return null;
+  const proto = Object.getPrototypeOf(value);
+  if (!Array.isArray(value) && proto !== Object.prototype && proto !== null) return null;
+  return Object.entries(Object.getOwnPropertyDescriptors(value)).filter(
+    ([key, descriptor]) => key !== "length" && descriptor.enumerable,
   );
 }
-
-const isBranch = (v: unknown): v is Record<string, unknown> | unknown[] =>
-  typeof v === "object" && v !== null && !(v instanceof Date);
-
-const entries = (v: Record<string, unknown> | unknown[]): Array<[string | number, unknown]> =>
-  Array.isArray(v) ? v.map((x, i) => [i, x]) : Object.entries(v);
-
-function kindOf(v: unknown) {
-  if (v === null) return "null";
-  if (v instanceof Date) return "string";
-  return typeof v === "bigint" ? "number" : typeof v;
+function scalar(value: unknown): string {
+  return typeof value === "string"
+    ? JSON.stringify(value)
+    : value === null
+      ? "null"
+      : (typeof value === "number" && Number.isFinite(value)) || typeof value === "boolean"
+        ? String(value)
+        : "[Unsupported value]";
 }
-
-function scalar(v: unknown): string {
-  if (typeof v === "string") return JSON.stringify(v);
-  if (v instanceof Date) return JSON.stringify(v.toISOString());
-  if (typeof v === "bigint") return `${v}n`;
-  return String(v);
+function copyJson(value: unknown, maxDepth: number, maxNodes: number) {
+  let remaining = maxNodes;
+  const ancestors = new Set<object>();
+  const visit = (entry: unknown, depth: number): unknown => {
+    if (--remaining < 0 || depth > maxDepth) throw new Error("JSON limit reached");
+    if (
+      entry === null ||
+      typeof entry === "string" ||
+      typeof entry === "boolean" ||
+      (typeof entry === "number" && Number.isFinite(entry))
+    )
+      return entry;
+    if (Array.isArray(entry)) {
+      if (entry.length > remaining) throw new Error("JSON limit reached");
+      for (let index = 0; index < entry.length; index++)
+        if (!Object.hasOwn(entry, index)) throw new Error("Sparse JSON array");
+    }
+    const fields = entries(entry);
+    if (!fields || !entry || typeof entry !== "object") throw new Error("Unsupported JSON value");
+    if (ancestors.has(entry)) throw new Error("Circular JSON");
+    ancestors.add(entry);
+    const target: Record<string, unknown> | unknown[] = Array.isArray(entry) ? [] : Object.create(null);
+    for (const [key, descriptor] of fields) {
+      if (!("value" in descriptor)) throw new Error("JSON accessor");
+      Object.defineProperty(target, key, {
+        value: visit(descriptor.value, depth + 1),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    ancestors.delete(entry);
+    return target;
+  };
+  return JSON.stringify(visit(value, 0), null, 2);
 }
-
-/** The value as pretty JSON for copying (bigints as strings, circular or odd values as text). */
-function toJson(v: unknown): string {
-  try {
-    return JSON.stringify(v, (_key, x) => (typeof x === "bigint" ? `${x}` : x), 2) ?? scalar(v);
-  } catch {
-    return scalar(v);
-  }
-}
-
-interface Row {
-  id: string;
-  path: Path;
-  depth: number;
-  key: string | number | null;
-  value: unknown;
-  branch: boolean;
-  parent: string | null;
-}
-
-export interface JsonViewProps {
-  data: unknown;
-  /** Levels open at first (0 = only the root row). */
-  defaultExpandDepth?: number;
-  /** Row actions to copy the value (as JSON) and its path; `c` / `p` do the same on a focused row. */
-  copyable?: boolean;
-  /** Longer strings are cut with an ellipsis (the full text is in the tooltip and the copy). */
-  maxStringLength?: number;
-  className?: string;
-  style?: CSSProperties;
-  "aria-label"?: string;
-}
-
-/**
- * Collapsible JSON tree: typed colors, sizes of collapsed objects/arrays, indent guides, copy value or
- * path. Tree keyboard per APG (↑/↓, ←/→, Home/End, Enter/Space toggles); children mount on expand.
- */
 export function JsonView({
-  data,
-  defaultExpandDepth = 1,
-  copyable = true,
-  maxStringLength = 120,
+  ref,
+  value,
+  query = "",
+  label = "JSON inspector",
+  defaultExpandedPaths = [""],
+  maxDepth = 12,
+  maxNodes = 1000,
+  copyValueLabel = "Copy value",
+  copyPathLabel = "Copy path",
+  copiedLabel = "Copied",
+  copyErrorLabel = "Unable to copy JSON",
+  limitLabel = "JSON depth or node limit reached",
   className,
-  style,
   ...rest
 }: JsonViewProps) {
-  const labels = useLabels();
-  const clipboard = useClipboard();
-  const root = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => {
-    const ids = new Set<string>();
-    const walk = (v: unknown, path: Path) => {
-      if (!isBranch(v) || path.length >= defaultExpandDepth) return;
-      ids.add(jsonPath(path));
-      for (const [k, x] of entries(v)) walk(x, [...path, k]);
-    };
-    walk(data, []);
-    return ids;
-  });
-  const [active, setActive] = useState<string | null>(null);
-
-  const rows = useMemo(() => {
-    const out: Row[] = [];
-    const walk = (v: unknown, path: Path, key: string | number | null, parent: string | null) => {
-      const id = jsonPath(path);
-      const branch = isBranch(v);
-      out.push({ id, path, depth: path.length, key, value: v, branch, parent });
-      if (branch && open.has(id)) for (const [k, x] of entries(v)) walk(x, [...path, k], k, id);
-    };
-    walk(data, [], null, null);
-    return out;
-  }, [data, open]);
-
-  const toggle = (id: string, to?: boolean) => {
-    const next = new Set(open);
-    if (to ?? !next.has(id)) next.add(id);
-    else next.delete(id);
-    setOpen(next);
-  };
-  const focus = (id: string | null | undefined) => {
-    if (!id) return;
-    setActive(id);
-    root.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)?.focus();
-  };
-  const copy = async (text: string) => {
-    if (await clipboard.copy(text)) announce(labels.copied);
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>, row: Row, i: number) => {
-    const isOpen = open.has(row.id);
-    switch (event.key) {
-      case "ArrowDown":
-        focus(rows[i + 1]?.id);
-        break;
-      case "ArrowUp":
-        focus(rows[i - 1]?.id);
-        break;
-      case "Home":
-        focus(rows[0]?.id);
-        break;
-      case "End":
-        focus(rows.at(-1)?.id);
-        break;
-      case "ArrowRight":
-        if (row.branch && !isOpen) toggle(row.id, true);
-        else if (isOpen) focus(rows[i + 1]?.id);
-        break;
-      case "ArrowLeft":
-        if (isOpen) toggle(row.id, false);
-        else focus(row.parent);
-        break;
-      case "Enter":
-      case " ":
-        if (row.branch) toggle(row.id);
-        break;
-      case "c":
-        if (!copyable) return;
-        copy(toJson(row.value));
-        break;
-      case "p":
-        if (!copyable) return;
-        copy(jsonPath(row.path));
-        break;
-      default:
-        return;
+  const [expanded, setExpanded] = useState<readonly string[]>(
+    defaultExpandedPaths.map((path) => `v:${path}`),
+  );
+  const [selected, setSelected] = useState("v:");
+  const values = new Map<string, unknown>();
+  const paths = new Map<string, string>();
+  const nodeLimit = Number.isFinite(maxNodes) ? Math.min(2000, Math.max(1, Math.floor(maxNodes))) : 1000;
+  const depthLimit = Number.isFinite(maxDepth) ? Math.min(50, Math.max(0, Math.floor(maxDepth))) : 12;
+  let remaining = nodeLimit;
+  let limited = false;
+  const ancestors = new Set<object>();
+  const build = (entry: unknown, path: string, key: string, depth: number): TreeNode => {
+    const id = `v:${path}`;
+    values.set(id, entry);
+    paths.set(id, path);
+    if (--remaining < 0 || depth > depthLimit) {
+      limited = true;
+      return { id, label: `${key}: [Limit]` };
     }
-    event.preventDefault();
+    let fields: readonly [string, PropertyDescriptor][] | null = null;
+    try {
+      fields = entries(entry);
+    } catch {
+      return { id, label: `${key}: [Unsupported object]` };
+    }
+    if (!fields) return { id, label: `${key}: ${scalar(entry)}` };
+    if (ancestors.has(entry as object)) return { id, label: `${key}: [Circular]` };
+    const summary = Array.isArray(entry) ? `Array(${fields.length})` : `Object(${fields.length})`;
+    if (!fields.length) return { id, label: `${key}: ${summary}` };
+    if (!expanded.includes(id))
+      return { id, label: `${key}: ${summary}`, children: [{ id: `p:${path}`, label: "" }] };
+    ancestors.add(entry as object);
+    const children: TreeNode[] = [];
+    for (const [child, descriptor] of fields) {
+      if (remaining <= 0) {
+        limited = true;
+        break;
+      }
+      const next = `${path}/${child.replace(/~/g, "~0").replace(/\//g, "~1")}`;
+      children.push(
+        "value" in descriptor
+          ? build(descriptor.value, next, child, depth + 1)
+          : { id: `v:${next}`, label: `${child}: [Accessor not evaluated]` },
+      );
+    }
+    ancestors.delete(entry as object);
+    return { id, label: `${key}: ${summary}`, children };
   };
-
-  const tabStop = active && rows.some((r) => r.id === active) ? active : rows[0]?.id;
-
+  const root = build(value, "", "$", 0);
+  const current = values.has(selected) ? selected : "v:";
+  const selectedValue = values.get(current);
+  const factory = useCallback(
+    () => copyJson(selectedValue, depthLimit, nodeLimit),
+    [selectedValue, depthLimit, nodeLimit],
+  );
   return (
-    <div
-      ref={root}
-      role="tree"
-      aria-label={rest["aria-label"]}
-      className={cx("rk-json", className)}
-      style={style}
-    >
-      {rows.map((row, i) => {
-        const isOpen = open.has(row.id);
-        const kind = row.branch ? (Array.isArray(row.value) ? "array" : "object") : kindOf(row.value);
-        const size = row.branch ? entries(row.value as Record<string, unknown>).length : 0;
-        const text = row.branch ? "" : scalar(row.value);
-        const shown = text.length > maxStringLength ? `${text.slice(0, maxStringLength)}…` : text;
-        return (
-          <div
-            key={row.id}
-            role="treeitem"
-            data-id={row.id}
-            aria-level={row.depth + 1}
-            aria-expanded={row.branch ? isOpen : undefined}
-            tabIndex={row.id === tabStop ? 0 : -1}
-            className="rk-json-row"
-            style={{ "--rk-depth": row.depth } as CSSProperties}
-            onFocus={() => setActive(row.id)}
-            onPointerEnter={() => setActive(row.id)}
-            onClick={(event) => {
-              // the copy buttons live in the row
-              if (row.branch && !(event.target as HTMLElement).closest("button")) toggle(row.id);
-            }}
-            onKeyDown={(event) => onKeyDown(event, row, i)}
-          >
-            <span className="rk-json-toggle" aria-hidden="true">
-              {row.branch && <ChevronRightIcon data-open={isOpen || undefined} />}
-            </span>
-            {row.key !== null && (
-              <span className="rk-json-key" data-index={typeof row.key === "number" || undefined}>
-                {row.key}
-              </span>
-            )}
-            {row.branch ? (
-              <span className="rk-json-summary">
-                <span className="rk-json-brace">{kind === "array" ? "[" : "{"}</span>
-                {isOpen ? null : <span className="rk-json-brace">…{kind === "array" ? "]" : "}"}</span>}
-                <span className="rk-json-size">
-                  {kind === "array" ? labels.jsonItems(size) : labels.jsonKeys(size)}
-                </span>
-              </span>
-            ) : (
-              <span className="rk-json-value" data-kind={kind} title={shown === text ? undefined : text}>
-                {shown}
-              </span>
-            )}
-            {copyable && active === row.id && (
-              <span className="rk-json-actions">
-                <CopyButton
-                  size="sm"
-                  tabIndex={-1}
-                  label={labels.copyValue}
-                  value={() => toJson(row.value)}
-                />
-                {row.path.length > 0 && (
-                  <CopyButton
-                    size="sm"
-                    tabIndex={-1}
-                    icon={<PathIcon />}
-                    label={labels.copyPath}
-                    value={jsonPath(row.path)}
-                  />
-                )}
-              </span>
-            )}
-          </div>
-        );
-      })}
+    <div {...rest} ref={ref} className={cx("rk-json-view", className)}>
+      <div className="rk-workspace-actions">
+        <CopyButton value={factory} copiedLabel={copiedLabel} errorLabel={copyErrorLabel}>
+          {copyValueLabel}
+        </CopyButton>
+        <CopyButton value={paths.get(current) ?? ""} copiedLabel={copiedLabel}>
+          {copyPathLabel}
+        </CopyButton>
+      </div>
+      <Tree
+        label={label}
+        renderLabel={(node) => <Highlight text={node.label} query={query} />}
+        items={[root]}
+        expandedIds={expanded}
+        onExpandedIdsChange={setExpanded}
+        selectedId={current}
+        onSelectionChange={setSelected}
+      />
+      {limited ? <span role="status">{limitLabel}</span> : null}
     </div>
   );
 }

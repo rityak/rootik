@@ -1,109 +1,78 @@
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useState } from "react";
+import { useControllableState } from "../lib/controllable";
 import { cx } from "../lib/cx";
-import { useFieldLabel } from "../lib/field-context";
-import { useControllable } from "../lib/hooks";
-import { useLabels } from "../lib/labels";
-import { Checkbox } from "./choice";
+import { useMergedRefs } from "../lib/merge-refs";
+import { Checkbox, type CheckboxVariant } from "./checkbox";
+import { Fieldset, type FieldsetProps } from "./fieldset";
+import { useFormReset } from "./form-control";
+import type { ChoiceOption } from "./radio";
 
-export interface CheckboxGroupOption<T extends string = string> {
-  value: T;
-  label: ReactNode;
-  description?: ReactNode;
-  disabled?: boolean;
+export interface CheckboxGroupProps<T extends string = string>
+  extends Omit<FieldsetProps, "children" | "onChange" | "defaultValue" | "legend"> {
+  readonly label?: ReactNode;
+  readonly options: readonly ChoiceOption<T>[];
+  readonly value?: readonly T[];
+  readonly defaultValue?: readonly T[];
+  readonly onValueChange?: (value: T[]) => void;
+  readonly required?: boolean;
+  readonly orientation?: "vertical" | "horizontal";
+  readonly variant?: CheckboxVariant;
+  readonly size?: "sm" | "md";
 }
 
-export interface CheckboxGroupProps<T extends string = string> {
-  options: ReadonlyArray<CheckboxGroupOption<T>>;
-  value?: T[];
-  defaultValue?: T[];
-  onChange?: (value: T[]) => void;
-  /** Parent checkbox that checks or clears every enabled option; `true` uses labels.selectAll. */
-  selectAll?: ReactNode | true;
-  orientation?: "vertical" | "horizontal";
-  disabled?: boolean;
-  "aria-label"?: string;
-  className?: string;
-}
+const EMPTY: readonly never[] = [];
 
-/**
- * A group of checkboxes, optionally under a parent "select all" that turns indeterminate while only some
- * are checked. Disabled options keep their state when the parent toggles. Values stay in option order.
- */
 export function CheckboxGroup<T extends string = string>({
+  ref,
+  label,
   options,
   value,
-  defaultValue = [],
-  onChange,
-  selectAll,
+  defaultValue = EMPTY,
+  onValueChange,
+  required,
   orientation = "vertical",
-  disabled,
+  variant,
+  size,
   className,
+  name,
   ...rest
 }: CheckboxGroupProps<T>) {
-  const fieldLabel = useFieldLabel();
-  const labels = useLabels();
-  const [checked, setChecked] = useControllable(value, defaultValue, onChange);
-  const id = useId();
-  const has = (v: T) => checked.includes(v);
-  const ordered = (set: Set<T>) => options.filter((o) => set.has(o.value)).map((o) => o.value);
-  const toggle = (v: T) => {
-    const set = new Set(checked);
-    if (set.has(v)) set.delete(v);
-    else set.add(v);
-    setChecked(ordered(set));
-  };
-
-  const enabled = options.filter((o) => !(o.disabled || disabled));
-  const allOn = enabled.length > 0 && enabled.every((o) => has(o.value));
-  const someOn = options.some((o) => has(o.value));
-  const setAll = (on: boolean) => {
-    const set = new Set(checked);
-    for (const o of enabled) {
-      if (on) set.add(o.value);
-      else set.delete(o.value);
-    }
-    setChecked(ordered(set));
-  };
-
-  const items = (
-    <div className="rk-checkbox-group-items" data-orientation={orientation}>
-      {options.map((o, i) => (
-        <Checkbox
-          key={o.value}
-          id={`${id}-${i}`}
-          label={o.label}
-          description={o.description}
-          disabled={disabled || o.disabled}
-          checked={has(o.value)}
-          onChange={() => toggle(o.value)}
-        />
-      ))}
-    </div>
-  );
-
+  const [node, setNode] = useState<HTMLFieldSetElement | null>(null);
+  const mergedRef = useMergedRefs(setNode, ref);
+  const state = useControllableState<readonly T[]>(value, defaultValue, (next) => onValueChange?.([...next]));
+  useFormReset(node, () => {
+    const next = state.reset();
+    for (const input of node?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? [])
+      input.checked = next.some((entry) => entry === input.value);
+  });
+  const hasSelection = options.some((option) => !option.disabled && state.current.includes(option.value));
+  const firstEnabled = options.find((option) => !option.disabled)?.value;
   return (
-    // biome-ignore lint/a11y/useSemanticElements: wrap in Fieldset for a legend; the group role names the set
-    <div
-      role="group"
-      aria-label={rest["aria-label"]}
-      aria-labelledby={rest["aria-label"] ? undefined : fieldLabel}
-      className={cx("rk-checkbox-group", className)}
-    >
-      {selectAll === undefined || selectAll === false ? (
-        items
-      ) : (
-        <>
+    <Fieldset ref={mergedRef} legend={label} className={cx("rk-choice-group", className)} {...rest}>
+      <div className="rk-choice-items" data-rk-orientation={orientation}>
+        {options.map((option) => (
           <Checkbox
-            label={selectAll === true ? labels.selectAll : selectAll}
-            checked={allOn}
-            indeterminate={someOn && !allOn}
-            disabled={disabled || enabled.length === 0}
-            aria-controls={options.map((_, i) => `${id}-${i}`).join(" ")}
-            onChange={() => setAll(!allOn)}
+            key={option.value}
+            name={name}
+            form={rest.form}
+            value={option.value}
+            label={option.label}
+            description={option.description}
+            variant={variant}
+            size={size}
+            disabled={option.disabled}
+            required={required && !hasSelection && option.value === firstEnabled}
+            checked={state.current.includes(option.value)}
+            onCheckedChange={(checked) => {
+              state.set(
+                checked
+                  ? [...new Set([...state.current, option.value])]
+                  : state.current.filter((entry) => entry !== option.value),
+              );
+            }}
           />
-          <div className="rk-checkbox-group-nested">{items}</div>
-        </>
-      )}
-    </div>
+        ))}
+      </div>
+    </Fieldset>
   );
 }

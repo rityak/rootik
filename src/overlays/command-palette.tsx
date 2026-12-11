@@ -1,187 +1,359 @@
-import { type ReactNode, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { formatShortcut } from "../components/display";
-import { useHighlight } from "../lib/highlight";
-import { EnterIcon, SearchIcon } from "../lib/icons";
-import { useLabels } from "../lib/labels";
-import { Dialog } from "./dialog";
-import type { OverlaySurfaceOptions } from "./surface";
+import {
+  type DialogHTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { cx } from "../lib/cx";
+import { useMergedRefs } from "../lib/merge-refs";
+import { Kbd } from "../typography/code";
+import { useCommandHotkey } from "./command-hotkey";
+import { useDismissableLayer } from "./dismissable-layer";
+import { useNativeDialog } from "./native-dialog";
+import { Portal, PortalScope } from "./portal";
 
-export interface Command {
-  id: string;
-  label: string;
-  icon?: ReactNode;
-  group?: string;
-  /** Combo like "mod+k", displayed platform-aware. */
-  shortcut?: string;
-  /** Extra search terms. */
-  keywords?: string;
-  hint?: ReactNode;
-  disabled?: boolean;
-  run: () => void;
+export interface CommandPaletteItem {
+  readonly id: string;
+  readonly label: string;
+  readonly group?: string;
+  readonly description?: string;
+  readonly keywords?: readonly string[];
+  readonly icon?: ReactNode;
+  readonly shortcut?: ReactNode;
+  readonly tone?: "default" | "danger";
+  readonly disabled?: boolean;
+  readonly onSelect?: () => void;
 }
 
-export interface CommandPaletteProps {
-  open: boolean;
-  onClose: () => void;
-  commands: ReadonlyArray<Command>;
-  placeholder?: string;
-  emptyText?: ReactNode;
-  surface?: OverlaySurfaceOptions;
+export interface CommandPaletteProps extends Omit<DialogHTMLAttributes<HTMLDialogElement>, "onSelect"> {
+  readonly ref?: Ref<HTMLDialogElement>;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly items: readonly CommandPaletteItem[];
+  readonly onSelect?: (item: CommandPaletteItem) => void;
+  readonly placeholder?: string;
+  readonly emptyText?: string;
+  /** Opt-in global shortcut (`"mod+k"` binds Cmd/Ctrl+K). Off by default (`false`). */
+  readonly hotkey?: "mod+k" | false;
 }
 
-const WHITESPACE = /\s+/;
+interface GroupedItems {
+  readonly group: string | undefined;
+  readonly items: readonly CommandPaletteItem[];
+}
 
-/** Ctrl/⌘K launcher: fuzzy-ish word filter, groups, keyboard only. Pair with `useHotkey("mod+k", …)`. */
+function findFirstEnabled(list: readonly CommandPaletteItem[]): number {
+  return list.findIndex((item) => !item.disabled);
+}
+
 export function CommandPalette({
+  ref,
   open,
+  onOpenChange,
+  items,
+  onSelect,
+  placeholder = "Type a command or search...",
+  emptyText = "No matching commands",
+  hotkey = false,
+  className,
+  onCancel,
   onClose,
-  commands,
-  placeholder,
-  emptyText,
-  surface,
+  "aria-label": ariaLabel,
+  ...rest
 }: CommandPaletteProps) {
-  const strings = useLabels();
-  const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const list = useRef<HTMLDivElement>(null);
-  const listId = useId();
-  useHighlight(list, query, ".rk-menu-text > .rk-truncate");
+  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRefs(setDialog, ref);
+  const listboxId = useId();
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    setQuery("");
-    setActive(0);
-  }, [open]);
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useCommandHotkey({ enabled: hotkey === "mod+k", dialog, open, onOpenChange });
 
   const filtered = useMemo(() => {
-    const words = query.toLowerCase().split(WHITESPACE).filter(Boolean);
-    const hits = commands.filter((c) => {
-      const hay = `${c.label} ${c.keywords ?? ""} ${c.group ?? ""}`.toLowerCase();
-      return words.every((w) => hay.includes(w));
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      return items;
+    }
+    return items.filter((item) => {
+      if (item.label.toLowerCase().includes(q)) {
+        return true;
+      }
+      if (item.description?.toLowerCase().includes(q)) {
+        return true;
+      }
+      if (item.group?.toLowerCase().includes(q)) {
+        return true;
+      }
+      return item.keywords?.some((kw) => kw.toLowerCase().includes(q)) ?? false;
     });
-    // prefix matches on the label first, then original order
-    const first = words[0];
-    return first
-      ? hits.sort(
-          (a, b) =>
-            Number(!a.label.toLowerCase().startsWith(first)) -
-            Number(!b.label.toLowerCase().startsWith(first)),
-        )
-      : hits;
-  }, [commands, query]);
+  }, [items, query]);
 
-  const groups = useMemo(() => {
-    const map = new Map<string, Array<{ cmd: Command; index: number }>>();
-    filtered.forEach((cmd, index) => {
-      const key = cmd.group ?? "";
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)?.push({ cmd, index });
-    });
-    return [...map];
+  const grouped = useMemo<readonly GroupedItems[]>(() => {
+    const map = new Map<string | undefined, CommandPaletteItem[]>();
+    for (const item of filtered) {
+      const bucket = map.get(item.group);
+      if (bucket) {
+        bucket.push(item);
+      } else {
+        map.set(item.group, [item]);
+      }
+    }
+    return Array.from(map.entries()).map(([group, groupItems]) => ({ group, items: groupItems }));
   }, [filtered]);
 
-  const exec = (cmd: Command | undefined) => {
-    if (!cmd || cmd.disabled) return;
-    onClose();
-    cmd.run();
+  const flatOrdered = useMemo(() => grouped.flatMap((g) => g.items), [grouped]);
+
+  const indexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    flatOrdered.forEach((item, idx) => {
+      map.set(item.id, idx);
+    });
+    return map;
+  }, [flatOrdered]);
+
+  useNativeDialog(dialog, open, () => {
+    setQuery("");
+    setActiveIndex(0);
+    inputRef.current?.focus();
+  });
+  useDismissableLayer({
+    element: dialog,
+    open,
+    modal: true,
+    onPointerOutside: () => onOpenChange(false),
+    containsPointer: (event) => {
+      if (event.target !== dialog || !panelRef.current) {
+        return true;
+      }
+      const rect = panelRef.current.getBoundingClientRect();
+      return (
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom
+      );
+    },
+  });
+
+  const resolvedIndex = useMemo(() => {
+    if (flatOrdered.length === 0) {
+      return -1;
+    }
+    const candidate = Math.min(Math.max(0, activeIndex), flatOrdered.length - 1);
+    if (!flatOrdered[candidate]?.disabled) {
+      return candidate;
+    }
+    return findFirstEnabled(flatOrdered);
+  }, [flatOrdered, activeIndex]);
+
+  const activeItem = resolvedIndex >= 0 ? flatOrdered[resolvedIndex] : undefined;
+
+  useEffect(() => {
+    if (!open || !activeItem || !listRef.current) {
+      return;
+    }
+    const el = listRef.current.querySelector<HTMLElement>(`[data-rk-cmd-idx="${resolvedIndex}"]`);
+    el?.scrollIntoView({ block: "nearest" });
+  }, [open, resolvedIndex, activeItem]);
+
+  if (!open) {
+    return null;
+  }
+
+  const runItem = (item: CommandPaletteItem) => {
+    if (item.disabled) {
+      return;
+    }
+    onOpenChange(false);
+    item.onSelect?.();
+    onSelect?.(item);
   };
 
-  const move = (dir: 1 | -1) => {
-    setActive((a) => {
-      const next = (a + dir + filtered.length) % Math.max(1, filtered.length);
-      requestAnimationFrame(() =>
-        list.current?.querySelector(`[data-index="${next}"]`)?.scrollIntoView({ block: "nearest" }),
-      );
-      return next;
-    });
+  const move = (delta: number) => {
+    if (flatOrdered.length === 0) {
+      return;
+    }
+    const total = flatOrdered.length;
+    let next = resolvedIndex < 0 ? 0 : resolvedIndex;
+    for (let step = 0; step < total; step++) {
+      next = (next + delta + total) % total;
+      if (!flatOrdered[next]?.disabled) {
+        setActiveIndex(next);
+        return;
+      }
+    }
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.defaultPrevented) {
+      return;
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      move(1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      move(-1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      const first = findFirstEnabled(flatOrdered);
+      if (first >= 0) {
+        setActiveIndex(first);
+      }
+    } else if (event.key === "End") {
+      event.preventDefault();
+      for (let i = flatOrdered.length - 1; i >= 0; i--) {
+        if (!flatOrdered[i]?.disabled) {
+          setActiveIndex(i);
+          break;
+        }
+      }
+    } else if (event.key === "Enter" && activeItem && !activeItem.disabled) {
+      event.preventDefault();
+      runItem(activeItem);
+    }
   };
 
   return (
-    <Dialog
-      surface={surface}
-      open={open}
-      onClose={onClose}
-      placement="top"
-      size="md"
-      hideClose
-      className="rk-command"
-      aria-label={strings.commandPalette}
-    >
-      <div className="rk-command-search">
-        <SearchIcon />
-        <input
-          className="rk-command-input"
-          autoFocus
-          value={query}
-          placeholder={placeholder ?? strings.commandPlaceholder}
-          role="combobox"
-          aria-autocomplete="list"
-          aria-label={strings.commandPalette}
-          aria-expanded="true"
-          aria-controls={listId}
-          aria-activedescendant={filtered[active] ? `${listId}-${active}` : undefined}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActive(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-              event.preventDefault();
-              move(event.key === "ArrowDown" ? 1 : -1);
-            } else if (event.key === "Enter") {
-              event.preventDefault();
-              exec(filtered[active]);
-            }
-          }}
-        />
-        <kbd className="rk-kbd" data-size="sm">
-          Esc
-        </kbd>
-      </div>
-      <div
-        ref={list}
-        id={listId}
-        role="listbox"
-        aria-label={strings.commandPalette}
-        className="rk-command-list"
+    <Portal>
+      <dialog
+        ref={mergedRef}
+        aria-label={ariaLabel ?? "Command palette"}
+        className={cx("rk-modal", "rk-command-dialog", className)}
+        onCancel={(event) => {
+          event.stopPropagation();
+          onCancel?.(event);
+          if (!event.defaultPrevented) {
+            event.preventDefault();
+            onOpenChange(false);
+          }
+        }}
+        onClose={(event) => {
+          event.stopPropagation();
+          onClose?.(event);
+          if (open && !event.currentTarget.open) {
+            onOpenChange(false);
+          }
+        }}
+        {...rest}
       >
-        {filtered.length === 0 && (
-          <div className="rk-command-empty">{emptyText ?? strings.noCommands(query.trim())}</div>
-        )}
-        {groups.map(([group, items]) => (
-          // biome-ignore lint/a11y/useSemanticElements: ARIA listbox group
-          <div key={group} role="group" aria-label={group || undefined}>
-            {group && <div className="rk-menu-label">{group}</div>}
-            {items.map(({ cmd, index }) => (
-              // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handled on the search input
-              <div
-                key={cmd.id}
-                id={`${listId}-${index}`}
-                role="option"
-                tabIndex={-1}
-                aria-selected={index === active}
-                aria-disabled={cmd.disabled || undefined}
-                data-index={index}
-                data-active={index === active}
-                className="rk-menu-item"
-                onPointerMove={() => setActive(index)}
-                onClick={() => exec(cmd)}
-              >
-                {cmd.icon && <span className="rk-icon rk-menu-icon">{cmd.icon}</span>}
-                <span className="rk-menu-text">
-                  <span className="rk-truncate">{cmd.label}</span>
-                  {cmd.hint && <span className="rk-menu-hint">{cmd.hint}</span>}
-                </span>
-                {cmd.shortcut ? (
-                  <kbd className="rk-menu-shortcut">{formatShortcut(cmd.shortcut)}</kbd>
-                ) : (
-                  index === active && <EnterIcon className="rk-command-enter" />
-                )}
+        <PortalScope>
+          <div ref={panelRef} className="rk-command-panel">
+            <div className="rk-command-search">
+              <span className="rk-command-prompt" aria-hidden="true">
+                &gt;_
+              </span>
+              <input
+                ref={inputRef}
+                type="search"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={flatOrdered.length > 0}
+                aria-controls={flatOrdered.length > 0 ? listboxId : undefined}
+                aria-activedescendant={resolvedIndex >= 0 ? `${listboxId}-opt-${resolvedIndex}` : undefined}
+                aria-label={placeholder}
+                placeholder={placeholder}
+                value={query}
+                className="rk-command-input"
+                onChange={(e) => {
+                  setQuery(e.currentTarget.value);
+                  setActiveIndex(0);
+                }}
+                onKeyDown={handleKeyDown}
+              />
+              <Kbd>ESC</Kbd>
+            </div>
+
+            {flatOrdered.length === 0 ? (
+              <div role="status" className="rk-command-empty">
+                {emptyText}
               </div>
-            ))}
+            ) : (
+              <div
+                ref={listRef}
+                id={listboxId}
+                role="listbox"
+                aria-label={ariaLabel ?? "Commands"}
+                className="rk-command-list"
+              >
+                {grouped.map((section, gIdx) => {
+                  const headingId = `${listboxId}-grp-${gIdx}`;
+                  return (
+                    <div key={section.group ?? `grp-${gIdx}`} className="rk-command-group">
+                      {section.group ? (
+                        <div id={headingId} className="rk-command-group-title" aria-hidden="true">
+                          {section.group}
+                        </div>
+                      ) : null}
+                      {section.items.map((item) => {
+                        const idx = indexMap.get(item.id) ?? 0;
+                        const isActive = idx === resolvedIndex;
+                        const hasIcon = item.icon != null && item.icon !== false;
+                        const hasShortcut = item.shortcut != null && item.shortcut !== false;
+
+                        return (
+                          <button
+                            key={item.id}
+                            id={`${listboxId}-opt-${idx}`}
+                            type="button"
+                            role="option"
+                            tabIndex={-1}
+                            aria-selected={isActive}
+                            aria-disabled={item.disabled || undefined}
+                            disabled={item.disabled}
+                            data-rk-cmd-idx={idx}
+                            data-rk-active={isActive ? "true" : undefined}
+                            data-rk-tone={item.tone === "danger" ? "danger" : undefined}
+                            className="rk-command-item"
+                            onMouseEnter={() => {
+                              if (!item.disabled) {
+                                setActiveIndex(idx);
+                              }
+                            }}
+                            onClick={() => runItem(item)}
+                          >
+                            {hasIcon ? <span className="rk-command-item-icon">{item.icon}</span> : null}
+                            <span className="rk-command-item-main">
+                              <span className="rk-command-item-label">{item.label}</span>
+                              {item.description ? (
+                                <span className="rk-command-item-desc">{item.description}</span>
+                              ) : null}
+                            </span>
+                            {hasShortcut ? (
+                              <span className="rk-command-item-shortcut">{item.shortcut}</span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="rk-command-footer" aria-hidden="true">
+              <span>
+                <Kbd>↑↓</Kbd> navigate
+              </span>
+              <span>
+                <Kbd>↵</Kbd> run
+              </span>
+              <span>
+                <Kbd>ESC</Kbd> close
+              </span>
+            </div>
           </div>
-        ))}
-      </div>
-    </Dialog>
+        </PortalScope>
+      </dialog>
+    </Portal>
   );
 }

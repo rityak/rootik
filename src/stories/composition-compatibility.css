@@ -1,0 +1,23 @@
+/* Ladle/verification-only presentation. Component layouts come from shipped Rootik CSS. */
+.rk-composition-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.rk-composition-sample {
+  min-width: 0;
+  border-bottom: 1px solid var(--rk-hairline-strong);
+}
+.rk-composition-caption {
+  padding: var(--rk-space-3);
+  font-family: var(--rk-font-mono);
+  color: var(--rk-fg-secondary);
+}
+.rk-composition-body {
+  min-width: 0;
+  padding: var(--rk-space-2);
+}
+.rk-composition-context {
+  border: 1px solid var(--rk-hairline);
+  padding: var(--rk-space-3);
+}

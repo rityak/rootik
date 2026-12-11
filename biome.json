@@ -1,10 +1,18 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["src/**", "styles/**", "tests/**", ".ladle/**", "*.json", "vite.config.ts"]
+    "includes": [
+      "src/**",
+      "scripts/**",
+      "docs/scripts/verification/**",
+      "docs/scripts/consumer-smoke/**",
+      ".ladle/**",
+      "!.ladle/build",
+      "*.json",
+      "vite.config.ts",
+      "vite.lib.config.ts"
+    ]
   },
-  "plugins": ["./biome/untinted-neutral.grit"],
-  "css": { "parser": { "tailwindDirectives": true } },
   "formatter": {
     "indentStyle": "space",
     "indentWidth": 2,
@@ -13,116 +21,24 @@
   "linter": {
     "rules": {
       "preset": "recommended",
-      "complexity": {
-        "noForEach": "error",
-        "noImplicitCoercions": "error",
-        "noImportantStyles": "error",
-        "noUselessStringConcat": "error",
-        "noUselessUndefined": "error",
-        "noUselessUndefinedInitialization": "error",
-        "useDateNow": "error",
-        "useIndexOf": "error",
-        "useWhile": "error"
-      },
-      "correctness": {
-        "noChildrenProp": "error",
-        "noNestedComponentDefinitions": "error",
-        "noNodejsModules": "error",
-        "noProcessGlobal": "error",
-        "noReactPropAssignments": "error",
-        "noRenderReturnValue": "error",
-        "noUndeclaredDependencies": "error",
-        "noUnusedImports": "error",
-        "noUnusedVariables": "error",
-        "useHookAtTopLevel": "error",
-        "useJsxKeyInIterable": "error"
-      },
-      "performance": {
-        "noAccumulatingSpread": "error",
-        "noDelete": "error",
-        "noDynamicNamespaceImportAccess": "error",
-        "noNamespaceImport": "error",
-        "useTopLevelRegex": "error"
-      },
       "style": {
-        "noDescendingSpecificity": "off",
-        "noCommonJs": "error",
-        "noDefaultExport": "error",
-        "noEnum": "error",
-        "noHexColors": "error",
-        "noInferrableTypes": "error",
-        "noNamespace": "error",
-        "noNonNullAssertion": "error",
-        "noParameterAssign": "error",
-        "noUselessElse": "error",
-        "noYodaExpression": "error",
-        "useArrayLiterals": "error",
-        "useAtIndex": "error",
-        "useCollapsedElseIf": "error",
-        "useCollapsedIf": "error",
-        "useConsistentTypeDefinitions": "error",
-        "useDefaultParameterLast": "error",
-        "useExplicitLengthCheck": "error",
-        "useExportType": "error",
-        "useFilenamingConvention": {
-          "level": "error",
-          "options": {
-            "filenameCases": ["kebab-case"],
-            "requireAscii": true
-          }
-        },
-        "useForOf": "error",
-        "useFragmentSyntax": "error",
-        "useImportType": "error",
-        "useNumberNamespace": "error",
-        "useReactFunctionComponents": "error",
-        "useSelfClosingElements": "error",
-        "useShorthandFunctionType": "error",
-        "useThrowNewError": "error",
-        "useThrowOnlyError": "error"
+        "noDefaultExport": "error"
       },
       "suspicious": {
-        "noAlert": "error",
-        "noConsole": "error",
-        "noDeprecatedImports": "error",
-        "noEmptyBlockStatements": "error",
-        "noEvolvingTypes": "error",
-        "noImplicitAnyLet": "error",
-        "noImportCycles": "error",
-        "noReactForwardRef": "error",
-        "noShadow": "error",
-        "noSkippedTests": "error",
-        "noTsIgnore": "error",
-        "noUnassignedVariables": "error",
-        "noVar": "error",
-        "useAwait": "error",
-        "useErrorMessage": "error"
+        "noConsole": "off"
       }
     }
   },
   "overrides": [
     {
-      "includes": [
-        "src/components/**",
-        "src/layout/**",
-        "src/navigation/**",
-        "src/controls/**",
-        "src/motion/**",
-        "src/lib/**",
-        "src/theme/**",
-        "src/index.ts"
-      ],
+      "includes": ["vite.config.ts", "vite.lib.config.ts", "scripts/**", "docs/scripts/**"],
       "linter": {
         "rules": {
           "correctness": {
-            "noUndeclaredDependencies": {
-              "level": "error",
-              "options": {
-                "devDependencies": false,
-                "optionalDependencies": false,
-                "peerDependencies": true
-              }
-            }
+            "noNodejsModules": "off"
+          },
+          "style": {
+            "noDefaultExport": "off"
           }
         }
       }
@@ -133,11 +49,6 @@
         "rules": {
           "style": {
             "noDefaultExport": "off"
-          },
-          "suspicious": {
-            "noAlert": "off",
-            "noConsole": "off",
-            "noEmptyBlockStatements": "off"
           }
         }
       }

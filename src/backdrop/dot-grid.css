@@ -1,0 +1,22 @@
+@layer rootik {
+  .rk-dot-grid {
+    background-image: radial-gradient(var(--rk-hairline-strong) 1px, transparent 1px);
+    background-size: var(--rk-dot-grid-size, 16px) var(--rk-dot-grid-size, 16px);
+  }
+
+  .rk-dot-grid[data-rk-tone="subtle"] {
+    background-image: radial-gradient(var(--rk-hairline) 1px, transparent 1px);
+  }
+
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-dot-grid {
+      background-image: none;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .rk-dot-grid {
+      background-image: none;
+    }
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rootik Component Stress Tests"
+  short_description: "Verify reachable states and consumer compositions"
+  default_prompt: "Use $rootik-component-stress to exercise a Rootik component through relevant states and report observed failures."

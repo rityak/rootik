@@ -1,0 +1,102 @@
+@layer rootik {
+  .rk-master-detail[hidden] {
+    display: none;
+  }
+  .rk-master-view {
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    padding: var(--rk-space-3);
+    overflow: auto;
+  }
+  .rk-master-view[hidden] {
+    display: none;
+  }
+  .rk-master-back {
+    display: none;
+  }
+  .rk-master-detail[data-rk-compact] > .rk-split-handle {
+    display: none;
+  }
+  .rk-master-detail[data-rk-compact] > .rk-pane {
+    flex: 1;
+    width: auto;
+  }
+  .rk-master-detail[data-rk-compact][data-rk-view="detail"] > [data-rk-role="primary"],
+  .rk-master-detail[data-rk-compact][data-rk-view="master"] > [data-rk-role="secondary"] {
+    display: none;
+  }
+  .rk-master-detail[data-rk-compact] > .rk-pane > .rk-master-view > .rk-master-back {
+    display: inline-flex;
+    margin-block-end: var(--rk-space-3);
+  }
+  .rk-shortcuts-sheet h3 {
+    margin-block: var(--rk-space-4) var(--rk-space-2);
+    font: inherit;
+    font-weight: 600;
+  }
+  .rk-shortcuts-sheet dl {
+    margin: 0;
+  }
+  .rk-shortcut-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--rk-space-4);
+    padding-block: var(--rk-space-3);
+    border-block-end: 1px solid var(--rk-hairline);
+  }
+  .rk-shortcut-row dt {
+    flex: 1 1 14em;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .rk-shortcut-row dd {
+    flex: 0 1 auto;
+    max-width: 100%;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--rk-space-1);
+    align-content: flex-start;
+  }
+  .rk-shortcut-description {
+    display: block;
+    color: var(--rk-fg-muted);
+    font-size: 0.9em;
+  }
+  .rk-shortcut-key {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--rk-space-1);
+  }
+}
+@layer rootik {
+  .rk-toc ol {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .rk-toc a {
+    display: block;
+    padding-block: var(--rk-space-2);
+    padding-inline-end: var(--rk-space-3);
+    color: var(--rk-fg-muted);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    border-inline-start: 1px solid var(--rk-hairline);
+  }
+  .rk-toc a:hover {
+    color: var(--rk-fg-primary);
+  }
+  .rk-toc a[aria-current] {
+    color: var(--rk-primary);
+    border-inline-start-color: var(--rk-primary);
+    font-weight: 600;
+  }
+  .rk-toc a:focus-visible {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: 2px;
+  }
+}

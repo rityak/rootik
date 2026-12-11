@@ -1,136 +1,179 @@
-import {
-  type ReactElement,
-  type ReactNode,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import { Floating, type Placement } from "../lib/floating";
-import { cloneTrigger } from "../lib/hooks";
-import { OverlayDecoration, type OverlaySurfaceOptions, overlaySurfaceStyle } from "./surface";
+import { type HTMLAttributes, type ReactNode, type Ref, useEffect, useId, useRef, useState } from "react";
+import { cx } from "../lib/cx";
+import { type FloatingAlign, type FloatingSide, useFloating } from "../lib/floating";
+import { useMergedRefs } from "../lib/merge-refs";
+import { useDismissableLayer } from "./dismissable-layer";
+import { Portal } from "./portal";
 
-// Once a tooltip was shown, neighbours open instantly (scanning a toolbar shouldn't wait each time).
-let warmUntil = 0;
-
-export interface TooltipProps {
-  content: ReactNode;
-  children: ReactElement;
-  placement?: Placement;
-  delay?: number;
-  /** Keyboard shortcut shown next to the text. */
-  shortcut?: string;
-  disabled?: boolean;
-  surface?: OverlaySurfaceOptions;
+export interface TooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, "content" | "children"> {
+  readonly ref?: Ref<HTMLDivElement>;
+  readonly content: ReactNode;
+  readonly shortcut?: ReactNode;
+  readonly side?: FloatingSide;
+  readonly align?: FloatingAlign;
+  readonly offset?: number;
+  readonly delay?: number;
+  readonly disabled?: boolean;
+  readonly children: ReactNode;
 }
 
 export function Tooltip({
+  ref,
   content,
-  children,
-  placement = "top",
-  delay = 450,
   shortcut,
-  disabled,
-  surface,
+  side = "top",
+  align = "center",
+  offset = 6,
+  delay = 220,
+  disabled = false,
+  children,
+  id,
+  className,
+  style,
+  ...rest
 }: TooltipProps) {
   const [open, setOpen] = useState(false);
-  const anchor = useRef<HTMLElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const id = useId();
-  // interest invokers: where supported and the trigger is a button or link, the browser shows/hides the
-  // hint on hover, focus and long press with its own delays and Esc; the JS below stays as the fallback
-  const [native, setNative] = useState(false);
-  useLayoutEffect(() => {
-    const el = anchor.current;
-    setNative(
-      !disabled &&
-        "interestForElement" in HTMLButtonElement.prototype &&
-        (el instanceof HTMLButtonElement || el instanceof HTMLAnchorElement),
-    );
-  }, [disabled]);
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const [floatingEl, setFloatingEl] = useState<HTMLDivElement | null>(null);
+  const mergedFloatingRef = useMergedRefs<HTMLDivElement>(setFloatingEl, ref);
+  const generatedId = useId();
+  const tipId = id ?? generatedId;
 
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const show = () => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(true), Date.now() < warmUntil ? 0 : delay);
-  };
-  const hide = () => {
-    clearTimeout(timer.current);
-    if (open) warmUntil = Date.now() + 500;
-    setOpen(false);
-  };
-  // leaving the trigger waits a moment, so the pointer can cross the gap onto the tooltip (WCAG 1.4.13)
-  const leave = () => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(hide, 120);
-  };
-  const stay = () => clearTimeout(timer.current);
-
-  // Esc dismisses a hover-opened tooltip too, wherever focus is
   useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && hide();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    const node = anchorRef.current;
+    if (!node || disabled) {
+      setOpen(false);
+      return;
+    }
+    let timer: number | null = null;
+    const clear = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+    const show = () => {
+      clear();
+      if (delay <= 0) {
+        setOpen(true);
+        return;
+      }
+      timer = window.setTimeout(() => {
+        setOpen(true);
+      }, delay);
+    };
+    const hide = () => {
+      clear();
+      // Check after focus has moved, and keep hover content reachable across the small gap.
+      timer = window.setTimeout(() => {
+        if (
+          !node.contains(node.ownerDocument.activeElement) &&
+          !node.matches(":hover") &&
+          !floatingEl?.matches(":hover")
+        ) {
+          setOpen(false);
+        }
+      }, 100);
+    };
+    const showOnFocus = () => {
+      clear();
+      setOpen(true);
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      if (!node.contains(event.relatedTarget as Node | null)) {
+        hide();
+      }
+    };
+
+    node.addEventListener("pointerenter", show);
+    node.addEventListener("pointerleave", hide);
+    node.addEventListener("focusin", showOnFocus);
+    node.addEventListener("focusout", onFocusOut);
+    floatingEl?.addEventListener("pointerenter", clear);
+    floatingEl?.addEventListener("pointerleave", hide);
+    return () => {
+      clear();
+      node.removeEventListener("pointerenter", show);
+      node.removeEventListener("pointerleave", hide);
+      node.removeEventListener("focusin", showOnFocus);
+      node.removeEventListener("focusout", onFocusOut);
+      floatingEl?.removeEventListener("pointerenter", clear);
+      floatingEl?.removeEventListener("pointerleave", hide);
+    };
+  }, [delay, disabled, floatingEl]);
+
+  useEffect(() => {
+    const anchor = anchorRef.current;
+    if (!open || disabled || children == null || children === false || !anchor || !floatingEl) {
+      return;
+    }
+    const triggers = Array.from(
+      anchor.querySelectorAll<HTMLElement>(
+        'button, a[href], input, select, textarea, [tabindex], [contenteditable="true"]',
+      ),
+    );
+    const described = triggers.length > 0 ? triggers : [anchor];
+    // Work on the actual DOM targets without cloning user components or replacing their refs.
+    for (const trigger of described) {
+      const tokens = new Set(trigger.getAttribute("aria-describedby")?.split(/\s+/).filter(Boolean));
+      tokens.add(tipId);
+      trigger.setAttribute("aria-describedby", Array.from(tokens).join(" "));
+    }
+    return () => {
+      for (const trigger of described) {
+        const remaining = trigger
+          .getAttribute("aria-describedby")
+          ?.split(/\s+/)
+          .filter((token) => token && token !== tipId);
+        if (remaining?.length) {
+          trigger.setAttribute("aria-describedby", remaining.join(" "));
+        } else {
+          trigger.removeAttribute("aria-describedby");
+        }
+      }
+    };
+  }, [open, disabled, children, floatingEl, tipId]);
+
+  useDismissableLayer({
+    element: floatingEl,
+    anchorRef,
+    open: open && !disabled,
+    onEscape: () => setOpen(false),
   });
 
-  if (disabled || content === undefined || content === null || content === "") return children;
+  const pos = useFloating({
+    open: open && !disabled,
+    anchorRef,
+    floatingElement: floatingEl,
+    side,
+    align,
+    offset,
+  });
 
-  if (native)
-    return (
-      <>
-        {cloneTrigger(children, { ref: anchor, interestfor: id, "aria-describedby": id })}
-        <Floating
-          hint
-          id={id}
-          role="tooltip"
-          anchor={anchor}
-          placement={placement}
-          className="rk-tooltip rk-overlay"
-          data-surface={surface ? "true" : undefined}
-          style={overlaySurfaceStyle(surface)}
-        >
-          <OverlayDecoration surface={surface} />
-          {content}
-          {shortcut && <kbd className="rk-tooltip-kbd">{shortcut}</kbd>}
-        </Floating>
-      </>
-    );
+  const hasShortcut = shortcut != null && shortcut !== false;
 
   return (
     <>
-      {cloneTrigger(children, {
-        ref: anchor,
-        "aria-describedby": open ? id : undefined,
-        onPointerEnter: show,
-        onPointerLeave: leave,
-        onFocus: (event: React.FocusEvent<HTMLElement>) => {
-          if (event.currentTarget.matches(":focus-visible")) show();
-        },
-        onBlur: hide,
-        onPointerDown: hide,
-      })}
-      {open && (
-        <Floating
-          open
-          manual
-          id={id}
-          role="tooltip"
-          anchor={anchor}
-          placement={placement}
-          className="rk-tooltip rk-overlay"
-          data-surface={surface ? "true" : undefined}
-          style={overlaySurfaceStyle(surface)}
-          onPointerEnter={stay}
-          onPointerLeave={leave}
-        >
-          <OverlayDecoration surface={surface} />
-          {content}
-          {shortcut && <kbd className="rk-tooltip-kbd">{shortcut}</kbd>}
-        </Floating>
-      )}
+      <span ref={anchorRef} className="rk-tooltip-anchor">
+        {children}
+      </span>
+      {open && !disabled ? (
+        <Portal>
+          <div
+            ref={mergedFloatingRef}
+            id={tipId}
+            role="tooltip"
+            className={cx("rk-tooltip", className)}
+            data-rk-side={pos.side}
+            data-rk-ready={pos.ready ? "true" : undefined}
+            style={{ top: pos.top, left: pos.left, ...style }}
+            {...rest}
+          >
+            <span className="rk-tooltip-content">{content}</span>
+            {hasShortcut ? <span className="rk-tooltip-shortcut">{shortcut}</span> : null}
+          </div>
+        </Portal>
+      ) : null}
     </>
   );
 }

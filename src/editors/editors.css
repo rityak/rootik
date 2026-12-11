@@ -1,0 +1,73 @@
+@layer rootik {
+  .rk-code-editor {
+    display: flex;
+    position: relative;
+    min-width: 0;
+    border: 1px solid var(--rk-hairline-strong);
+    background: var(--rk-bg-recessed);
+    border-radius: var(--rk-radius-sm);
+    overflow: hidden;
+  }
+  .rk-code-editor:focus-within {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: -2px;
+  }
+  .rk-code-editor-input,
+  .rk-code-editor-gutter {
+    white-space: pre;
+    font: var(--rk-text-sm) / 1.6 var(--rk-font-mono);
+    padding: var(--rk-space-3);
+    tab-size: 4;
+  }
+  .rk-code-editor-gutter {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 3.5em;
+    box-sizing: border-box;
+    flex: none;
+    max-height: 100%;
+    overflow: hidden;
+    color: var(--rk-fg-muted);
+    text-align: end;
+    border-inline-end: 1px solid var(--rk-hairline);
+    user-select: none;
+  }
+  .rk-code-editor-input {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    min-height: 10em;
+    color: var(--rk-fg-primary);
+    background: transparent;
+    border: 0;
+    outline: 0;
+    resize: vertical;
+    white-space: pre;
+  }
+  .rk-code-editor[data-rk-lines] .rk-code-editor-input {
+    margin-inline-start: 3.5em;
+    width: calc(100% - 3.5em);
+  }
+  .rk-code-editor-input:disabled {
+    color: var(--rk-fg-disabled);
+  }
+  .rk-schema-form,
+  .rk-schema-fields {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: var(--rk-space-3);
+  }
+  .rk-schema-fields {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  @media (pointer: coarse) {
+    .rk-code-editor-input,
+    .rk-code-editor-gutter {
+      font-size: max(16px, var(--rk-text-sm));
+    }
+  }
+}

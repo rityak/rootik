@@ -1,36 +1,56 @@
 # Changelog
 
-## 1.0.0-beta.2
+## [2.0.0] - 2026-12-11
 
-### Added
+- Verify 24 real component compositions and document host/child compatibility. Fix responsive bars and button groups, static ListRow content, table fields, floating-window surfaces and wrapped overlay/code actions. Keep retained TabPanel portals and native Modal focus attached to their owning panel. Add 27 browser regressions and installed-package composition checks; the complete suite passes 406 browser tests and 58 consumer TSX examples.
 
-- Public `layout`, `navigation`, `controls`, `forms`, `overlays`, `data`, `feedback`, `charts`, `content`, `motion` and `theme` module entries with matching selective CSS.
-- Six Signal palettes with separate light/dark recipes: Cobalt, Albedo, Makima, Miyabi, Hoshino and Maomao. UI, mono and display font roles support optional licensed local font assets.
-- Padding-safe SVG surfaces, compact control contours, custom backdrops and abstract artwork. SVG decoration can be disabled independently of square corners; Fluent provides plain geometry.
-- Shared opt-in SVG light and theme transitions, repeat/off controls and Signal/Reactor power buttons. Motion follows system reduced motion and toolkit settings.
-- Production module stories and a Design Lab for comparing palettes, fonts, materials and layout variants.
+- Complete the remaining catalogue with static SvgArtwork, baked SvgBackdrop/SvgSurface, native MotionLayer, exact-text RollingNumber and CSS TextShimmer. Preserve Provider/reduced/forced-color fallbacks and verify public/historical catalogue accounting.
 
-### Changed
+- Add viewport-bounded nonmodal FloatingWindow, Toolbar Dock/semantic separator, application-owned PowerButton, gap-safe interactive HoverCard and keyed target Tour. Include desktop lab, native pointer/focus/cleanup/browser/installed checks and three compiled examples.
 
-- Production implementations are grouped by module. Existing root and legacy component imports re-export the same components.
-- Appearance switches preserve mounted native controls, values, selection, keyboard focus and application state.
-- Floating and edge-aligned shells share surfaces, inspector panels, dock variants, drawers, splitters and master/detail layouts.
+- Add native CodeEditor with bounded text gutter, opt-in indentation/Tab escape and form/reset ownership; typed flat SchemaForm with current native controls, scalar projection, validity/errors and canonical submission. Include Editors Lab, browser/installed coverage and two compiled recipes.
 
-### Fixed
+- Add Avatar/AvatarGroup, source-keyed Thumbnail and ImageGrid, Modal Lightbox, native PinInput with OTP/paste/reset/completion ownership, and dependency-free UTF-8 QrCode with independent ZXing verification. Include Media Lab, installed SSR/hydration and three compiled examples.
 
-- Focus outlines stay inside control bounds. SVG focus strokes reserve their full width without moving the contour or content.
-- Flex/grid slots shrink within narrow containers; long labels wrap or truncate, while wide code, JSON and data use local scrolling.
-- Floating layers respect visible viewport bounds, zoom, resize and on-screen keyboards. Matching an anchor width cannot widen a popup beyond the viewport.
-- Dialog headers, footers and dismiss controls stay outside shrinking scroll bodies. Floating windows clamp their initial and resized position without remounting fields.
-- SVG rims/glass, vertical navigation, command search focus, disclosure spacing, JSON copy actions and color-picker gamut rendering.
+- Add Histogram numeric bins and sample evidence, independent XY ScatterChart, readable sparse Heatmap and bounded hierarchical Treemap. Include static finite geometry, native tables/visibility/inspection, Distribution Charts Lab, 41 browser scenarios and installed SSR/hydration coverage.
 
-### Compatibility and release status
+- Document all 33 composition recipes with strict installed-package examples, SSR coverage and combined native form/reset, confirm, menu checkbox, navigation, dialog, toast undo and resize flows.
+- Add signed absolute/percent StackedBarChart, nonnegative DonutChart and bounded WaffleChart composition, plus BulletChart/Gauge measurements with independent targets and ranges. Include overflow-safe geometry, native legends/data tables, static SVG, Composition Charts Lab and source/installed-package verification fixtures.
 
-- React remains the only runtime dependency; Vanilla Extract is build-time only. Consumers import pre-extracted CSS and need no Vanilla Extract plugin.
-- The package-wide legacy appearance default is unchanged. Signal palettes, fonts and decorative effects are explicit choices.
-- This is a prerelease for the npm `next` channel. Version preparation and a local tarball do not publish it; publishing the matching GitHub prerelease triggers the existing npm workflow.
-- Native WebView/browser and assistive-technology coverage, composited glass contrast, reference-machine performance and remaining consumer adoption are stable-release gates. See `AUDIT-2.0.md` and `MIGRATION-DESIGN.md`.
+- Add LineChart, native Legend, grouped signed BarChart, immutable BarsList ranking and keyboard Tracker history. Share Area/Line Cartesian geometry with opt-in curve/visibility/data-table extensions while preserving Area defaults. Include accessible table clipping, finite extreme axes, matching minimal marker shapes, Chart Families Lab, 26 browser scenarios and three compiled recipes.
 
-## 1.0.0-beta.1
+- Add responsive MasterDetail with preserved panel state, focus restoration and native Modal pin; scoped ConfirmHost/useConfirm FIFO confirm/prompt with async validation and cancellation; searchable ShortcutsSheet and fragment/history-aware TableOfContents. Include Application Services Lab, 27 browser scenarios, installed SSR/hydration and three compiled recipes.
 
-Initial 1.0 preview: Vanilla Extract authoring, extracted/selective CSS, package compatibility checks and the first migration/audit fixes. Published previews use `next`; stable releases use `latest`.
+- Add Timer elapsed/countdown with shared visibility-aware clock, pause/reset and one completion per run; measured Spoiler with focus-safe disclosure and local portals; anchored Indicator count/dot with accessible labels and RTL placement. Include Content Signals Lab, 20 browser scenarios, installed SSR/hydration and two compiled recipes.
+
+- Add ColorPicker and ColorSwatches: finite OKLCH with alpha, strict text drafts, native chooser/channels, named palettes and native form/reset validation. Include color lab, installed SSR/hydration, 20 browser scenarios and two compiled recipes.
+
+- Add TreeSelect with native form ownership and a searchable Tree dialog, generic SortableList with keyboard/pointer draft ordering, and priority OverflowList with one mounted action instance, native inert and focus repair.
+- Add Collections Lab, installed-package/SSR checks and compiled recipes. Add Tree.onItemActivate separately from selection changes and opt-in focus management with Popover autoFocus.
+
+- Add ContextMenu, MenuSub, MenuRadioGroup/Item, Menubar/Menu and Toolbar with keyboard/pointer lifecycle, native dialog portals and shared menu navigation. Add mounted menu IDREFs, typeahead and ArrowUp/Down trigger entry while preserving the existing Menu API.
+- Add Desktop Actions Lab, installed-package/SSR coverage and compiled recipe. Start a complete grouped roadmap for the remaining release scenarios.
+
+- Add 16 Data Workspace & Extended Forms components: DataTable, ColumnsMenu, SelectionBar, Tree, TokenField, SelectPanel, Editable, JsonView, LogView, StickToBottom, RelativeTime, FileDrop, Calendar, DatePicker, DateRange and RangeSlider.
+- Add typed client/manual table behavior, page selection, draft filters, bounded inspectors/log following, shared opt-in relative clock, strict date-only forms and native FileList drop handling. Extend CopyButton with lazy async value factories.
+- Add Data Workspace and Extended Forms labs, Showcase date/file settings, installed-package/SSR coverage and four compiled documentation recipes. Update the category audit to 119 core components and 76 matching release names.
+
+- Clarify AreaChart missing samples: show sparse measurements, cycle default series colors, soften overlapping fills and wrap long legends. Make the NaN gap an explicit switch in Data Regression with a visible explanation.
+
+- Add 20 application components: Spinner, Progress, ProgressRing, Skeleton, Meter, BusyOverlay, DataState, Breadcrumbs, Pagination, Stepper, Drawer, ButtonGroup, SplitButton, CopyButton, InputGroup, InputAddon, PasswordInput, Highlight, Truncate and Timeline.
+- Add Application Workbench Lab and showcase Drawer settings, with native forms, real navigation links, Clipboard lifecycle, inert-aware local overlays and measured text tooltips.
+
+- Add native Fieldset, Radio/RadioGroup, CheckboxGroup and NumberInput, with additive Field render-prop bindings for labels, descriptions and errors.
+- Add searchable Combobox and MultiSelect with app-owned options/query, local themed portals, keyboard/IME interaction, native form values, required validation and reset support.
+- Add Forms & Selection Lab, showcase settings, installed-package form/SSR coverage and consumer recipes; synchronize legacy Checkbox visuals with native form reset.
+
+- Rebuild Rootik 2.0 on React 19, strict TypeScript and native CSS in `@layer rootik`, with zero mandatory runtime dependencies beyond React peers.
+- Add OKLCH themes, local providers, image extraction, rich/minimal modes, atmospheric backdrops, surfaces and framed/flush application layouts.
+- Add typography/Prose, optional offline Golos Text and IBM Plex Mono fonts, optional tree-shakeable Tabler adapters and content primitives.
+- Add controls, native forms, bracket variants, navigation and opt-in desktop window chrome.
+- Add native-dialog overlays, CommandPalette, Menu/Popover/Tooltip, toasts, Tabs/Accordion/compositional Table and SVG Sparkline/AreaChart telemetry.
+- Stabilize portal readiness, nested dialog overlays, keyboard/focus behavior, Unicode tab relationships, sticky table scrolling and shared-index chart data.
+- Add browser regressions, isolated npm tarball checks for types/SSR/hydration/assets/tree-shaking, consumer guides and integrated Ladle examples.
+- Correct empty CommandPalette ARIA state, accept npm 11/12 pack output in consumer checks, and extend regressions for dismissal, controlled popups, live data and independent reduced preferences.
+
+Rootik 2.0 is a breaking rewrite for React 19. The 1.x API, props and rendering engines are not preserved; start with the new consumer guides. The catalogue contains 173 core components, 29 optional icon adapters and 33 composition recipes. The quality audit retains 11 confirmed follow-ups after the A5-02 fix; see the [audit summary](https://github.com/rityak/rootik/blob/main/docs/reference/component-quality-audit-summary.md) and [compatibility results](https://github.com/rityak/rootik/blob/main/docs/reference/component-compatibility-results.md).
