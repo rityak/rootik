@@ -1,10 +1,10 @@
 # Memory (Контекст проекта)
 
-Полная roadmap недостающего каталога завершена 2026-12-10 на `reload`; этапы 0–23 Done. [Этап 22 — качественный аудит каталога](plans/22-catalogue-quality-audit.md) завершён 2026-12-11; его A5-02 исправлен в этапе 23, остальные findings не закрывались. Архитектурные решения — DEC-001–DEC-029; правила — docs/rules.md.
+Полная roadmap недостающего каталога завершена 2026-12-10 на `reload`; этапы 0–24 Done. [Этап 22 — качественный аудит каталога](plans/22-catalogue-quality-audit.md) завершён 2026-12-11; его A5-02 исправлен в этапе 23, остальные findings не закрывались. Архитектурные решения — DEC-001–DEC-029; правила — docs/rules.md.
 
 ## Текущий контекст
 
-[Этап 24 — релиз 2.0.0](plans/24-release-2.0.0.md) активен: авторизованы commit/push, перенос `reload` → `main`, тег/GitHub Release и публикация npm через существующий OIDC workflow. Версия уже 2.0.0; до релиза npm latest — 1.0.0. Критерий завершения — успешные CI/publish и подтверждённый registry tarball, а не только создание тега. Новых изменений runtime API в release scope нет.
+[Этап 24 — релиз 2.0.0](plans/24-release-2.0.0.md) завершён: [PR #75](https://github.com/rityak/rootik/pull/75) перенёс `reload` в `main`; [GitHub Release v2.0.0](https://github.com/rityak/rootik/releases/tag/v2.0.0) запустил успешный OIDC publish. [npm rootik@2.0.0](https://www.npmjs.com/package/rootik/v/2.0.0), `latest=2.0.0`, release/gitHead `b0808b3c776c484f6b0e9a4877a91e3f71e1c47f`. CI candidate и main прошли, публичный tarball integrity/provenance и 192 dist hashes совпали; обычный npm install + React 19 SSR/CSS smoke прошёл. В release scope runtime API не менялся; финальный docs-only checkup идёт после тега. Новый implementation scope не открыт.
 
 [Этап 23 — совместимость](plans/23-component-composition-compatibility.md) завершён. [Карта](guides/component-compatibility.md) классифицирует 173 core + общий контракт 29 icons; [Composition Compatibility Lab](../src/stories/composition-compatibility.stories.tsx) показывает 24 реальные композиции. [Результаты и snapshots](reference/component-compatibility-results.md), [accepted review](reference/component-compatibility-review.md).
 

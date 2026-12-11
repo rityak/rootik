@@ -4,15 +4,17 @@
 
 ## Этап 24 — Релиз 2.0.0
 
-[План](plans/24-release-2.0.0.md), **Status: Active** (2026-12-11). Пользователь поручил перенести результат в `main`, создать релиз 2.0 и опубликовать обновление в npm.
+[План](plans/24-release-2.0.0.md), **Status: Done** (2026-12-11). Пользователь поручил перенести результат в `main`, создать релиз 2.0 и опубликовать обновление в npm.
 
 - [x] Проверить ветки, свободную версию/тег, права и GitHub Release → npm Trusted Publishing
 - [x] Обновить README/changelog для 2.0.0, сохранить breaking migration и известные ограничения
-- [ ] Проверить финальный пакет, `check` и CI на точном release candidate
-- [ ] Зафиксировать работу, перенести `reload` в `main` через PR после успешного CI
-- [ ] Создать тег `v2.0.0` и опубликованный GitHub Release на проверенном коммите `main`
-- [ ] Дождаться publish workflow; проверить registry `rootik@2.0.0`, `latest`, provenance и tarball
-- [ ] Stage checkup: закрыть release tracking, убрать локальные build/temp outputs, проверить чистоту дерева
+- [x] Проверить финальный пакет, `check` и CI на точном release candidate
+- [x] Зафиксировать работу, перенести `reload` в `main` через PR после успешного CI
+- [x] Создать тег `v2.0.0` и опубликованный GitHub Release на проверенном коммите `main`
+- [x] Дождаться publish workflow; проверить registry `rootik@2.0.0`, `latest`, provenance и tarball
+- [x] Stage checkup: закрыть release tracking, убрать локальные build/temp outputs, проверить чистоту дерева
+
+Результат: [PR #75](https://github.com/rityak/rootik/pull/75), [релиз v2.0.0](https://github.com/rityak/rootik/releases/tag/v2.0.0), [npm 2.0.0 / latest](https://www.npmjs.com/package/rootik/v/2.0.0). CI candidate и `main`, publish, registry integrity/provenance и установка из публичного npm прошли. Полные SHA и evidence — в плане.
 
 ## Этап 23 — Совместимость композиций
 

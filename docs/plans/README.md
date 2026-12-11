@@ -4,9 +4,11 @@
 
 ## Текущий статус
 
-Этапы 0–23 завершены. [Этап 24 — релиз 2.0.0](24-release-2.0.0.md) активен. Новый implementation scope не открыт. [Оставшиеся audit findings](../reference/component-quality-audit-summary.md) требуют отдельного поручения; A5-02 исправлен этапом 23.
+Этапы 0–24 завершены; Rootik 2.0.0 выпущен в GitHub и npm (`latest`). Новый implementation scope не открыт. [Оставшиеся audit findings](../reference/component-quality-audit-summary.md) требуют отдельного поручения; A5-02 исправлен этапом 23.
 
 ## Завершённые этапы
+
+- [Stage 24 — Release 2.0.0](24-release-2.0.0.md) — **Done**, main/PR/CI, GitHub Release, npm latest/provenance и публичная установка подтверждены.
 
 - [Stage 23 — Component composition compatibility](23-component-composition-compatibility.md) — **Done**, карта вложенности, 24 Lab сценария, 406 browser/58 TSX и принятая приёмка.
 
