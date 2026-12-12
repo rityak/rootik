@@ -1673,10 +1673,6 @@
       background: var(--rk-bg-recessed);
     }
 
-    :scope[data-rk-clarity="minimal"] .rk-window-controls[data-rk-variant="macos"] .rk-win-btn > svg {
-      opacity: 0.95;
-    }
-
     :scope[data-rk-clarity="minimal"] .rk-btn:focus-visible,
     :scope[data-rk-clarity="minimal"] .rk-switch:focus-visible,
     :scope[data-rk-clarity="minimal"] .rk-slider:focus-visible,
