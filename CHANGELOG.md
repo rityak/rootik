@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.2] - 2026-12-12
+
+- Allow dragging from empty TopBar slots in Tauri when `dragRegion` is enabled (#95, #96).
+
 ## [2.2.1] - 2026-12-12
 
 - Fix `WindowControls variant="macos"` under `clarity="minimal"` so traffic-light glyphs remain hidden at rest and reveal on `:hover` / `:focus-within`, matching native macOS (#93).
