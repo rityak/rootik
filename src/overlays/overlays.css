@@ -22,15 +22,14 @@
     max-width: min(100vw, 56rem);
   }
 
+  /* Clean non-blurred scrim avoids 8-bit contour banding in WebKitGTK (#76) */
   .rk-modal::backdrop {
-    background-color: oklch(0.08 0.01 255 / 0.66);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    background-color: oklch(0.07 0.01 255 / 0.62);
   }
 
   @scope (.rk-root) to (.rk-root) {
     :scope[data-rk-mode="light"] .rk-modal::backdrop {
-      background-color: oklch(0.18 0.015 255 / 0.42);
+      background-color: oklch(0.18 0.015 255 / 0.34);
     }
   }
 
@@ -42,7 +41,7 @@
     background-color: var(--rk-bg-elevated);
     border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
     border-radius: var(--rk-radius-lg);
-    box-shadow: var(--rk-monolith-shadow);
+    box-shadow: var(--rk-overlay-shadow);
   }
 
   .rk-modal-header {
@@ -137,7 +136,7 @@
     background-color: var(--rk-bg-elevated);
     border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
     border-radius: var(--rk-radius-lg);
-    box-shadow: var(--rk-monolith-shadow);
+    box-shadow: var(--rk-overlay-shadow);
   }
 
   .rk-command-search {
@@ -352,7 +351,7 @@
     color: var(--rk-fg-primary);
     font-size: var(--rk-text-xs);
     line-height: 1.35;
-    box-shadow: var(--rk-monolith-shadow);
+    box-shadow: var(--rk-overlay-shadow);
     pointer-events: auto;
     opacity: 0;
     transition: opacity var(--rk-dur-fast) var(--rk-ease-out);
@@ -386,7 +385,7 @@
     border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
     background-color: var(--rk-bg-elevated);
     color: var(--rk-fg-primary);
-    box-shadow: var(--rk-monolith-shadow);
+    box-shadow: var(--rk-overlay-shadow);
     opacity: 0;
     transition: opacity var(--rk-dur-fast) var(--rk-ease-out);
   }
@@ -540,7 +539,7 @@
     border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
     background-color: var(--rk-bg-elevated);
     color: var(--rk-fg-primary);
-    box-shadow: var(--rk-monolith-shadow);
+    box-shadow: var(--rk-overlay-shadow);
     pointer-events: auto;
   }
 

@@ -8,6 +8,8 @@ export interface SwitchProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   readonly onCheckedChange?: (checked: boolean) => void;
   readonly size?: "sm" | "md";
   readonly tone?: "accent" | "success";
+  /** Override geometry profile: "auto" follows RootikProvider geometry (pill in soft, square in sharp) */
+  readonly shape?: "auto" | "pill" | "square";
   readonly label?: ReactNode;
   readonly description?: ReactNode;
   /** Optional form field name (submits `value` when checked, omitted when unchecked) */
@@ -23,6 +25,7 @@ export function Switch({
   onCheckedChange,
   size = "sm",
   tone = "accent",
+  shape = "auto",
   label,
   description,
   name,
@@ -75,6 +78,7 @@ export function Switch({
       data-rk-checked={isChecked ? "true" : undefined}
       data-rk-size={size === "sm" ? undefined : size}
       data-rk-tone={tone === "accent" ? undefined : tone}
+      data-rk-shape={shape === "auto" ? undefined : shape}
       onClick={(e) => {
         onClick?.(e);
         if (!e.defaultPrevented) {

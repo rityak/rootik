@@ -10,15 +10,23 @@ import {
 import { cx } from "../lib/cx";
 import { useMergedRefs } from "../lib/merge-refs";
 
+export type SlashFilterVariant = "bar" | "inline" | "subtle";
+
 export interface SlashFilterProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "prefix"> {
   readonly ref?: Ref<HTMLInputElement>;
-  /** `bar` spans edge-to-edge with a 1px bottom hairline; `inline` renders inside a recessed border box */
-  readonly variant?: "bar" | "inline";
+  /**
+   * "bar": spans edge-to-edge with a 1px bottom hairline.
+   * "inline": renders inside a recessed border box.
+   * "subtle": quiet borderless soft-filled search control for calm toolbars.
+   */
+  readonly variant?: SlashFilterVariant;
   readonly value?: string;
   readonly defaultValue?: string;
   readonly onValueChange?: (value: string) => void;
-  /** Leading prompt glyph (defaults to `/`) */
+  /** Leading prompt glyph (defaults to `/` for bar/inline, or a search icon for subtle) */
   readonly prefix?: ReactNode;
+  /** Smoothly expands width when focused (used with `variant="subtle"`) */
+  readonly expandOnFocus?: boolean;
   /** Right-side slot for bracket filter toggles (e.g. `[Route: All]`, `[Exit: DE-FRA-02]`) */
   readonly filters?: ReactNode;
   /**
@@ -46,7 +54,8 @@ export function SlashFilter({
   onValueChange,
   onChange,
   onKeyDown,
-  prefix = "/",
+  prefix,
+  expandOnFocus = false,
   filters,
   hotkey = false,
   clearLabel = "Clear filter",
@@ -106,16 +115,40 @@ export function SlashFilter({
     }
   };
 
+  const resolvedPrefix =
+    prefix !== undefined ? (
+      prefix
+    ) : variant === "subtle" ? (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="rk-slash-filter-icon"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" />
+      </svg>
+    ) : (
+      "/"
+    );
+
   return (
     <div
       className={cx("rk-slash-filter", wrapperClassName)}
       data-rk-variant={variant}
+      data-rk-expand={expandOnFocus ? "true" : undefined}
       data-rk-disabled={disabled ? "true" : undefined}
     >
       <div className="rk-slash-filter-input-wrap">
-        <span className="rk-slash-filter-prefix" aria-hidden="true">
-          {prefix}
-        </span>
+        {resolvedPrefix !== null && resolvedPrefix !== false ? (
+          <span className="rk-slash-filter-prefix" aria-hidden="true">
+            {resolvedPrefix}
+          </span>
+        ) : null}
         <input
           ref={mergedRef}
           type="search"

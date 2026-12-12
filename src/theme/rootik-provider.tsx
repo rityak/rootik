@@ -4,17 +4,36 @@ import {
   type ReactNode,
   type Ref,
   useContext,
+  useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { cx, type RkStyle } from "../lib/cx";
-import { createTheme, getPresetTheme, themePresets, themeToCssVars } from "./presets";
-import type { ClarityMode, DensityMode, OklchColor, RootikPresetName, RootikTheme, ThemeMode } from "./types";
+import { useMergedRefs } from "../lib/merge-refs";
+import { composeAmbientGradient, createTheme, getPresetTheme, themePresets, themeToCssVars } from "./presets";
+import type {
+  AmbientGradientPalette,
+  AmbientTint,
+  ClarityMode,
+  DensityMode,
+  GeometryStyle,
+  OklchColor,
+  RootikPresetName,
+  RootikTheme,
+  ThemeMode,
+} from "./types";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export interface RootikThemeContextValue {
   readonly theme: RootikTheme;
   readonly clarity: ClarityMode;
   readonly density: DensityMode;
+  readonly geometry: GeometryStyle;
+  readonly ambient: AmbientTint;
+  readonly ambientPalette: AmbientGradientPalette;
   readonly fontSize: string;
   /** Portal container mounted inside `.rk-root` so overlays inherit local theme tokens & clarity mode */
   readonly portalContainer: HTMLElement | null;
@@ -23,11 +42,15 @@ export interface RootikThemeContextValue {
 }
 
 const DEFAULT_THEME = /*#__PURE__*/ getPresetTheme("oneDarkNight", { mode: "dark" });
+const DEFAULT_AMBIENT_PALETTE = /*#__PURE__*/ composeAmbientGradient(DEFAULT_THEME, "theme");
 
 const RootikThemeContext = /*#__PURE__*/ createContext<RootikThemeContextValue>({
   theme: DEFAULT_THEME,
   clarity: "rich",
   density: "default",
+  geometry: "soft",
+  ambient: "theme",
+  ambientPalette: DEFAULT_AMBIENT_PALETTE,
   fontSize: "0.8125rem",
   portalContainer: null,
   hasProvider: false,
@@ -52,6 +75,14 @@ export interface RootikProviderProps extends Omit<HTMLAttributes<HTMLDivElement>
   readonly clarity?: ClarityMode;
   /** Structural spacing density */
   readonly density?: DensityMode;
+  /** Corner & control geometry profile: calm rounded ("soft", default) or tight ops console ("sharp") */
+  readonly geometry?: GeometryStyle;
+  /** Semantic state or external color(s) blended with the active theme/image gradient */
+  readonly ambient?: AmbientTint;
+  /** Blending weight (0..1) of `ambient` over the base theme/image mist palette (default: 0.72) */
+  readonly ambientInfluence?: number;
+  /** Suppress descendant CSS transitions for two frames during theme/mode switches (default: true) */
+  readonly suppressTransitionsOnThemeChange?: boolean;
   /** Base font size in px (converted to rem to respect browser scaling) or explicit CSS length (default: 0.8125rem / 13px) */
   readonly fontSize?: number | string;
 }
@@ -65,11 +96,18 @@ export function RootikProvider({
   accent,
   clarity = "rich",
   density = "default",
+  geometry = "soft",
+  ambient = "theme",
+  ambientInfluence = 0.72,
+  suppressTransitionsOnThemeChange = true,
   fontSize,
   className,
   style,
   ...rest
 }: RootikProviderProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRefs(rootRef, ref);
+
   const resolvedFontSize =
     fontSize === undefined
       ? undefined
@@ -102,6 +140,44 @@ export function RootikProvider({
     return theme;
   }, [theme, mode, pureBlack, accent]);
 
+  const ambientPalette = useMemo(
+    () => composeAmbientGradient(resolvedTheme, ambient, ambientInfluence),
+    [resolvedTheme, ambient, ambientInfluence],
+  );
+
+  // Suppress descendant color/border transitions across theme/mode/clarity swaps (#80)
+  const themeSignature = `${resolvedTheme.name}|${resolvedTheme.mode}|${resolvedTheme.pureBlack}|${resolvedTheme.tokens.primary}|${resolvedTheme.tokens.bgWorkspaceSolid}|${clarity}`;
+  const previousSignature = useRef<string | null>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!suppressTransitionsOnThemeChange || !el) {
+      previousSignature.current = themeSignature;
+      return;
+    }
+    if (previousSignature.current === null) {
+      previousSignature.current = themeSignature;
+      return;
+    }
+    if (previousSignature.current === themeSignature) {
+      return;
+    }
+    previousSignature.current = themeSignature;
+    el.setAttribute("data-rk-theme-switching", "true");
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        el.removeAttribute("data-rk-theme-switching");
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      el.removeAttribute("data-rk-theme-switching");
+    };
+  }, [themeSignature, suppressTransitionsOnThemeChange]);
+
   const [portalContainer, setPortalContainer] = useState<HTMLDivElement | null>(null);
 
   const contextValue = useMemo<RootikThemeContextValue>(
@@ -109,31 +185,38 @@ export function RootikProvider({
       theme: resolvedTheme,
       clarity,
       density,
+      geometry,
+      ambient,
+      ambientPalette,
       fontSize: resolvedFontSize ?? "0.8125rem",
       portalContainer,
       hasProvider: true,
     }),
-    [resolvedTheme, clarity, density, resolvedFontSize, portalContainer],
+    [resolvedTheme, clarity, density, geometry, ambient, ambientPalette, resolvedFontSize, portalContainer],
   );
 
   const mergedStyle = useMemo<RkStyle>(() => {
     const vars = themeToCssVars(resolvedTheme);
     return {
       ...vars,
+      "--rk-glow-1": ambientPalette.css[0],
+      "--rk-glow-2": ambientPalette.css[1],
+      "--rk-glow-3": ambientPalette.css[2],
       ...(resolvedFontSize !== undefined ? { "--rk-font-size": resolvedFontSize } : undefined),
       ...(fontSize !== undefined ? { "--rk-scale": String(numericScale) } : undefined),
       ...style,
     };
-  }, [resolvedTheme, resolvedFontSize, fontSize, numericScale, style]);
+  }, [resolvedTheme, ambientPalette, resolvedFontSize, fontSize, numericScale, style]);
 
   return (
     <RootikThemeContext value={contextValue}>
       <div
-        ref={ref}
+        ref={mergedRef}
         className={cx("rk-root", className)}
         data-rk-mode={resolvedTheme.mode}
         data-rk-clarity={clarity}
         data-rk-density={density}
+        data-rk-geometry={geometry}
         data-rk-pure-black={resolvedTheme.pureBlack ? "true" : undefined}
         style={mergedStyle}
         {...rest}

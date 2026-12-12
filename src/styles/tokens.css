@@ -50,11 +50,17 @@
 
     /* Radii */
     --rk-radius-none: 0px;
-    --rk-radius-xs: calc(var(--rk-font-size) * 0.2308);
-    --rk-radius-sm: calc(var(--rk-font-size) * 0.3077);
-    --rk-radius-md: calc(var(--rk-font-size) * 0.4615);
-    --rk-radius-lg: calc(var(--rk-font-size) * 0.7692);
-    --rk-radius-xl: calc(var(--rk-font-size) * 0.9231);
+    --rk-radius-xs: calc(var(--rk-font-size) * 0.25);
+    --rk-radius-sm: calc(var(--rk-font-size) * 0.4615);
+    --rk-radius-md: calc(var(--rk-font-size) * 0.6154);
+    --rk-radius-lg: calc(var(--rk-font-size) * 0.9231);
+    --rk-radius-xl: calc(var(--rk-font-size) * 1.1538);
+    --rk-radius-full: 9999px;
+
+    /* Geometry-coupled control tokens (soft by default; overridden in sharp profile) */
+    --rk-control-radius: var(--rk-radius-md);
+    --rk-switch-radius: var(--rk-radius-full);
+    --rk-switch-thumb-radius: var(--rk-radius-full);
 
     /* Motion */
     --rk-dur-fast: 135ms;
@@ -65,7 +71,9 @@
     --rk-shell-blur: 22px;
     --rk-shell-saturate: 130%;
     --rk-grain-opacity: 0.03;
-    --rk-monolith-shadow: 0 20px 50px oklch(0 0 0 / 0.52), inset 0 1px 0 oklch(1 0 0 / 0.05);
+    --rk-monolith-shadow: 0 18px 46px oklch(0 0 0 / 0.42), inset 0 1px 0 oklch(1 0 0 / 0.05);
+    /* Restrained layered shadow for dialogs/popovers (avoids 8-bit contour banding in WebKitGTK, #76) */
+    --rk-overlay-shadow: 0 2px 6px oklch(0 0 0 / 0.22), 0 10px 24px oklch(0 0 0 / 0.28);
 
     /*
      * Raw theme channels (--rk-theme-*) written by RootikProvider so clarity="minimal"
@@ -95,12 +103,12 @@
     --rk-bg-statusbar-solid: var(--rk-theme-bg-statusbar-solid);
     --rk-bg-elevated: oklch(0.268 0.013 255);
 
-    /* Foreground / Text roles */
-    --rk-fg-primary: oklch(0.892 0.012 255);
-    --rk-fg-secondary: oklch(0.763 0.018 258);
-    --rk-theme-fg-muted: oklch(0.555 0.018 258);
+    /* Foreground / Text roles (>= 4.5:1 across all surfaces, #79) */
+    --rk-fg-primary: oklch(0.905 0.012 255);
+    --rk-fg-secondary: oklch(0.785 0.016 258);
+    --rk-theme-fg-muted: oklch(0.715 0.016 258);
     --rk-fg-muted: var(--rk-theme-fg-muted);
-    --rk-fg-disabled: oklch(0.425 0.014 258);
+    --rk-fg-disabled: oklch(0.45 0.014 258);
 
     /* Hairline borders */
     --rk-hairline: var(--rk-theme-hairline);
@@ -152,6 +160,11 @@
     --rk-mist-2: oklch(0.735 0.095 204);
     --rk-mist-3: oklch(0.688 0.148 313);
 
+    /* Composed ambient glow channels (theme mist blended with external ambient tint) */
+    --rk-glow-1: var(--rk-mist-1);
+    --rk-glow-2: var(--rk-mist-2);
+    --rk-glow-3: var(--rk-mist-3);
+
     /* Scrollbar */
     --rk-scrollbar-thumb: oklch(0.84 0.03 255 / 0.15);
     --rk-scrollbar-thumb-hover: oklch(0.735 0.128 242 / 0.38);
@@ -165,7 +178,18 @@
   }
 
   .rk-root[data-rk-mode="light"] {
-    --rk-monolith-shadow: 0 16px 40px oklch(0.2 0.02 255 / 0.14), inset 0 1px 0 oklch(1 0 0 / 0.7);
+    --rk-monolith-shadow: 0 14px 36px oklch(0.2 0.02 255 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.7);
+    --rk-overlay-shadow: 0 2px 6px oklch(0.2 0.02 255 / 0.08), 0 10px 24px oklch(0.2 0.02 255 / 0.12);
+  }
+
+  .rk-root[data-rk-geometry="sharp"] {
+    --rk-radius-xs: calc(var(--rk-font-size) * 0.1923);
+    --rk-radius-sm: calc(var(--rk-font-size) * 0.3077);
+    --rk-radius-md: calc(var(--rk-font-size) * 0.4615);
+    --rk-radius-lg: calc(var(--rk-font-size) * 0.7692);
+    --rk-control-radius: var(--rk-radius-sm);
+    --rk-switch-radius: var(--rk-radius-sm);
+    --rk-switch-thumb-radius: var(--rk-radius-xs);
   }
 
   .rk-root[data-rk-density="compact"] {
@@ -184,6 +208,7 @@
     --rk-dur-fast: 0ms;
     --rk-dur-med: 0ms;
     --rk-monolith-shadow: none;
+    --rk-overlay-shadow: none;
     --rk-bg-shell: var(--rk-theme-bg-shell-solid);
     --rk-bg-workspace: var(--rk-theme-bg-workspace-solid);
     --rk-bg-statusbar: var(--rk-theme-bg-statusbar-solid);

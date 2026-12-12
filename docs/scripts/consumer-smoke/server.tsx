@@ -8,7 +8,17 @@ assert.equal(typeof document, "undefined");
 assert.equal(typeof Rootik.Modal, "function");
 assert.equal(typeof Rootik.CommandPalette, "function");
 assert.equal(typeof Rootik.extractThemeFromImage, "function");
+assert.equal(typeof Rootik.extractThemeFromPixels, "function");
+assert.equal(typeof Rootik.composeAmbientGradient, "function");
+assert.equal(typeof Rootik.blendOklch, "function");
 for (const component of [
+  Rootik.Chip,
+  Rootik.ChipGroup,
+  Rootik.HeroBand,
+  Rootik.PageHeader,
+  Rootik.SettingsGroup,
+  Rootik.SettingsRow,
+  Rootik.StatStrip,
   Rootik.Fieldset,
   Rootik.Radio,
   Rootik.RadioGroup,

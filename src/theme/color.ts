@@ -14,6 +14,39 @@ export function hueDistance(a: number, b: number): number {
   return diff > 180 ? 360 - diff : diff;
 }
 
+/** Perceptually smooth OKLCH interpolation along the shortest circular hue arc. */
+export function blendOklch(a: OklchColor, b: OklchColor, weight: number): OklchColor {
+  const t = clamp(weight, 0, 1);
+  if (t <= 0) {
+    return a;
+  }
+  if (t >= 1) {
+    return b;
+  }
+  const aAchromatic = a.c < 0.008;
+  const bAchromatic = b.c < 0.008;
+  let h: number;
+  if (aAchromatic && bAchromatic) {
+    h = a.h;
+  } else if (aAchromatic) {
+    h = b.h;
+  } else if (bAchromatic) {
+    h = a.h;
+  } else {
+    const ha = normalizeHue(a.h);
+    const hb = normalizeHue(b.h);
+    let delta = hb - ha;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    h = normalizeHue(ha + delta * t);
+  }
+  return {
+    l: clamp(a.l + (b.l - a.l) * t, 0, 1),
+    c: Math.max(0, a.c + (b.c - a.c) * t),
+    h,
+  };
+}
+
 function srgbChannelToLinear(channel255: number): number {
   const c = clamp(channel255 / 255, 0, 1);
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;

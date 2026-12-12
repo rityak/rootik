@@ -1,4 +1,5 @@
 import {
+  blendOklch,
   clamp,
   contrastRatio,
   ensureContrast,
@@ -8,6 +9,9 @@ import {
   parseColorToOklch,
 } from "./color";
 import type {
+  AmbientGradientPalette,
+  AmbientTint,
+  AmbientTone,
   CreateThemeOptions,
   OklchColor,
   RootikPresetName,
@@ -178,29 +182,31 @@ export function createTheme(seed: RootikThemeSeed, options: CreateThemeOptions =
     ? { l: workspaceSolid.l + 0.055, c: neutralC * 1.25, h: neutralH }
     : { l: 0.992, c: neutralC * 0.3, h: neutralH };
 
-  // Foreground contrast-guaranteed roles
+  // Foreground contrast-guaranteed roles against worst-case working surface
+  // (elevated modal/popover in dark mode, recessed surface in light mode — fixes #79)
+  const contrastSurface = isDark ? elevatedColor : recessedColor;
   const fgPrimary = ensureContrast(
     isDark
-      ? { l: 0.895, c: Math.min(neutralC * 1.2, 0.016), h: neutralH }
-      : { l: 0.21, c: Math.min(neutralC * 1.3, 0.018), h: neutralH },
-    workspaceSolid,
+      ? { l: 0.905, c: Math.min(neutralC * 1.15, 0.015), h: neutralH }
+      : { l: 0.2, c: Math.min(neutralC * 1.3, 0.018), h: neutralH },
+    contrastSurface,
     7.5,
     isDark ? "lighter" : "darker",
   );
   const fgSecondary = ensureContrast(
     isDark
-      ? { l: 0.755, c: Math.min(neutralC * 1.6, 0.022), h: neutralH }
-      : { l: 0.42, c: Math.min(neutralC * 1.5, 0.022), h: neutralH },
-    workspaceSolid,
-    4.6,
+      ? { l: 0.78, c: Math.min(neutralC * 1.5, 0.02), h: neutralH }
+      : { l: 0.38, c: Math.min(neutralC * 1.4, 0.02), h: neutralH },
+    contrastSurface,
+    5.4,
     isDark ? "lighter" : "darker",
   );
   const fgMuted = ensureContrast(
     isDark
-      ? { l: 0.56, c: Math.min(neutralC * 1.5, 0.02), h: neutralH }
-      : { l: 0.54, c: Math.min(neutralC * 1.4, 0.02), h: neutralH },
-    workspaceSolid,
-    3.0,
+      ? { l: 0.71, c: Math.min(neutralC * 1.4, 0.018), h: neutralH }
+      : { l: 0.45, c: Math.min(neutralC * 1.35, 0.018), h: neutralH },
+    contrastSurface,
+    4.6,
     isDark ? "lighter" : "darker",
   );
   const fgDisabled: OklchColor = isDark
@@ -336,6 +342,92 @@ export function createTheme(seed: RootikThemeSeed, options: CreateThemeOptions =
 
 export function getPresetTheme(name: RootikPresetName, options: CreateThemeOptions = {}): RootikTheme {
   return createTheme(PRESET_SEEDS[name], options);
+}
+
+const AMBIENT_TONES = new Set<AmbientTone>([
+  "theme",
+  "accent",
+  "success",
+  "info",
+  "warning",
+  "danger",
+  "neutral",
+]);
+
+function isAmbientTone(value: unknown): value is AmbientTone {
+  return typeof value === "string" && AMBIENT_TONES.has(value as AmbientTone);
+}
+
+function harmonizeGlowLobe(color: OklchColor, isDark: boolean): OklchColor {
+  return {
+    l: isDark ? clamp(color.l, 0.62, 0.8) : clamp(color.l, 0.44, 0.62),
+    c: clamp(color.c, 0.05, isDark ? 0.165 : 0.145),
+    h: normalizeHue(color.h),
+  };
+}
+
+/**
+ * Composes a 3-stop OKLCH ambient gradient palette by blending the active theme's
+ * atmosphere (preset or image-extracted) with an optional semantic state or external color(s).
+ */
+export function composeAmbientGradient(
+  theme: RootikTheme,
+  ambient: AmbientTint = "theme",
+  influence = 0.72,
+): AmbientGradientPalette {
+  const isDark = theme.mode === "dark";
+  const weight = clamp(influence, 0, 1);
+  const base1 = parseColorToOklch(theme.tokens.mist1);
+  const base2 = parseColorToOklch(theme.tokens.mist2);
+  const base3 = parseColorToOklch(theme.tokens.mist3);
+
+  let stop1 = base1;
+  let stop2 = base2;
+  let stop3 = base3;
+
+  if (ambient === "theme" || weight <= 0) {
+    // Keep extracted/preset mist directly
+  } else if (ambient === "neutral") {
+    const neutralH = normalizeHue(theme.seed.neutralHue ?? base1.h);
+    const muted: OklchColor = { l: isDark ? 0.62 : 0.56, c: 0.022, h: neutralH };
+    stop1 = blendOklch(base1, muted, Math.max(weight, 0.82));
+    stop2 = blendOklch(base2, muted, Math.max(weight, 0.82));
+    stop3 = blendOklch(base3, muted, Math.max(weight, 0.82));
+  } else if (isAmbientTone(ambient)) {
+    const toneToken =
+      ambient === "accent"
+        ? theme.tokens.primary
+        : ambient === "success"
+          ? theme.tokens.success
+          : ambient === "info"
+            ? theme.tokens.info
+            : ambient === "warning"
+              ? theme.tokens.warning
+              : theme.tokens.danger;
+    const target = harmonizeGlowLobe(parseColorToOklch(toneToken), isDark);
+    stop1 = blendOklch(base1, target, weight);
+    // Secondary lobe stays tethered to the theme/image so external state harmonizes instead of wiping out the palette
+    stop2 = blendOklch(base2, base1, weight * 0.35);
+    stop3 = blendOklch(base3, target, weight * 0.28);
+  } else if (Array.isArray(ambient)) {
+    const [first, second] = ambient as readonly [string | OklchColor, (string | OklchColor)?];
+    const ext1 = harmonizeGlowLobe(parseColorToOklch(first), isDark);
+    const ext2 = second !== undefined ? harmonizeGlowLobe(parseColorToOklch(second), isDark) : null;
+    stop1 = blendOklch(base1, ext1, weight);
+    stop2 = ext2 ? blendOklch(base2, ext2, weight) : blendOklch(base2, ext1, weight * 0.32);
+    stop3 = blendOklch(base3, ext2 ?? ext1, weight * 0.25);
+  } else {
+    const ext = harmonizeGlowLobe(parseColorToOklch(ambient as string | OklchColor), isDark);
+    stop1 = blendOklch(base1, ext, weight);
+    stop2 = blendOklch(base2, ext, weight * 0.32);
+    stop3 = blendOklch(base3, ext, weight * 0.22);
+  }
+
+  return {
+    stops: [stop1, stop2, stop3],
+    css: [formatOklch(stop1), formatOklch(stop2), formatOklch(stop3)],
+    rgb: [oklchToSrgb(stop1), oklchToSrgb(stop2), oklchToSrgb(stop3)],
+  };
 }
 
 export const themePresets: Readonly<Record<RootikPresetName, RootikThemeSeed>> = PRESET_SEEDS;

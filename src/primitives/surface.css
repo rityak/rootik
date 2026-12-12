@@ -111,6 +111,45 @@
   .rk-surface[data-rk-radius="lg"] {
     border-radius: var(--rk-radius-lg);
   }
+  .rk-surface[data-rk-radius="full"] {
+    border-radius: var(--rk-radius-full);
+  }
+
+  /* Subtle semantic ambient surface tints (disabled in minimal clarity) */
+  .rk-surface[data-rk-tint="accent"] {
+    background-image: linear-gradient(
+      145deg,
+      color-mix(in oklch, var(--rk-primary) 10%, transparent),
+      transparent 70%
+    );
+  }
+  .rk-surface[data-rk-tint="success"] {
+    background-image: linear-gradient(
+      145deg,
+      color-mix(in oklch, var(--rk-success) 10%, transparent),
+      transparent 70%
+    );
+  }
+  .rk-surface[data-rk-tint="warning"] {
+    background-image: linear-gradient(
+      145deg,
+      color-mix(in oklch, var(--rk-warning) 10%, transparent),
+      transparent 70%
+    );
+  }
+  .rk-surface[data-rk-tint="danger"] {
+    background-image: linear-gradient(
+      145deg,
+      color-mix(in oklch, var(--rk-danger) 10%, transparent),
+      transparent 70%
+    );
+  }
+
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-surface[data-rk-tint] {
+      background-image: none;
+    }
+  }
 
   /* Padding tokens */
   .rk-surface[data-rk-pad="xs"] {

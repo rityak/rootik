@@ -132,6 +132,23 @@
     color: var(--rk-fg-secondary);
   }
 
+  /* Restore semantic list markers explicitly under Tailwind / CSS resets (#78) */
+  .rk-prose ul {
+    list-style-type: disc;
+  }
+
+  .rk-prose ul ul {
+    list-style-type: circle;
+  }
+
+  .rk-prose ul ul ul {
+    list-style-type: square;
+  }
+
+  .rk-prose ol {
+    list-style-type: decimal;
+  }
+
   .rk-prose li {
     margin: 0.25em 0;
   }

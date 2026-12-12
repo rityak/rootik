@@ -21,7 +21,7 @@ import { isElementInert } from "../lib/inert";
 import { useMergedRefs } from "../lib/merge-refs";
 import { PortalScope } from "../overlays/portal";
 
-export type TabsVariant = "line" | "bracket";
+export type TabsVariant = "line" | "pill" | "bracket";
 
 interface TabRegistration {
   readonly value: string;
@@ -168,12 +168,25 @@ export function Tabs({
 
 export interface TabListProps extends HTMLAttributes<HTMLDivElement> {
   readonly ref?: Ref<HTMLDivElement>;
+  /** Show bottom hairline divider under the tab list (default: true; set false for inline toolbar rows) */
+  readonly bordered?: boolean;
+  /** Optional trailing toolbar slot on the same row as the tabs (e.g. quiet search + action icons) */
+  readonly end?: ReactNode;
 }
 
-export function TabList({ ref, className, onKeyDown, ...rest }: TabListProps) {
+export function TabList({
+  ref,
+  bordered = true,
+  end,
+  className,
+  children,
+  onKeyDown,
+  ...rest
+}: TabListProps) {
   const { variant } = useContext(TabsContext);
   const listRef = useRef<HTMLDivElement>(null);
   const mergedRef = useMergedRefs(listRef, ref);
+  const hasEnd = end != null && end !== false;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(event);
@@ -209,15 +222,29 @@ export function TabList({ ref, className, onKeyDown, ...rest }: TabListProps) {
     }
   };
 
-  return (
+  const tablist = (
     <div
       ref={mergedRef}
       role="tablist"
-      className={cx("rk-tab-list", className)}
+      className={cx("rk-tab-list", !hasEnd && className)}
       data-rk-variant={variant}
+      data-rk-bordered={bordered && !hasEnd ? "true" : "false"}
       onKeyDown={handleKeyDown}
       {...rest}
-    />
+    >
+      {children}
+    </div>
+  );
+
+  if (!hasEnd) {
+    return tablist;
+  }
+
+  return (
+    <div className={cx("rk-tab-bar", className)} data-rk-bordered={bordered ? "true" : "false"}>
+      {tablist}
+      <div className="rk-tab-bar-end">{end}</div>
+    </div>
   );
 }
 

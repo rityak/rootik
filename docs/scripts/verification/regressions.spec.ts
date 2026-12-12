@@ -345,9 +345,10 @@ test("nested rich provider preserves its modes inside minimal light", async ({ p
   await expect(page.getByTestId("inner-chart").locator(".rk-area-chart-fill")).toBeVisible();
   const dialog = page.getByRole("dialog", { name: "Внутренняя модалка" });
   await expect(dialog).toBeVisible();
-  expect(await dialog.evaluate((node) => getComputedStyle(node, "::backdrop").backdropFilter)).toBe(
-    "blur(4px)",
-  );
+  expect(await dialog.evaluate((node) => getComputedStyle(node, "::backdrop").backdropFilter)).toBe("none");
+  expect(
+    await dialog.locator(".rk-modal-panel").evaluate((node) => getComputedStyle(node).boxShadow),
+  ).not.toBe("none");
   const slider = page.getByRole("slider", { name: "Внешний слайдер" });
   expect(
     await slider.evaluate(

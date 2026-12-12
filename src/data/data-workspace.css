@@ -13,8 +13,9 @@
     gap: var(--rk-space-2);
   }
   .rk-selection-bar {
-    padding: var(--rk-space-3);
-    border-block: 1px solid var(--rk-hairline-strong);
+    padding: var(--rk-space-2) var(--rk-space-4);
+    border-radius: var(--rk-control-radius);
+    border: var(--rk-hairline-width) solid var(--rk-primary-border);
     background: var(--rk-primary-container);
   }
   .rk-selection-bar > [role="status"] {
@@ -27,11 +28,15 @@
     display: flex;
     align-items: baseline;
     gap: var(--rk-space-2);
-    padding: var(--rk-space-2);
-    padding-inline-start: calc(var(--rk-space-2) + var(--rk-depth, 0) * var(--rk-space-5));
-    border-radius: var(--rk-radius-xs);
+    padding: var(--rk-space-2) var(--rk-space-3);
+    padding-inline-start: calc(var(--rk-space-3) + var(--rk-depth, 0) * var(--rk-space-5));
+    border-radius: var(--rk-control-radius);
     overflow-wrap: anywhere;
     cursor: default;
+    transition: background-color var(--rk-dur-fast) var(--rk-ease-out);
+  }
+  .rk-tree-row:hover:not([aria-selected="true"]):not([aria-disabled="true"]) {
+    background: color-mix(in oklch, var(--rk-fg-primary) 4.5%, transparent);
   }
   .rk-tree-row[aria-selected="true"] {
     background: var(--rk-primary-container);
@@ -86,10 +91,11 @@
     gap: var(--rk-space-1);
     align-items: center;
     max-width: 100%;
-    padding: var(--rk-space-1) var(--rk-space-2);
-    border: 1px solid var(--rk-hairline-strong);
-    border-radius: var(--rk-radius-xs);
-    background: var(--rk-bg-surface-raised);
+    padding: var(--rk-space-1) var(--rk-space-3);
+    border: var(--rk-hairline-width) solid transparent;
+    border-radius: var(--rk-radius-full);
+    background: color-mix(in oklch, var(--rk-fg-primary) 7%, transparent);
+    font-size: var(--rk-text-xs);
   }
   .rk-token > span {
     overflow-wrap: anywhere;

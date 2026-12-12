@@ -61,20 +61,26 @@
     min-height: 2.3em;
     padding-inline: var(--rk-space-2);
     border: var(--rk-hairline-width) solid transparent;
-    border-radius: var(--rk-radius-xs);
+    border-radius: var(--rk-control-radius);
     color: var(--rk-fg-secondary);
     text-decoration: none;
-    font-family: var(--rk-font-mono);
+    font-variant-numeric: tabular-nums;
+    transition:
+      background-color var(--rk-dur-fast) var(--rk-ease-out),
+      color var(--rk-dur-fast) var(--rk-ease-out),
+      border-color var(--rk-dur-fast) var(--rk-ease-out);
   }
   .rk-pagination-link[aria-current="page"] {
     color: var(--rk-on-primary-container);
     background: var(--rk-primary-container);
-    border-color: var(--rk-hairline-strong);
+    border-color: transparent;
+    font-weight: 500;
   }
-  .rk-pagination-link:hover {
+  .rk-pagination-link:hover:not([aria-current="page"]) {
     color: var(--rk-fg-primary);
-    border-color: var(--rk-hairline);
+    background: color-mix(in oklch, var(--rk-fg-primary) 5%, transparent);
   }
+  /* Stepper (Surface-agnostic transparent copy & clean marker-to-marker connectors, #81) */
   .rk-stepper-wrap {
     container: rk-steps / inline-size;
     min-width: 0;
@@ -96,9 +102,9 @@
     content: "";
     position: absolute;
     top: 0.9em;
-    inset-inline-start: 1em;
-    inset-inline-end: 0;
-    height: 1px;
+    inset-inline-start: calc(50% + 1.15em);
+    inset-inline-end: calc(-50% + 1.15em);
+    height: var(--rk-hairline-width);
     background: var(--rk-hairline-strong);
     z-index: 0;
   }
@@ -106,14 +112,15 @@
     position: relative;
     z-index: 1;
     display: flex;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
     gap: var(--rk-space-2);
     width: 100%;
-    padding: 0 var(--rk-space-2) var(--rk-space-3) 0;
+    padding: 0 var(--rk-space-2) var(--rk-space-2);
     border: 0;
     background: transparent;
     color: var(--rk-fg-secondary);
-    text-align: start;
   }
   button.rk-step-body {
     cursor: pointer;
@@ -129,14 +136,19 @@
     width: 1.8em;
     height: 1.8em;
     border: var(--rk-hairline-width) solid var(--rk-hairline-strong);
-    border-radius: var(--rk-radius-xs);
-    background: var(--rk-bg-surface);
+    border-radius: var(--rk-switch-radius);
+    background: transparent;
     font-family: var(--rk-font-mono);
+    font-size: var(--rk-text-xs);
+    transition:
+      background-color var(--rk-dur-fast) var(--rk-ease-out),
+      border-color var(--rk-dur-fast) var(--rk-ease-out),
+      color var(--rk-dur-fast) var(--rk-ease-out);
   }
   .rk-stepper .rk-control-copy {
     position: relative;
-    background: var(--rk-bg-surface);
-    padding-inline-end: var(--rk-space-2);
+    background: transparent;
+    padding-inline-end: 0;
     overflow-wrap: anywhere;
   }
   .rk-stepper [data-rk-state="current"] .rk-step-marker {
@@ -144,31 +156,53 @@
     background: var(--rk-primary);
     border-color: var(--rk-primary);
   }
+  .rk-stepper [data-rk-state="current"] .rk-control-label {
+    color: var(--rk-fg-primary);
+    font-weight: 600;
+  }
   .rk-stepper [data-rk-state="complete"] .rk-step-marker {
     color: var(--rk-success);
+    border-color: color-mix(in oklch, var(--rk-success) 45%, transparent);
+    background: var(--rk-success-container);
   }
   .rk-stepper [data-rk-state="error"] .rk-step-marker {
     color: var(--rk-danger);
+    border-color: color-mix(in oklch, var(--rk-danger) 45%, transparent);
+    background: var(--rk-danger-container);
   }
   .rk-stepper[data-rk-orientation="vertical"] {
     flex-direction: column;
   }
+  .rk-stepper[data-rk-orientation="vertical"] .rk-step-body {
+    flex-direction: row;
+    align-items: flex-start;
+    text-align: start;
+    padding: 0 var(--rk-space-2) var(--rk-space-3) 0;
+  }
   .rk-stepper[data-rk-orientation="vertical"] > li:not(:last-child)::after {
-    top: 1em;
-    bottom: 0;
+    top: calc(1.8em + var(--rk-space-1));
+    bottom: var(--rk-space-1);
     inset-inline-start: 0.9em;
-    width: 1px;
+    inset-inline-end: auto;
+    width: var(--rk-hairline-width);
     height: auto;
   }
   @container rk-steps (width < 28em) {
     .rk-stepper[data-rk-orientation="horizontal"] {
       flex-direction: column;
     }
+    .rk-stepper[data-rk-orientation="horizontal"] .rk-step-body {
+      flex-direction: row;
+      align-items: flex-start;
+      text-align: start;
+      padding: 0 var(--rk-space-2) var(--rk-space-3) 0;
+    }
     .rk-stepper[data-rk-orientation="horizontal"] > li:not(:last-child)::after {
-      top: 1em;
-      bottom: 0;
+      top: calc(1.8em + var(--rk-space-1));
+      bottom: var(--rk-space-1);
       inset-inline-start: 0.9em;
-      width: 1px;
+      inset-inline-end: auto;
+      width: var(--rk-hairline-width);
       height: auto;
     }
   }
