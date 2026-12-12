@@ -22,6 +22,7 @@ import type {
   OklchColor,
   RootikPresetName,
   RootikTheme,
+  SelectPopupMode,
   ThemeMode,
 } from "./types";
 
@@ -32,6 +33,7 @@ export interface RootikThemeContextValue {
   readonly clarity: ClarityMode;
   readonly density: DensityMode;
   readonly geometry: GeometryStyle;
+  readonly selectPopup: SelectPopupMode;
   readonly ambient: AmbientTint;
   readonly ambientPalette: AmbientGradientPalette;
   readonly fontSize: string;
@@ -49,6 +51,7 @@ const RootikThemeContext = /*#__PURE__*/ createContext<RootikThemeContextValue>(
   clarity: "rich",
   density: "default",
   geometry: "soft",
+  selectPopup: "native",
   ambient: "theme",
   ambientPalette: DEFAULT_AMBIENT_PALETTE,
   fontSize: "0.8125rem",
@@ -79,6 +82,8 @@ export interface RootikProviderProps extends Omit<HTMLAttributes<HTMLDivElement>
   readonly density?: DensityMode;
   /** Corner & control geometry profile: calm rounded ("soft", default) or tight ops console ("sharp") */
   readonly geometry?: GeometryStyle;
+  /** Default popup engine for `<Select>`: native OS `<select>` or themed Rootik Popover ("custom") */
+  readonly selectPopup?: SelectPopupMode;
   /** Semantic state or external color(s) blended with the active theme/image gradient */
   readonly ambient?: AmbientTint;
   /** Blending weight (0..1) of `ambient` over the base theme/image mist palette (default: 0.72) */
@@ -100,6 +105,7 @@ export function RootikProvider({
   clarity = "rich",
   density = "default",
   geometry = "soft",
+  selectPopup = "native",
   ambient = "theme",
   ambientInfluence = 0.72,
   suppressTransitionsOnThemeChange = true,
@@ -193,13 +199,24 @@ export function RootikProvider({
       clarity,
       density,
       geometry,
+      selectPopup,
       ambient,
       ambientPalette,
       fontSize: resolvedFontSize ?? "0.8125rem",
       portalContainer,
       hasProvider: true,
     }),
-    [resolvedTheme, clarity, density, geometry, ambient, ambientPalette, resolvedFontSize, portalContainer],
+    [
+      resolvedTheme,
+      clarity,
+      density,
+      geometry,
+      selectPopup,
+      ambient,
+      ambientPalette,
+      resolvedFontSize,
+      portalContainer,
+    ],
   );
 
   const mergedStyle = useMemo<RkStyle>(() => {
