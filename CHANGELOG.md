@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.1.2] - 2026-12-12
+
+- Fix `ChipGroup scrollable` clipping `.rk-chip:focus-visible` outward outline at vertical/leading edges into broken curved brackets (`padding: 4px; margin: -4px;`, matching `ButtonGroup`) (#90).
+
 ## [2.1.1] - 2026-12-12
 
 - Fix `FileDrop` radius to respect `geometry="soft"` (`--rk-radius-md`) and hide the native `<input type="file">` with an accessible visually-hidden overlay instead of rendering unlocalized browser `Choose File / No file chosen` chrome (#84).
