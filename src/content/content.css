@@ -434,22 +434,10 @@
     background-color: color-mix(in oklch, var(--rk-primary) 13%, transparent);
   }
 
-  /* Inset active rows use a straight rounded ::before pill (never curved box-shadow hooks) */
+  /* Inset active rows use a clean rounded container fill (never curved box-shadow hooks) */
   .rk-list[data-rk-variant="inset"] > .rk-list-row[data-rk-active="true"] {
     box-shadow: none;
     background-color: var(--rk-primary-container);
-  }
-
-  .rk-list[data-rk-variant="inset"] > .rk-list-row[data-rk-active="true"]::before {
-    content: "";
-    position: absolute;
-    inset-inline-start: 2px;
-    top: 24%;
-    bottom: 24%;
-    width: 2.5px;
-    border-radius: var(--rk-radius-full);
-    background-color: var(--rk-primary);
-    pointer-events: none;
   }
 
   /* Stretched primary trigger (valid HTML alongside interactive leading/trailing controls) */
@@ -521,6 +509,13 @@
       background-color: var(--rk-bg-surface-raised);
       box-shadow: inset 3px 0 0 var(--rk-primary);
     }
+
+    :scope[data-rk-clarity="minimal"]
+      .rk-list[data-rk-variant="inset"]
+      > .rk-list-row[data-rk-active="true"] {
+      background-color: var(--rk-primary-container);
+      box-shadow: none;
+    }
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -540,6 +535,11 @@
     .rk-list-row[data-rk-active="true"] {
       background-color: var(--rk-bg-surface-raised);
       box-shadow: inset 3px 0 0 var(--rk-primary);
+    }
+
+    .rk-list[data-rk-variant="inset"] > .rk-list-row[data-rk-active="true"] {
+      background-color: var(--rk-primary-container);
+      box-shadow: none;
     }
   }
 

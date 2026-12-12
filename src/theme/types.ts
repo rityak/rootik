@@ -46,7 +46,10 @@ export interface RootikThemeSeed {
 
 export interface CreateThemeOptions {
   readonly mode?: ThemeMode;
+  /** High-contrast background: pure black in dark mode, pure white in light mode */
   readonly pureBlack?: boolean;
+  /** Alias for `pureBlack` that expresses symmetric dark (pure black) and light (pure white) contrast */
+  readonly highContrastBg?: boolean;
 }
 
 export interface RootikThemeTokens {
@@ -119,6 +122,7 @@ export interface RootikTheme {
   readonly name: string;
   readonly mode: ThemeMode;
   readonly pureBlack: boolean;
+  readonly highContrastBg?: boolean;
   readonly seed: RootikThemeSeed;
   readonly tokens: RootikThemeTokens;
   readonly mistRgb: readonly [RgbTuple, RgbTuple, RgbTuple];
