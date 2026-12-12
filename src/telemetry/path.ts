@@ -85,24 +85,33 @@ export function mapSeriesToPoints(values: readonly number[], box: PlotBox): read
   });
 }
 
-/** Smooth horizontal-tangent cubic Bezier curve (`C midX,y0 midX,y1 x1,y1`). */
+// A shared slope keeps adjacent segments tangent. The harmonic mean limits
+// the slope to twice the smaller secant, so the curve cannot overshoot either end.
+function tangent(before: number, after: number): number {
+  if (before === 0 || after === 0 || Math.sign(before) !== Math.sign(after)) return 0;
+  return 2 / (1 / before + 1 / after);
+}
+
+function slope(a: SvgPoint, b: SvgPoint): number {
+  return b.x > a.x ? (b.y - a.y) / (b.x - a.x) : 0;
+}
+
+/** Monotone cubic interpolation through the measured samples. */
 export function buildBezierLine(points: readonly SvgPoint[]): string {
-  if (points.length === 0) {
-    return "";
-  }
   const first = points[0];
-  if (!first) {
-    return "";
-  }
+  if (!first) return "";
   let d = `M ${r(first.x)} ${r(first.y)}`;
+  let left = points[1] ? slope(first, points[1]) : 0;
   for (let i = 1; i < points.length; i++) {
     const prev = points[i - 1];
     const curr = points[i];
-    if (!prev || !curr) {
-      continue;
-    }
-    const midX = (prev.x + curr.x) / 2;
-    d += ` C ${r(midX)} ${r(prev.y)}, ${r(midX)} ${r(curr.y)}, ${r(curr.x)} ${r(curr.y)}`;
+    if (!prev || !curr) continue;
+    const next = points[i + 1];
+    const segment = slope(prev, curr);
+    const right = next ? tangent(segment, slope(curr, next)) : segment;
+    const dx = (curr.x - prev.x) / 3;
+    d += ` C ${r(prev.x + dx)} ${r(prev.y + left * dx)}, ${r(curr.x - dx)} ${r(curr.y - right * dx)}, ${r(curr.x)} ${r(curr.y)}`;
+    left = right;
   }
   return d;
 }
