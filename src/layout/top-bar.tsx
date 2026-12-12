@@ -24,26 +24,28 @@ export function TopBar({
   ...rest
 }: TopBarProps) {
   const hasCenter = center != null && center !== false;
+  const dragAttr = dragRegion ? "" : undefined;
 
   return (
     <header
       ref={ref}
       className={cx("rk-top-bar", className)}
       data-rk-drag={dragRegion ? "true" : undefined}
+      data-tauri-drag-region={dragAttr}
       data-rk-bordered={bordered === undefined ? undefined : bordered ? "true" : "false"}
       {...rest}
     >
       {children ?? (
         <>
-          <div className="rk-top-bar-slot" data-rk-slot="start">
+          <div className="rk-top-bar-slot" data-rk-slot="start" data-tauri-drag-region={dragAttr}>
             {start}
           </div>
           {hasCenter ? (
-            <div className="rk-top-bar-slot" data-rk-slot="center">
+            <div className="rk-top-bar-slot" data-rk-slot="center" data-tauri-drag-region={dragAttr}>
               {center}
             </div>
           ) : null}
-          <div className="rk-top-bar-slot" data-rk-slot="end">
+          <div className="rk-top-bar-slot" data-rk-slot="end" data-tauri-drag-region={dragAttr}>
             {end}
           </div>
         </>
