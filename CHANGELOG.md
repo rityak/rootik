@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1] - 2026-12-12
+
+- Fix `FileDrop` radius to respect `geometry="soft"` (`--rk-radius-md`) and hide the native `<input type="file">` with an accessible visually-hidden overlay instead of rendering unlocalized browser `Choose File / No file chosen` chrome (#84).
+- Fix `NumberInput` to suppress duplicate native browser spin arrows and center the numeric value cleanly (#85).
+- Fix `List variant="inset"` active `ListRow` styling under `clarity="minimal"` and `prefers-reduced-transparency` so it renders a clean container fill without a curved left bracket artifact (#86).
+- Refine light mode default surface to a softer neutral gray (`#f2f2f2` range) and add symmetric `highContrastBg` prop on `RootikProvider` (pure `#ffffff` in light mode, pure `#000000` in dark mode; `pureBlack` remains as a backwards-compatible alias) (#87).
+
 ## [2.1.0] - 2026-12-12
 
 - Add unified single-window desktop & calm web-panel chrome: `AppShell chrome="unified"`, seamless `TopBar bordered={false}`, desktop-first `BottomBar` (`layout="inline" | "stacked"`, `align`, `variant="bar" | "dock"`, roving keyboard navigation, and #77 fix), `SectionHeader variant="plain"`, `HeroBand`, `PageHeader`, `SettingsGroup`, `SettingsRow`, and `StatStrip`.
