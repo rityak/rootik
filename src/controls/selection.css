@@ -92,6 +92,17 @@
     opacity: 0.48;
     cursor: not-allowed;
   }
+  .rk-input-shell:has(.rk-number-stepper) .rk-input {
+    appearance: textfield;
+    -moz-appearance: textfield;
+    text-align: center;
+    padding-inline: var(--rk-space-2);
+  }
+  .rk-input-shell:has(.rk-number-stepper) .rk-input::-webkit-inner-spin-button,
+  .rk-input-shell:has(.rk-number-stepper) .rk-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
   .rk-number-stepper {
     display: inline-flex;
     gap: var(--rk-space-1);

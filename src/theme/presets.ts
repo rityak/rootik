@@ -124,7 +124,9 @@ function buildStatusSet(
 export function createTheme(seed: RootikThemeSeed, options: CreateThemeOptions = {}): RootikTheme {
   const mode = options.mode ?? "dark";
   const isDark = mode === "dark";
-  const pureBlack = isDark && (options.pureBlack ?? false);
+  const highContrast = options.highContrastBg ?? options.pureBlack ?? false;
+  const pureBlack = isDark && highContrast;
+  const pureWhite = !isDark && highContrast;
 
   const primaryRaw = parseColorToOklch(seed.primary);
   const secondaryRaw = seed.secondary
@@ -146,41 +148,55 @@ export function createTheme(seed: RootikThemeSeed, options: CreateThemeOptions =
     ? pureBlack
       ? { l: 0, c: 0, h: neutralH }
       : { l: Math.max(darkBaseL - 0.045, 0.12), c: neutralC * 0.8, h: neutralH }
-    : { l: 0.925, c: neutralC * 0.85, h: neutralH };
+    : pureWhite
+      ? { l: 0.98, c: 0, h: neutralH }
+      : { l: 0.93, c: neutralC * 0.65, h: neutralH };
 
   const shellSolid: OklchColor = isDark
     ? pureBlack
       ? { l: 0.08, c: neutralC * 0.5, h: neutralH }
       : { l: Math.max(darkBaseL - 0.029, 0.14), c: neutralC * 0.9, h: neutralH }
-    : { l: 0.945, c: neutralC * 0.85, h: neutralH };
+    : pureWhite
+      ? { l: 1, c: 0, h: neutralH }
+      : { l: 0.955, c: neutralC * 0.4, h: neutralH };
 
   const workspaceSolid: OklchColor = isDark
     ? pureBlack
       ? { l: 0.115, c: neutralC * 0.55, h: neutralH }
       : { l: darkBaseL, c: neutralC, h: neutralH }
-    : { l: 0.978, c: neutralC * 0.45, h: neutralH };
+    : pureWhite
+      ? { l: 1, c: 0, h: neutralH }
+      : { l: 0.958, c: neutralC * 0.35, h: neutralH };
 
   const surfaceColor: OklchColor = workspaceSolid;
 
   const raisedColor: OklchColor = isDark
     ? { l: workspaceSolid.l + 0.033, c: neutralC * 1.15, h: neutralH }
-    : { l: 0.952, c: neutralC * 0.75, h: neutralH };
+    : pureWhite
+      ? { l: 0.968, c: neutralC * 0.3, h: neutralH }
+      : { l: 0.935, c: neutralC * 0.55, h: neutralH };
 
   const recessedColor: OklchColor = isDark
     ? pureBlack
       ? { l: 0.055, c: neutralC * 0.4, h: neutralH }
       : { l: Math.max(workspaceSolid.l - 0.025, 0.135), c: neutralC * 0.9, h: neutralH }
-    : { l: 0.935, c: neutralC * 0.8, h: neutralH };
+    : pureWhite
+      ? { l: 0.952, c: neutralC * 0.4, h: neutralH }
+      : { l: 0.922, c: neutralC * 0.65, h: neutralH };
 
   const statusbarSolid: OklchColor = isDark
     ? pureBlack
       ? { l: 0.045, c: neutralC * 0.35, h: neutralH }
       : { l: Math.max(workspaceSolid.l - 0.031, 0.13), c: neutralC * 0.85, h: neutralH }
-    : { l: 0.942, c: neutralC * 0.8, h: neutralH };
+    : pureWhite
+      ? { l: 0.985, c: 0, h: neutralH }
+      : { l: 0.942, c: neutralC * 0.5, h: neutralH };
 
   const elevatedColor: OklchColor = isDark
     ? { l: workspaceSolid.l + 0.055, c: neutralC * 1.25, h: neutralH }
-    : { l: 0.992, c: neutralC * 0.3, h: neutralH };
+    : pureWhite
+      ? { l: 1, c: 0, h: neutralH }
+      : { l: 0.985, c: neutralC * 0.25, h: neutralH };
 
   // Foreground contrast-guaranteed roles against worst-case working surface
   // (elevated modal/popover in dark mode, recessed surface in light mode — fixes #79)
@@ -334,6 +350,7 @@ export function createTheme(seed: RootikThemeSeed, options: CreateThemeOptions =
     name: seed.name ?? "Custom",
     mode,
     pureBlack,
+    highContrastBg: highContrast,
     seed,
     tokens,
     mistRgb: [oklchToSrgb(primary), oklchToSrgb(secondary), oklchToSrgb(tertiary)],

@@ -137,34 +137,65 @@
     font-size: var(--rk-text-sm);
   }
   .rk-file-drop {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    gap: var(--rk-space-2);
+    gap: var(--rk-space-1);
     padding: var(--rk-space-4);
     border: 1px dashed var(--rk-hairline-strong);
+    border-radius: var(--rk-radius-md);
     background: var(--rk-bg-recessed);
+    cursor: pointer;
+    transition:
+      border-color var(--rk-dur-fast) var(--rk-ease-out),
+      background-color var(--rk-dur-fast) var(--rk-ease-out);
   }
+  .rk-root[data-rk-geometry="sharp"] .rk-file-drop {
+    border-radius: var(--rk-radius-sm);
+  }
+  .rk-file-drop:hover:not([data-rk-disabled="true"]),
   .rk-file-drop[data-rk-dragging] {
     border-color: var(--rk-primary);
     background: var(--rk-primary-container);
   }
-  .rk-file-drop input {
-    width: 100%;
-    min-width: 0;
+  .rk-file-drop:focus-within {
+    outline: 2px solid var(--rk-primary);
+    outline-offset: 2px;
   }
-  .rk-file-drop input::file-selector-button {
-    padding: var(--rk-space-2);
-    margin-inline-end: var(--rk-space-2);
-    border: 1px solid var(--rk-hairline-strong);
-    border-radius: var(--rk-radius-xs);
-    background: var(--rk-bg-surface-raised);
+  .rk-file-drop[data-rk-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .rk-file-drop label {
+    font-weight: 500;
     color: var(--rk-fg-primary);
-    font: inherit;
+    cursor: inherit;
+  }
+  .rk-file-drop-hint {
+    font-size: var(--rk-text-xs);
+    color: var(--rk-fg-muted);
+  }
+  .rk-file-drop input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
   }
   .rk-file-drop ul {
-    margin: 0;
+    position: relative;
+    z-index: 1;
+    margin: var(--rk-space-1) 0 0;
     padding-inline-start: 1.5em;
+    font-size: var(--rk-text-xs);
+    color: var(--rk-fg-secondary);
     overflow-wrap: anywhere;
+    pointer-events: none;
+  }
+  .rk-file-drop-message:empty {
+    display: none;
   }
 }

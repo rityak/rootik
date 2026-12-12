@@ -119,6 +119,7 @@ export function FileDrop({
     <div
       className={cx("rk-file-drop", className)}
       data-rk-dragging={dragging || undefined}
+      data-rk-disabled={inactive ? "true" : undefined}
       onDragEnter={(event) => {
         if (!inactive) {
           event.preventDefault();
@@ -141,7 +142,11 @@ export function FileDrop({
       }}
     >
       <label htmlFor={id ?? autoId}>{label}</label>
-      {hint ? <span id={`${autoId}-hint`}>{hint}</span> : null}
+      {hint ? (
+        <span id={`${autoId}-hint`} className="rk-file-drop-hint">
+          {hint}
+        </span>
+      ) : null}
       <input
         {...rest}
         ref={merged}
@@ -164,7 +169,7 @@ export function FileDrop({
           ))}
         </ul>
       ) : null}
-      <span id={`${autoId}-message`} role="status">
+      <span id={`${autoId}-message`} className="rk-file-drop-message" role="status">
         {message}
       </span>
     </div>

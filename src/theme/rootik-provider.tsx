@@ -67,8 +67,10 @@ export interface RootikProviderProps extends Omit<HTMLAttributes<HTMLDivElement>
   readonly theme?: RootikPresetName | RootikTheme;
   /** Color scheme override ("dark" | "light") — composes cleanly with both presets and extracted themes */
   readonly mode?: ThemeMode;
-  /** Pure OLED black background toggle in dark mode (Noctalia-style pure_black_dark) */
+  /** High-contrast background toggle: pure black in dark mode, pure white in light mode */
   readonly pureBlack?: boolean;
+  /** Symmetric alias for `pureBlack` (pure black in dark mode, pure white in light mode) */
+  readonly highContrastBg?: boolean;
   /** Quick accent override (e.g. Arc Spaces switching) without discarding the active base seed */
   readonly accent?: string | OklchColor;
   /** Rich atmospheric transparency vs Minimalism / High-Clarity accessibility mode */
@@ -93,6 +95,7 @@ export function RootikProvider({
   theme = "oneDarkNight",
   mode,
   pureBlack,
+  highContrastBg,
   accent,
   clarity = "rich",
   density = "default",
@@ -116,29 +119,33 @@ export function RootikProvider({
         : fontSize;
   const numericScale = typeof fontSize === "number" ? Number((fontSize / 13).toFixed(4)) : 1;
 
+  const highContrast = highContrastBg ?? pureBlack;
+
   const resolvedTheme = useMemo<RootikTheme>(() => {
     if (typeof theme === "string") {
       const targetMode = mode ?? "dark";
-      const targetPureBlack = pureBlack ?? false;
+      const targetPure = highContrast ?? false;
       if (accent !== undefined) {
         return createTheme(
           { ...themePresets[theme], primary: accent },
-          { mode: targetMode, pureBlack: targetPureBlack },
+          { mode: targetMode, pureBlack: targetPure, highContrastBg: targetPure },
         );
       }
-      return getPresetTheme(theme, { mode: targetMode, pureBlack: targetPureBlack });
+      return getPresetTheme(theme, { mode: targetMode, pureBlack: targetPure, highContrastBg: targetPure });
     }
 
     const targetMode = mode ?? theme.mode;
-    const targetPureBlack = pureBlack ?? theme.pureBlack;
-    if (accent !== undefined || targetMode !== theme.mode || targetPureBlack !== theme.pureBlack) {
+    const currentHighContrast = theme.highContrastBg ?? theme.pureBlack;
+    const targetPure = highContrast ?? currentHighContrast;
+    if (accent !== undefined || targetMode !== theme.mode || targetPure !== currentHighContrast) {
       return createTheme(accent !== undefined ? { ...theme.seed, primary: accent } : theme.seed, {
         mode: targetMode,
-        pureBlack: targetPureBlack,
+        pureBlack: targetPure,
+        highContrastBg: targetPure,
       });
     }
     return theme;
-  }, [theme, mode, pureBlack, accent]);
+  }, [theme, mode, highContrast, accent]);
 
   const ambientPalette = useMemo(
     () => composeAmbientGradient(resolvedTheme, ambient, ambientInfluence),
