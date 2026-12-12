@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.1] - 2026-12-12
+
+- Fix `WindowControls variant="macos"` under `clarity="minimal"` so traffic-light glyphs remain hidden at rest and reveal on `:hover` / `:focus-within`, matching native macOS (#93).
+
 ## [2.2.0] - 2026-12-12
 
 - Add custom themed popup mode for `Select` via `RootikProvider` `selectPopup="native" | "custom"` and per-component `Select` `popup="native" | "custom"` (`SelectPopupMode`), backed by Rootik's `Popover` + `MenuList` with keyboard navigation, typeahead, top-layer `<dialog>` Modal support, animated chevron, trailing SVG checkmark, and native form `name` submission (#88).
