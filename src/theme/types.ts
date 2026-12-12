@@ -4,6 +4,20 @@ export type ClarityMode = "rich" | "minimal";
 
 export type DensityMode = "compact" | "default" | "comfortable";
 
+export type GeometryStyle = "soft" | "sharp";
+
+export type AmbientTone = "theme" | "accent" | "success" | "info" | "warning" | "danger" | "neutral";
+
+export type AmbientColorInput = string | OklchColor;
+
+export type AmbientTint = AmbientTone | AmbientColorInput | readonly [AmbientColorInput, AmbientColorInput?];
+
+export interface AmbientGradientPalette {
+  readonly stops: readonly [OklchColor, OklchColor, OklchColor];
+  readonly css: readonly [string, string, string];
+  readonly rgb: readonly [RgbTuple, RgbTuple, RgbTuple];
+}
+
 export type RootikPresetName = "oneDarkNight" | "cobaltMonolith" | "obsidianAmber";
 
 export type RgbTuple = readonly [number, number, number];

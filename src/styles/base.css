@@ -21,6 +21,15 @@
     box-sizing: border-box;
   }
 
+  /* Suppress descendant color/border transitions across theme/mode switches (#80) */
+  .rk-root[data-rk-theme-switching="true"],
+  .rk-root[data-rk-theme-switching="true"] *,
+  .rk-root[data-rk-theme-switching="true"] *::before,
+  .rk-root[data-rk-theme-switching="true"] *::after {
+    transition-duration: 0ms;
+    transition-delay: 0ms;
+  }
+
   .rk-root ::selection {
     background-color: color-mix(in oklch, var(--rk-primary) 34%, var(--rk-bg-surface));
     color: var(--rk-fg-primary);

@@ -125,9 +125,13 @@
 
 | Компонент | Назначение и текущая граница | В 1.0 |
 | --- | --- | --- |
-| [AppShell](../src/layout/app-shell.tsx) | Каркас framed/flush с фоном и слотами панелей приложения. | То же имя |
-| [TopBar](../src/layout/top-bar.tsx) | Верхняя панель со слотами и опциональной desktop drag region. | Другое/новое имя |
-| [BottomBar](../src/layout/bottom-bar.tsx) | Нижняя панель приложения и навигационных действий. | Другое/новое имя |
+| [AppShell](../src/layout/app-shell.tsx) | Каркас unified/framed/flush с фоном и слотами панелей приложения. | То же имя |
+| [TopBar](../src/layout/top-bar.tsx) | Верхняя панель со слотами, опциональной границей и desktop drag region. | Другое/новое имя |
+| [BottomBar](../src/layout/bottom-bar.tsx) | Нижняя панель приложения (inline/stacked/dock) с клавиатурной навигацией. | Другое/новое имя |
+| [HeroBand](../src/layout/hero-band.tsx) | Бесшовная верхняя полоса состояния и управления под TopBar. | Другое/новое имя |
+| [PageHeader](../src/layout/page-header.tsx) | Чистый полноширинный заголовок экрана для приложений и веб-панелей. | Другое/новое имя |
+| [SettingsGroup](../src/layout/settings-group.tsx) | Секция одноколоночных настроек без вложенных карточек. | Другое/новое имя |
+| [SettingsRow](../src/layout/settings-group.tsx) | Строка настройки с подписью, описанием и контролом справа. | Другое/новое имя |
 | [NavRail](../src/layout/nav-rail.tsx) | Боковая навигационная область с expanded/collapsed состоянием. | Другое/новое имя |
 | [NavItem](../src/controls/nav-item.tsx) | Навигационная кнопка или ссылка с active-состоянием, иконкой и подписью. | То же имя |
 | [NavGroup](../src/controls/nav-item.tsx) | Группировка навигационных пунктов с заголовком. | То же имя |
@@ -193,6 +197,7 @@
 | [Callout](../src/typography/callout.tsx) | Сообщение с tone, заголовком, иконкой и содержимым. | То же имя |
 | [Badge](../src/content/badge.tsx) | Компактная текстовая метка с вариантами оформления. | То же имя |
 | [StatusDot](../src/content/status-dot.tsx) | Небольшой семантический индикатор статуса. | То же имя |
+| [StatStrip](../src/content/stat-strip.tsx) | Компактная горизонтальная полоса метрик без карточной сетки. | Другое/новое имя |
 | [KeyValue](../src/content/key-value.tsx) | Пара ключ—значение. | То же имя |
 | [ProportionBar](../src/content/proportion-bar.tsx) | Составная полоса долей; показывает структуру, а не прогресс задачи. | Другое/новое имя |
 | [EmptyState](../src/content/empty-state.tsx) | Пустое состояние с заголовком, описанием и действием. | То же имя |
@@ -258,6 +263,8 @@
 | [NumberInput](../src/controls/number-input.tsx) | Finite number/null, native min/max/step/validity, шаговые действия и единица. | То же имя |
 | [Checkbox](../src/controls/checkbox.tsx) | Нативный checkbox, включая indeterminate и bracket-вариант. | То же имя |
 | [CheckboxGroup](../src/controls/checkbox-group.tsx) | Группа значений; required означает хотя бы один доступный выбранный вариант. | То же имя |
+| [Chip](../src/controls/chip.tsx) | Интерактивный безрамочный чип-пилюля для фильтров и быстрого выбора. | Другое/новое имя |
+| [ChipGroup](../src/controls/chip.tsx) | Горизонтальная группа чипов с клавиатурной навигацией стрелками. | Другое/новое имя |
 | [Radio](../src/controls/radio.tsx) | Нативный radio с подписью и визуальным состоянием. | Другое/новое имя |
 | [RadioGroup](../src/controls/radio.tsx) | Один выбранный вариант, нативная клавиатура и form-контракт. | То же имя |
 | [Switch](../src/controls/switch.tsx) | Переключатель логического значения в геометрии Rootik. | То же имя |

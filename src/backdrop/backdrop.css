@@ -27,20 +27,20 @@
     background:
       radial-gradient(
         62% 58% at 14% 18%,
-        color-mix(in oklch, var(--rk-mist-1) 24%, transparent) 0%,
-        color-mix(in oklch, var(--rk-mist-1) 10%, transparent) 44%,
+        color-mix(in oklch, var(--rk-glow-1) 24%, transparent) 0%,
+        color-mix(in oklch, var(--rk-glow-1) 10%, transparent) 44%,
         transparent 100%
       ),
       radial-gradient(
         58% 54% at 86% 24%,
-        color-mix(in oklch, var(--rk-mist-2) 20%, transparent) 0%,
-        color-mix(in oklch, var(--rk-mist-2) 8%, transparent) 46%,
+        color-mix(in oklch, var(--rk-glow-2) 20%, transparent) 0%,
+        color-mix(in oklch, var(--rk-glow-2) 8%, transparent) 46%,
         transparent 100%
       ),
       radial-gradient(
         66% 62% at 52% 92%,
-        color-mix(in oklch, var(--rk-mist-3) 18%, transparent) 0%,
-        color-mix(in oklch, var(--rk-mist-3) 7%, transparent) 48%,
+        color-mix(in oklch, var(--rk-glow-3) 18%, transparent) 0%,
+        color-mix(in oklch, var(--rk-glow-3) 7%, transparent) 48%,
         transparent 100%
       );
   }
@@ -49,21 +49,69 @@
     background:
       radial-gradient(
         66% 62% at 14% 18%,
-        color-mix(in oklch, var(--rk-mist-1) 40%, transparent) 0%,
-        color-mix(in oklch, var(--rk-mist-1) 17%, transparent) 44%,
+        color-mix(in oklch, var(--rk-glow-1) 40%, transparent) 0%,
+        color-mix(in oklch, var(--rk-glow-1) 17%, transparent) 44%,
         transparent 100%
       ),
       radial-gradient(
         62% 58% at 86% 24%,
-        color-mix(in oklch, var(--rk-mist-2) 34%, transparent) 0%,
-        color-mix(in oklch, var(--rk-mist-2) 14%, transparent) 46%,
+        color-mix(in oklch, var(--rk-glow-2) 34%, transparent) 0%,
+        color-mix(in oklch, var(--rk-glow-2) 14%, transparent) 46%,
         transparent 100%
       ),
       radial-gradient(
         70% 66% at 52% 92%,
-        color-mix(in oklch, var(--rk-mist-3) 28%, transparent) 0%,
-        color-mix(in oklch, var(--rk-mist-3) 11%, transparent) 48%,
+        color-mix(in oklch, var(--rk-glow-3) 28%, transparent) 0%,
+        color-mix(in oklch, var(--rk-glow-3) 11%, transparent) 48%,
         transparent 100%
+      );
+  }
+
+  /* Subtle perimeter edge glow leaving the central workspace completely neutral */
+  .rk-backdrop[data-rk-placement="edges"] .rk-backdrop-static,
+  .rk-backdrop[data-rk-placement="edges"] .rk-backdrop-canvas {
+    mask-image:
+      linear-gradient(to right, #000, transparent 15%, transparent 85%, #000),
+      linear-gradient(to bottom, #000, transparent 18%, transparent 82%, #000);
+  }
+
+  /* Calm top-band ambient wash (single-window desktop clients & modern web panels) */
+  .rk-backdrop[data-rk-placement="top"] {
+    background-color: transparent;
+    inset: 0 0 auto 0;
+    height: min(14rem, 42%);
+    z-index: 1;
+  }
+
+  .rk-backdrop[data-rk-placement="top"] .rk-backdrop-static {
+    background:
+      radial-gradient(
+        62% 115% at 14% 0%,
+        color-mix(in oklch, var(--rk-glow-1) 18%, transparent) 0%,
+        color-mix(in oklch, var(--rk-glow-1) 6%, transparent) 48%,
+        transparent 76%
+      ),
+      radial-gradient(
+        52% 105% at 88% 0%,
+        color-mix(in oklch, var(--rk-glow-2) 13%, transparent) 0%,
+        color-mix(in oklch, var(--rk-glow-2) 4%, transparent) 48%,
+        transparent 74%
+      );
+  }
+
+  .rk-backdrop[data-rk-placement="top"][data-rk-intensity="vivid"] .rk-backdrop-static {
+    background:
+      radial-gradient(
+        64% 120% at 14% 0%,
+        color-mix(in oklch, var(--rk-glow-1) 28%, transparent) 0%,
+        color-mix(in oklch, var(--rk-glow-1) 10%, transparent) 48%,
+        transparent 78%
+      ),
+      radial-gradient(
+        54% 110% at 88% 0%,
+        color-mix(in oklch, var(--rk-glow-2) 22%, transparent) 0%,
+        color-mix(in oklch, var(--rk-glow-2) 7%, transparent) 48%,
+        transparent 76%
       );
   }
 

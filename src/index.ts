@@ -3,6 +3,7 @@ export {
   Backdrop,
   type BackdropIntensity,
   type BackdropMode,
+  type BackdropPlacement,
   type BackdropProps,
 } from "./backdrop/backdrop";
 export { DotGrid, type DotGridProps } from "./backdrop/dot-grid";
@@ -13,7 +14,7 @@ export { EmptyState, type EmptyStateProps } from "./content/empty-state";
 export { Highlight, type HighlightProps } from "./content/highlight";
 export { JsonView, type JsonViewProps } from "./content/json-view";
 export { KeyValue, type KeyValueProps, type KeyValueTone } from "./content/key-value";
-export { List, type ListProps, ListRow, type ListRowProps } from "./content/list";
+export { List, type ListProps, ListRow, type ListRowProps, type ListVariant } from "./content/list";
 export { type LogEntry, type LogLevel, LogView, type LogViewProps } from "./content/log-view";
 export {
   ProportionBar,
@@ -23,6 +24,7 @@ export {
 } from "./content/proportion-bar";
 export { RelativeTime, type RelativeTimeProps } from "./content/relative-time";
 export { Spoiler, type SpoilerProps } from "./content/spoiler";
+export { StatStrip, type StatStripItem, type StatStripProps, type StatTone } from "./content/stat-strip";
 export { StatusDot, type StatusDotProps, type StatusDotTone } from "./content/status-dot";
 export { Timeline, type TimelineItem, type TimelineProps } from "./content/timeline";
 export { Timer, type TimerProps } from "./content/timer";
@@ -41,6 +43,7 @@ export { ButtonGroup, type ButtonGroupProps } from "./controls/button-group";
 export { Calendar, type CalendarProps } from "./controls/calendar";
 export { Checkbox, type CheckboxProps, type CheckboxVariant } from "./controls/checkbox";
 export { CheckboxGroup, type CheckboxGroupProps } from "./controls/checkbox-group";
+export { Chip, ChipGroup, type ChipGroupProps, type ChipProps, type ChipTone } from "./controls/chip";
 // Native OKLCH and palette editing
 export { ColorPicker, type ColorPickerProps } from "./controls/color-picker";
 export { ColorSwatches, type ColorSwatchesProps, type ColorSwatchOption } from "./controls/color-swatches";
@@ -58,6 +61,7 @@ export { Editable, type EditableProps } from "./controls/editable";
 export { Fieldset, type FieldsetProps } from "./controls/fieldset";
 export { FileDrop, type FileDropProps, type FileRejection } from "./controls/file-drop";
 export {
+  type ControlVariant,
   Field,
   type FieldControlProps,
   type FieldProps,
@@ -65,6 +69,7 @@ export {
   type InputProps,
   Select,
   type SelectProps,
+  type SelectVariant,
   Textarea,
   type TextareaProps,
 } from "./controls/form";
@@ -74,7 +79,12 @@ export { NavGroup, type NavGroupProps, NavItem, type NavItemProps } from "./cont
 export { NumberInput, type NumberInputProps } from "./controls/number-input";
 export { PasswordInput, type PasswordInputProps } from "./controls/password-input";
 export { PinInput, type PinInputProps } from "./controls/pin-input";
-export { PowerButton, type PowerButtonProps, type PowerState } from "./controls/power-button";
+export {
+  PowerButton,
+  type PowerButtonProps,
+  type PowerButtonVariant,
+  type PowerState,
+} from "./controls/power-button";
 export {
   type ChoiceOption,
   Radio,
@@ -88,8 +98,9 @@ export {
   type SegmentedControlProps,
   type SegmentedOption,
   type SegmentedTone,
+  type SegmentedVariant,
 } from "./controls/segmented-control";
-export { SlashFilter, type SlashFilterProps } from "./controls/slash-filter";
+export { SlashFilter, type SlashFilterProps, type SlashFilterVariant } from "./controls/slash-filter";
 export { Slider, type SliderProps } from "./controls/slider";
 export { SplitButton, type SplitButtonProps } from "./controls/split-button";
 export { Switch, type SwitchProps } from "./controls/switch";
@@ -199,10 +210,24 @@ export {
 } from "./icons/icon";
 // Layout shell & window structure
 export { AppShell, type AppShellChrome, type AppShellProps } from "./layout/app-shell";
-export { BottomBar, type BottomBarProps } from "./layout/bottom-bar";
+export {
+  BottomBar,
+  type BottomBarAlign,
+  type BottomBarLayout,
+  type BottomBarProps,
+  type BottomBarVariant,
+} from "./layout/bottom-bar";
+export { HeroBand, type HeroBandProps } from "./layout/hero-band";
 export { MasterDetail, type MasterDetailProps } from "./layout/master-detail";
 export { NavRail, type NavRailContextValue, type NavRailProps, useNavRail } from "./layout/nav-rail";
-export { SectionHeader, type SectionHeaderProps } from "./layout/section-header";
+export { PageHeader, type PageHeaderProps } from "./layout/page-header";
+export { SectionHeader, type SectionHeaderProps, type SectionHeaderVariant } from "./layout/section-header";
+export {
+  SettingsGroup,
+  type SettingsGroupProps,
+  SettingsRow,
+  type SettingsRowProps,
+} from "./layout/settings-group";
 export { Pane, type PaneProps, SplitPane, type SplitPaneProps } from "./layout/split-pane";
 export { StatusBar, type StatusBarProps } from "./layout/status-bar";
 export { TopBar, type TopBarProps } from "./layout/top-bar";
@@ -307,6 +332,7 @@ export {
   type SurfacePadding,
   type SurfaceProps,
   type SurfaceRadius,
+  type SurfaceTint,
 } from "./primitives/surface";
 // Engineering SVG telemetry
 export { AreaChart, type AreaChartProps, type AreaChartSeries } from "./telemetry/area-chart";
@@ -338,13 +364,27 @@ export { Tracker, type TrackerItem, type TrackerProps } from "./telemetry/tracke
 export { Treemap, type TreemapNode, type TreemapProps } from "./telemetry/treemap";
 export { WaffleChart, type WaffleChartProps } from "./telemetry/waffle-chart";
 // Theme & OKLCH engine
-export { contrastRatio, formatOklch, oklchToSrgb, parseColorToOklch, srgbToOklch } from "./theme/color";
+export {
+  blendOklch,
+  contrastRatio,
+  formatOklch,
+  oklchToSrgb,
+  parseColorToOklch,
+  srgbToOklch,
+} from "./theme/color";
 export {
   type ExtractThemeOptions,
   extractThemeFromImage,
+  extractThemeFromPixels,
   type ThemeImageSource,
 } from "./theme/extract";
-export { createTheme, getPresetTheme, themePresets, themeToCssVars } from "./theme/presets";
+export {
+  composeAmbientGradient,
+  createTheme,
+  getPresetTheme,
+  themePresets,
+  themeToCssVars,
+} from "./theme/presets";
 export {
   RootikProvider,
   type RootikProviderProps,
@@ -352,9 +392,14 @@ export {
   useRootikTheme,
 } from "./theme/rootik-provider";
 export type {
+  AmbientColorInput,
+  AmbientGradientPalette,
+  AmbientTint,
+  AmbientTone,
   ClarityMode,
   CreateThemeOptions,
   DensityMode,
+  GeometryStyle,
   OklchColor,
   RgbTuple,
   RootikPresetName,

@@ -8,6 +8,8 @@ export interface TopBarProps extends HTMLAttributes<HTMLElement> {
   readonly end?: ReactNode;
   /** Marks the header as a draggable window region for Electron / Tauri WebViews */
   readonly dragRegion?: boolean;
+  /** Explicitly show or hide the bottom hairline divider (defaults to chrome behavior) */
+  readonly bordered?: boolean;
 }
 
 export function TopBar({
@@ -17,6 +19,7 @@ export function TopBar({
   end,
   children,
   dragRegion = false,
+  bordered,
   className,
   ...rest
 }: TopBarProps) {
@@ -27,6 +30,7 @@ export function TopBar({
       ref={ref}
       className={cx("rk-top-bar", className)}
       data-rk-drag={dragRegion ? "true" : undefined}
+      data-rk-bordered={bordered === undefined ? undefined : bordered ? "true" : "false"}
       {...rest}
     >
       {children ?? (

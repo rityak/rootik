@@ -1,11 +1,14 @@
-import { type HTMLAttributes, type Ref, useEffect, useRef, useState } from "react";
-import { cx } from "../lib/cx";
+import { type HTMLAttributes, type Ref, useEffect, useMemo, useRef, useState } from "react";
+import { cx, type RkStyle } from "../lib/cx";
+import { composeAmbientGradient } from "../theme/presets";
 import { useRootikTheme } from "../theme/rootik-provider";
-import type { RgbTuple } from "../theme/types";
+import type { AmbientTint, RgbTuple } from "../theme/types";
 
 export type BackdropMode = "animated" | "baked" | "static" | "image" | "off";
 
 export type BackdropIntensity = "soft" | "vivid";
+
+export type BackdropPlacement = "full" | "top" | "edges";
 
 export interface BackdropProps extends HTMLAttributes<HTMLDivElement> {
   readonly ref?: Ref<HTMLDivElement>;
@@ -13,6 +16,12 @@ export interface BackdropProps extends HTMLAttributes<HTMLDivElement> {
   readonly mode?: BackdropMode;
   /** Atmospheric glow strength */
   readonly intensity?: BackdropIntensity;
+  /** Spatial distribution: full backdrop, calm top-band header/hero wash, or subtle perimeter edges */
+  readonly placement?: BackdropPlacement;
+  /** Optional local semantic state or external color(s) blended over the theme/image gradient */
+  readonly ambient?: AmbientTint;
+  /** Blending weight (0..1) when `ambient` is provided locally (default: 0.72) */
+  readonly ambientInfluence?: number;
   /** Enable baked static SVG film-grain dither (disabled automatically in minimal clarity mode) */
   readonly grain?: boolean;
   /** Wallpaper image URL (used when mode="image") */
@@ -97,11 +106,11 @@ function drawMistFrame(
       if (orb.y > 1.18) orb.y = -0.18;
     }
 
-    const cx = orb.x * BUFFER_WIDTH;
-    const cy = orb.y * BUFFER_HEIGHT;
+    const cxPos = orb.x * BUFFER_WIDTH;
+    const cyPos = orb.y * BUFFER_HEIGHT;
     const pulse = advance ? 0.94 + 0.06 * Math.sin(now * 0.00048 + orb.phase) : 1;
     const radius = baseDim * orb.size * pulse;
-    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    const grad = ctx.createRadialGradient(cxPos, cyPos, 0, cxPos, cyPos, radius);
     const [r, g, b] = colors[orb.colorIndex];
     const peak = alpha * (isLight ? 0.55 : 1) * (orb.colorIndex === 0 ? 1 : 0.78);
 
@@ -111,7 +120,7 @@ function drawMistFrame(
 
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.arc(cxPos, cyPos, radius, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -122,19 +131,25 @@ export function Backdrop({
   ref,
   mode = "baked",
   intensity = "soft",
+  placement = "full",
+  ambient,
+  ambientInfluence = 0.72,
   grain = true,
   imageSrc,
   position = "absolute",
   className,
+  style,
   ...rest
 }: BackdropProps) {
-  const { theme, clarity } = useRootikTheme();
+  const { theme, clarity, ambientPalette } = useRootikTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const orbsRef = useRef<MistOrb[] | null>(null);
-  const [prefersReducedTransparency, setPrefersReducedTransparency] = useState(() =>
-    typeof window !== "undefined"
-      ? (window.matchMedia?.("(prefers-reduced-transparency: reduce)").matches ?? false)
-      : false,
+  // Start false for SSR/hydration symmetry; sync media preference on mount
+  const [prefersReducedTransparency, setPrefersReducedTransparency] = useState(false);
+
+  const resolvedPalette = useMemo(
+    () => (ambient !== undefined ? composeAmbientGradient(theme, ambient, ambientInfluence) : ambientPalette),
+    [ambient, ambientInfluence, ambientPalette, theme],
   );
 
   useEffect(() => {
@@ -149,7 +164,7 @@ export function Backdrop({
   }, []);
 
   const isMinimal = clarity === "minimal" || prefersReducedTransparency;
-  const usesCanvas = !isMinimal && (mode === "animated" || mode === "baked");
+  const usesCanvas = !isMinimal && placement !== "top" && (mode === "animated" || mode === "baked");
 
   useEffect(() => {
     if (!usesCanvas) {
@@ -188,7 +203,7 @@ export function Backdrop({
       }
       if (now - lastDraw >= MIN_FRAME_MS) {
         lastDraw = now;
-        drawMistFrame(ctx, orbs, theme.mistRgb, alpha, count, isLight, now, true);
+        drawMistFrame(ctx, orbs, resolvedPalette.rgb, alpha, count, isLight, now, true);
       }
       rafId = window.requestAnimationFrame(tick);
     };
@@ -219,14 +234,14 @@ export function Backdrop({
       reducedMotion = event.matches;
       if (reducedMotion) {
         stopLoop();
-        drawMistFrame(ctx, orbs, theme.mistRgb, alpha, count, isLight, 0, false);
+        drawMistFrame(ctx, orbs, resolvedPalette.rgb, alpha, count, isLight, 0, false);
       } else {
         startLoop();
       }
     };
 
     // Paint immediately so there is no blank first frame (0% idle CPU in baked/reduced-motion)
-    drawMistFrame(ctx, orbs, theme.mistRgb, alpha, count, isLight, performance.now(), false);
+    drawMistFrame(ctx, orbs, resolvedPalette.rgb, alpha, count, isLight, performance.now(), false);
 
     if (mode === "baked") {
       return;
@@ -241,7 +256,19 @@ export function Backdrop({
       document.removeEventListener("visibilitychange", handleVisibility);
       mql?.removeEventListener("change", handleReducedMotion);
     };
-  }, [usesCanvas, mode, intensity, theme]);
+  }, [usesCanvas, mode, intensity, theme.mode, resolvedPalette]);
+
+  const localStyle = useMemo<RkStyle | undefined>(() => {
+    if (ambient === undefined) {
+      return style as RkStyle | undefined;
+    }
+    return {
+      "--rk-glow-1": resolvedPalette.css[0],
+      "--rk-glow-2": resolvedPalette.css[1],
+      "--rk-glow-3": resolvedPalette.css[2],
+      ...style,
+    };
+  }, [ambient, resolvedPalette, style]);
 
   return (
     <div
@@ -250,14 +277,18 @@ export function Backdrop({
       className={cx("rk-backdrop", className)}
       data-rk-backdrop-mode={mode}
       data-rk-intensity={intensity}
+      data-rk-placement={placement === "full" ? undefined : placement}
       data-rk-position={position}
+      style={localStyle}
       {...rest}
     >
       {usesCanvas ? (
         <canvas ref={canvasRef} className="rk-backdrop-canvas" width={BUFFER_WIDTH} height={BUFFER_HEIGHT} />
       ) : null}
 
-      {!isMinimal && mode === "static" ? <div className="rk-backdrop-static" /> : null}
+      {!isMinimal && (mode === "static" || (placement === "top" && mode !== "off" && mode !== "image")) ? (
+        <div className="rk-backdrop-static" />
+      ) : null}
 
       {!isMinimal && mode === "image" && imageSrc ? (
         <>
@@ -266,7 +297,9 @@ export function Backdrop({
         </>
       ) : null}
 
-      {!isMinimal && grain && mode !== "off" ? <div className="rk-backdrop-grain" /> : null}
+      {!isMinimal && grain && mode !== "off" && placement !== "top" ? (
+        <div className="rk-backdrop-grain" />
+      ) : null}
     </div>
   );
 }

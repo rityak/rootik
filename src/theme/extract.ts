@@ -1,9 +1,13 @@
-import { clamp, hueDistance, normalizeHue, srgbToOklch } from "./color";
+import { blendOklch, clamp, hueDistance, normalizeHue, parseColorToOklch, srgbToOklch } from "./color";
 import { createTheme } from "./presets";
-import type { CreateThemeOptions, OklchColor, RootikTheme } from "./types";
+import type { AmbientColorInput, CreateThemeOptions, OklchColor, RootikTheme } from "./types";
 
 export interface ExtractThemeOptions extends CreateThemeOptions {
   readonly name?: string;
+  /** Optional external color that harmonizes with the extracted image palette */
+  readonly influenceColor?: AmbientColorInput;
+  /** Strength of external color influence on the extracted gradient (0..1, default 0.35) */
+  readonly influenceWeight?: number;
 }
 
 export type ThemeImageSource = string | Blob | HTMLImageElement | ImageBitmap;
@@ -150,12 +154,33 @@ export function extractThemeFromPixels(
 
   const neutralChroma = clamp(primary.c * 0.1, 0.008, 0.017);
 
+  // Synthesize harmonious secondary/tertiary lobes when an image is mostly monochromatic
+  let resolvedPrimary = primary;
+  let resolvedSecondary: OklchColor = secondary ?? {
+    l: clamp(primary.l, 0.56, 0.78),
+    c: clamp(primary.c * 0.86, 0.08, 0.155),
+    h: normalizeHue(primary.h - 36),
+  };
+  let resolvedTertiary: OklchColor = tertiary ?? {
+    l: clamp(primary.l, 0.56, 0.78),
+    c: clamp(primary.c * 0.9, 0.085, 0.16),
+    h: normalizeHue(primary.h + 58),
+  };
+
+  if (options.influenceColor !== undefined) {
+    const ext = parseColorToOklch(options.influenceColor);
+    const weight = clamp(options.influenceWeight ?? 0.35, 0, 1);
+    resolvedPrimary = blendOklch(resolvedPrimary, ext, weight * 0.65);
+    resolvedSecondary = blendOklch(resolvedSecondary, ext, weight);
+    resolvedTertiary = blendOklch(resolvedTertiary, ext, weight * 0.45);
+  }
+
   return createTheme(
     {
       name: options.name ?? "Wallpaper",
-      primary,
-      secondary,
-      tertiary,
+      primary: resolvedPrimary,
+      secondary: resolvedSecondary,
+      tertiary: resolvedTertiary,
       neutralHue,
       neutralChroma,
       hairlineHue: neutralHue,

@@ -11,20 +11,58 @@
   .rk-tab-list {
     display: flex;
     align-items: center;
-    gap: var(--rk-space-1);
+    gap: var(--rk-space-2);
     overflow-x: auto;
     scrollbar-width: none;
     border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
     padding-inline: var(--rk-space-3);
   }
 
+  .rk-tab-list[data-rk-bordered="false"] {
+    border-bottom: 0;
+    padding-inline: 0;
+  }
+
   .rk-tab-list::-webkit-scrollbar {
     display: none;
   }
 
-  .rk-tab-list[data-rk-variant="bracket"] {
+  .rk-tab-list[data-rk-variant="bracket"],
+  .rk-tab-list[data-rk-variant="pill"] {
     gap: var(--rk-space-2);
     padding-block: var(--rk-space-2);
+  }
+
+  .rk-tab-list[data-rk-variant="pill"][data-rk-bordered="false"] {
+    padding-block: 0;
+  }
+
+  .rk-tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--rk-space-2) var(--rk-space-3);
+    padding: var(--rk-space-2) var(--rk-space-4);
+    min-width: 0;
+  }
+
+  .rk-tab-bar[data-rk-bordered="true"] {
+    border-bottom: var(--rk-hairline-width) solid var(--rk-hairline);
+  }
+
+  .rk-tab-bar > .rk-tab-list {
+    padding-inline: 0;
+    border-bottom: 0;
+  }
+
+  .rk-tab-bar-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--rk-space-2);
+    margin-inline-start: auto;
+    min-width: 0;
   }
 
   .rk-tab {
@@ -72,7 +110,26 @@
     inset-inline: var(--rk-space-2);
     inset-block-end: 0;
     height: 2px;
+    border-radius: var(--rk-radius-full);
     background-color: var(--rk-primary);
+  }
+
+  .rk-tab[data-rk-variant="pill"] {
+    min-height: calc(var(--rk-font-size) * 2.15 * var(--rk-density));
+    padding: 0 var(--rk-space-3);
+    border-radius: var(--rk-radius-full);
+    transition:
+      background-color var(--rk-dur-fast) var(--rk-ease-out),
+      color var(--rk-dur-fast) var(--rk-ease-out);
+  }
+
+  .rk-tab[data-rk-variant="pill"]:hover:not(:disabled):not([data-rk-active="true"]) {
+    background-color: color-mix(in oklch, var(--rk-fg-primary) 6%, transparent);
+  }
+
+  .rk-tab[data-rk-variant="pill"][data-rk-active="true"] {
+    background-color: var(--rk-primary-container);
+    color: var(--rk-on-primary-container);
   }
 
   .rk-tab[data-rk-variant="bracket"] {

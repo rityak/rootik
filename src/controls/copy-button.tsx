@@ -1,8 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { cx } from "../lib/cx";
 import { Button, type ButtonProps } from "./button";
 
 export interface CopyButtonProps extends Omit<ButtonProps, "value"> {
   readonly value: string | (() => string | Promise<string>);
+  /** Quiet inline text-style copy trigger (e.g. clickable address `127.0.0.1:2080`) with zero button box */
+  readonly inline?: boolean;
+  /** Render the label in monospace tabular numerals (automatically enabled when `inline` is true) */
+  readonly mono?: boolean;
   readonly copiedLabel?: ReactNode;
   readonly errorLabel?: ReactNode;
   readonly copyingLabel?: ReactNode;
@@ -12,6 +17,8 @@ export interface CopyButtonProps extends Omit<ButtonProps, "value"> {
 }
 export function CopyButton({
   value,
+  inline = false,
+  mono,
   copiedLabel = "Copied",
   errorLabel = "Copy failed",
   copyingLabel = "Copying…",
@@ -19,6 +26,8 @@ export function CopyButton({
   onCopied,
   onCopyError,
   children = "Copy",
+  variant,
+  className,
   onClick,
   loading,
   ...rest
@@ -49,7 +58,12 @@ export function CopyButton({
   return (
     <>
       <Button
+        variant={variant ?? (inline ? "ghost" : "secondary")}
         {...rest}
+        className={cx(inline && "rk-copy-inline", className)}
+        data-rk-mono={(mono ?? inline) ? "true" : undefined}
+        data-rk-tabular={(mono ?? inline) ? "true" : undefined}
+        data-rk-copy-state={status === "idle" ? undefined : status}
         loading={loading || status === "pending"}
         onClick={async (event) => {
           onClick?.(event);

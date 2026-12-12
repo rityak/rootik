@@ -11,6 +11,8 @@ export interface SegmentedOption<T extends string = string> {
   readonly disabled?: boolean;
 }
 
+export type SegmentedVariant = "soft" | "bordered";
+
 export interface SegmentedControlProps<T extends string = string>
   extends Omit<HTMLAttributes<HTMLDivElement>, "onChange" | "defaultValue"> {
   readonly ref?: Ref<HTMLDivElement>;
@@ -18,6 +20,10 @@ export interface SegmentedControlProps<T extends string = string>
   readonly value?: T;
   readonly defaultValue?: T;
   readonly onValueChange?: (value: T) => void;
+  /** "soft": borderless recessed track with elevated active pill (default); "bordered": hairline-framed ops control */
+  readonly variant?: SegmentedVariant;
+  /** Use monospace font for technical codes (default: false — uses UI sans font) */
+  readonly mono?: boolean;
   readonly size?: "xs" | "sm" | "md";
   readonly fullWidth?: boolean;
   readonly disabled?: boolean;
@@ -29,6 +35,8 @@ export function SegmentedControl<T extends string = string>({
   value,
   defaultValue,
   onValueChange,
+  variant = "soft",
+  mono = false,
   size = "sm",
   fullWidth = false,
   disabled = false,
@@ -95,6 +103,8 @@ export function SegmentedControl<T extends string = string>({
       ref={ref}
       role="toolbar"
       className={cx("rk-segmented", className)}
+      data-rk-variant={variant === "soft" ? undefined : variant}
+      data-rk-mono={mono ? "true" : undefined}
       data-rk-size={size === "sm" ? undefined : size}
       data-rk-full={fullWidth ? "true" : undefined}
       data-rk-disabled={disabled ? "true" : undefined}

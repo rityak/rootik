@@ -22,7 +22,7 @@ test("all public components and all historical scenarios have one accepted catal
   const current = [...audit.matchAll(/^\| \[([A-Z]\w+)\]\(\.\.\/src\/[^)]+\) \|.*$/gm)].map(
     (match) => match[1] ?? "",
   );
-  expect(core.length).toBe(173);
+  expect(core.length).toBe(180);
   expect(icons.length).toBe(29);
   expect(new Set(current).size).toBe(current.length);
   expect([...current].sort()).toEqual([...core, ...icons].sort());

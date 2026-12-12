@@ -1,7 +1,7 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../lib/cx";
 
-export type BadgeVariant = "soft" | "bracket" | "outline" | "solid";
+export type BadgeVariant = "soft" | "plain" | "bracket" | "outline" | "solid";
 
 export type BadgeTone =
   | "neutral"

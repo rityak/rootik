@@ -104,8 +104,12 @@ export function Field({
   );
 }
 
+export type ControlVariant = "bordered" | "soft";
+export type SelectVariant = "bordered" | "soft" | "ghost";
+
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
   readonly ref?: Ref<HTMLInputElement>;
+  readonly variant?: ControlVariant;
   readonly size?: "sm" | "md";
   readonly mono?: boolean;
   readonly invalid?: boolean;
@@ -120,6 +124,7 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 
 export function Input({
   ref,
+  variant = "bordered",
   size = "sm",
   mono = false,
   invalid = false,
@@ -145,6 +150,7 @@ export function Input({
   return (
     <div
       className={cx("rk-input-shell", wrapperClassName)}
+      data-rk-variant={variant === "bordered" ? undefined : variant}
       data-rk-size={size === "sm" ? undefined : size}
       data-rk-mono={mono ? "true" : undefined}
       data-rk-invalid={invalid ? "true" : undefined}
@@ -217,6 +223,10 @@ export function Textarea({
 
 export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> {
   readonly ref?: Ref<HTMLSelectElement>;
+  /** "bordered": standard input frame; "soft": borderless soft pill/chip trigger; "ghost": quiet inline trigger */
+  readonly variant?: SelectVariant;
+  /** Size to the selected option instead of stretching to 100% width */
+  readonly fitContent?: boolean;
   readonly size?: "sm" | "md";
   readonly mono?: boolean;
   readonly invalid?: boolean;
@@ -225,6 +235,8 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
 
 export function Select({
   ref,
+  variant = "bordered",
+  fitContent = false,
   size = "sm",
   mono = false,
   invalid = false,
@@ -238,6 +250,8 @@ export function Select({
   return (
     <div
       className={cx("rk-select-shell", wrapperClassName)}
+      data-rk-variant={variant === "bordered" ? undefined : variant}
+      data-rk-fit={fitContent ? "true" : undefined}
       data-rk-size={size === "sm" ? undefined : size}
       data-rk-mono={mono ? "true" : undefined}
       data-rk-invalid={invalid ? "true" : undefined}

@@ -35,11 +35,18 @@
     flex-shrink: 0;
     min-width: 2em;
     min-height: 2em;
-    border: 1px solid var(--rk-hairline);
-    border-radius: var(--rk-radius-xs);
+    border: var(--rk-hairline-width) solid transparent;
+    border-radius: var(--rk-control-radius);
     color: var(--rk-fg-secondary);
     background: transparent;
     cursor: grab;
+    transition:
+      background-color var(--rk-dur-fast) var(--rk-ease-out),
+      color var(--rk-dur-fast) var(--rk-ease-out);
+  }
+  .rk-sortable-handle:hover:not(:disabled) {
+    background: color-mix(in oklch, var(--rk-fg-primary) 6%, transparent);
+    color: var(--rk-fg-primary);
   }
   .rk-sortable-handle[aria-pressed="true"] {
     cursor: grabbing;

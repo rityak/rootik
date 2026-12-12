@@ -13,9 +13,11 @@ export type SurfaceMaterial =
 
 export type SurfaceBorder = boolean | "top" | "bottom" | "left" | "right" | "x" | "y";
 
-export type SurfaceRadius = "none" | "xs" | "sm" | "md" | "lg";
+export type SurfaceRadius = "none" | "xs" | "sm" | "md" | "lg" | "full";
 
 export type SurfacePadding = "none" | "xs" | "sm" | "md" | "lg";
+
+export type SurfaceTint = "none" | "accent" | "success" | "warning" | "danger";
 
 export interface SurfaceProps extends HTMLAttributes<HTMLDivElement> {
   readonly ref?: Ref<HTMLDivElement>;
@@ -23,6 +25,8 @@ export interface SurfaceProps extends HTMLAttributes<HTMLDivElement> {
   readonly border?: SurfaceBorder;
   readonly radius?: SurfaceRadius;
   readonly padding?: SurfacePadding;
+  /** Optional subtle semantic ambient tint across the surface */
+  readonly tint?: SurfaceTint;
 }
 
 export function Surface({
@@ -31,6 +35,7 @@ export function Surface({
   border = false,
   radius = "none",
   padding = "none",
+  tint = "none",
   className,
   ...rest
 }: SurfaceProps) {
@@ -44,6 +49,7 @@ export function Surface({
       data-rk-border={resolvedBorder}
       data-rk-radius={radius}
       data-rk-pad={padding === "none" ? undefined : padding}
+      data-rk-tint={tint === "none" ? undefined : tint}
       {...rest}
     />
   );
