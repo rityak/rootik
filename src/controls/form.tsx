@@ -10,8 +10,11 @@ import {
 } from "react";
 import { cx } from "../lib/cx";
 import { useMergedRefs } from "../lib/merge-refs";
+import { useRootikTheme } from "../theme/rootik-provider";
+import type { SelectPopupMode } from "../theme/types";
 import { Label } from "../typography/text";
 import { idRefs } from "./form-control";
+import { CustomSelect } from "./select-custom";
 
 export interface FieldControlProps {
   readonly id: string;
@@ -225,6 +228,8 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
   readonly ref?: Ref<HTMLSelectElement>;
   /** "bordered": standard input frame; "soft": borderless soft pill/chip trigger; "ghost": quiet inline trigger */
   readonly variant?: SelectVariant;
+  /** Popup implementation: "native" OS `<select>` or "custom" themed Rootik Popover (defaults to provider `selectPopup`) */
+  readonly popup?: SelectPopupMode;
   /** Size to the selected option instead of stretching to 100% width */
   readonly fitContent?: boolean;
   readonly size?: "sm" | "md";
@@ -236,6 +241,7 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
 export function Select({
   ref,
   variant = "bordered",
+  popup,
   fitContent = false,
   size = "sm",
   mono = false,
@@ -247,6 +253,26 @@ export function Select({
   "aria-invalid": ariaInvalid,
   ...rest
 }: SelectProps) {
+  const { selectPopup } = useRootikTheme();
+  const effectivePopup = popup ?? selectPopup;
+  if (effectivePopup === "custom") {
+    return (
+      <CustomSelect
+        variant={variant}
+        fitContent={fitContent}
+        size={size}
+        mono={mono}
+        invalid={invalid}
+        disabled={disabled}
+        className={className}
+        wrapperClassName={wrapperClassName}
+        aria-invalid={ariaInvalid}
+        {...rest}
+      >
+        {children}
+      </CustomSelect>
+    );
+  }
   return (
     <div
       className={cx("rk-select-shell", wrapperClassName)}

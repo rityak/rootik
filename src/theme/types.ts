@@ -6,6 +6,8 @@ export type DensityMode = "compact" | "default" | "comfortable";
 
 export type GeometryStyle = "soft" | "sharp";
 
+export type SelectPopupMode = "native" | "custom";
+
 export type AmbientTone = "theme" | "accent" | "success" | "info" | "warning" | "danger" | "neutral";
 
 export type AmbientColorInput = string | OklchColor;

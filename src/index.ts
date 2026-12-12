@@ -406,6 +406,7 @@ export type {
   RootikTheme,
   RootikThemeSeed,
   RootikThemeTokens,
+  SelectPopupMode,
   ThemeMode,
 } from "./theme/types";
 // Typography & Markdown Prose

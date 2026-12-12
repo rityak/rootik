@@ -1171,6 +1171,26 @@
     color: var(--rk-fg-primary);
   }
 
+  .rk-select-shell[data-rk-open="true"]:not([data-rk-variant="soft"]):not([data-rk-variant="ghost"]) {
+    border-color: var(--rk-primary);
+  }
+
+  .rk-select-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: start;
+    font-family: inherit;
+  }
+
+  .rk-select-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .rk-select-chevron {
     position: absolute;
     inset-inline-end: var(--rk-space-2);
@@ -1183,6 +1203,14 @@
     height: calc(var(--rk-font-size) * 1.05);
     color: var(--rk-fg-muted);
     pointer-events: none;
+    transition:
+      transform var(--rk-dur-fast) var(--rk-ease-out),
+      color var(--rk-dur-fast) var(--rk-ease-out);
+  }
+
+  .rk-select-chevron[data-rk-open="true"] {
+    transform: translateY(-50%) rotate(180deg);
+    color: var(--rk-fg-primary);
   }
 
   .rk-select-chevron > svg {
