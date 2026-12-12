@@ -2,6 +2,16 @@
 
 Трекер **Rootik 2.0**; релизная ветка `main`, разработка `reload`. Этапы 0–21 и вся roadmap каталога завершены: **54 поведения + 33 рецепта, 87/87 строк**. Текущий состав — [173 core + 29 optional](component-audit.md). Этапы 22–23 завершены: аудит и проверка/исправление совместимости композиций.
 
+## Этап 26 — Спокойный цельный UI, ambient-градиенты и релиз 2.1.0
+
+[План](plans/26-calm-ui-and-ambient-gradients.md), **Status: Done** (2026-12-12). [PR #83](https://github.com/rityak/rootik/pull/83), закрыты `#76–#82`.
+
+- [x] Рефактор темы (контраст `#79`, подавление transitions `#80`, `geometry="soft" | "sharp"`, `composeAmbientGradient` / `extractThemeFromPixels` с внешним цветом)
+- [x] `AppShell chrome="unified"`, десктопный `BottomBar` (`#77`), `HeroBand`, `PageHeader`, `SettingsGroup`/`SettingsRow`, `StatStrip`
+- [x] `Chip`/`ChipGroup`, `PowerButton tile/circle`, тихие варианты контролов, `List inset` + `ListRow onSelect`/`trailingReveal`, обновлённый `LogView`
+- [x] Фиксы `#76`, `#78`, `#81` и гармонизация стилей этапов 4+
+- [x] История `calm-single-window`, CI `406/406 browser` + `check:consumer`, выпуск `v2.1.0`
+
 ## Этап 25 — Документация для ИИ-агентов
 
 [План](plans/25-ai-agent-documentation.md), **Status: Done** (2026-12-11). Краткое руководство по разработке приложений с Rootik и `llms.txt` со ссылками на документацию репозитория.

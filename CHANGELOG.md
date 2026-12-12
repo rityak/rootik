@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.1.0] - 2026-12-12
+
+- Add unified single-window desktop & calm web-panel chrome: `AppShell chrome="unified"`, seamless `TopBar bordered={false}`, desktop-first `BottomBar` (`layout="inline" | "stacked"`, `align`, `variant="bar" | "dock"`, roving keyboard navigation, and #77 fix), `SectionHeader variant="plain"`, `HeroBand`, `PageHeader`, `SettingsGroup`, `SettingsRow`, and `StatStrip`.
+- Add OKLCH ambient gradient composition with external color/state influence: `blendOklch`, `composeAmbientGradient(theme, ambient, influence)`, `extractThemeFromPixels` with optional `influenceColor`/`influenceWeight`, `RootikProvider` `geometry="soft" | "sharp"`, `ambient`, `ambientInfluence`, and `Backdrop` `placement="full" | "top" | "edges"`.
+- Add `Chip` and `ChipGroup`, `PowerButton` tactile `variant="tile" | "circle"` and `onTone="success"`, plus quiet/borderless variants for `Badge` (`plain`), `SegmentedControl` (`soft`, sans default), `Switch` (`pill`/`square` shape), `Tabs` (`pill`, `TabList` `bordered`/`end`), `SlashFilter` (`subtle`, `expandOnFocus`), `Select` (`soft`/`ghost`, `fitContent`), `Input` (`soft`), `CopyButton` (`inline`), and `Surface` (`radius="full"`, `tint`).
+- Upgrade `List` (`variant="inset" | "divided" | "plain"`) and `ListRow` (`onSelect` stretched primary action with valid interactive leading/trailing slots, `trailingReveal="hover"`, inline `subtitle`), and modernize `LogView` (optional `referenceNow`, borderless aligned level grid, `sources` filter, `collapseLength`).
+- Fix all open issues: Modal non-blurred scrim & WebKitGTK-safe `--rk-overlay-shadow` (#76), `BottomBar` horizontal active indicator (#77), `Prose` list markers under CSS resets (#78), `>= 4.5:1` contrast for `fgMuted`/`fgSecondary` on all surfaces (#79), `RootikProvider` theme-swap transition suppression (#80), and surface-agnostic `Stepper` inside `Modal` (#81). Harmonize Stage 4+ styles (`Tour`, `TokenField`, `Tree`, `SelectionBar`, `Pagination`, `SortableList`).
+
 ## [2.0.0] - 2026-12-11
 
 - Verify 24 real component compositions and document host/child compatibility. Fix responsive bars and button groups, static ListRow content, table fields, floating-window surfaces and wrapped overlay/code actions. Keep retained TabPanel portals and native Modal focus attached to their owning panel. Add 27 browser regressions and installed-package composition checks; the complete suite passes 406 browser tests and 58 consumer TSX examples.

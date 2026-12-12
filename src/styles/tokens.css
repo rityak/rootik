@@ -200,6 +200,12 @@
     --rk-density: 1.16;
   }
 
+  /* Guarantee zero transition duration across all components during theme/mode swaps (#80) */
+  .rk-root[data-rk-theme-switching="true"] {
+    --rk-dur-fast: 0ms;
+    --rk-dur-med: 0ms;
+  }
+
   /* Fundamental Minimalism / High-Clarity mode (Accessibility-first) */
   .rk-root[data-rk-clarity="minimal"] {
     --rk-shell-blur: 0px;

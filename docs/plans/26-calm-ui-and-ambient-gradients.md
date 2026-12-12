@@ -1,6 +1,6 @@
 # Stage 26 — Calm Single-Window UI, Ambient Gradients & Open Bug Fixes
 
-**Status:** In Progress (PR ready)  
+**Status:** Done (2026-12-12, PR #83, released as `2.1.0`)  
 **Tracks:** [#76](https://github.com/rityak/rootik/issues/76), [#77](https://github.com/rityak/rootik/issues/77), [#78](https://github.com/rityak/rootik/issues/78), [#79](https://github.com/rityak/rootik/issues/79), [#80](https://github.com/rityak/rootik/issues/80), [#81](https://github.com/rityak/rootik/issues/81), [#82](https://github.com/rityak/rootik/issues/82)
 
 ## Goal
