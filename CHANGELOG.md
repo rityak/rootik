@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.2.0] - 2026-12-12
+
+- Add custom themed popup mode for `Select` via `RootikProvider` `selectPopup="native" | "custom"` and per-component `Select` `popup="native" | "custom"` (`SelectPopupMode`), backed by Rootik's `Popover` + `MenuList` with keyboard navigation, typeahead, top-layer `<dialog>` Modal support, animated chevron, trailing SVG checkmark, and native form `name` submission (#88).
+- Polish `.rk-menu-popover` and `.rk-menu-item` dropdown aesthetics with soft item radius, neutral hover fill, and crisp primary container selection state.
+
 ## [2.1.2] - 2026-12-12
 
 - Fix `ChipGroup scrollable` clipping `.rk-chip:focus-visible` outward outline at vertical/leading edges into broken curved brackets (`padding: 4px; margin: -4px;`, matching `ButtonGroup`) (#90).
