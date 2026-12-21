@@ -81,6 +81,43 @@
     border-radius: var(--rk-radius-md);
     overflow: auto;
   }
+  .rk-dock-glide {
+    position: relative;
+    isolation: isolate;
+  }
+  .rk-dock-glide[data-rk-current]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    pointer-events: none;
+    width: var(--rk-dock-width);
+    height: var(--rk-dock-height);
+    transform: translate(var(--rk-dock-x), var(--rk-dock-y));
+    background: var(--rk-primary-container);
+    border-radius: var(--rk-radius-md);
+    transition:
+      transform var(--rk-dur-med) var(--rk-ease-out),
+      width var(--rk-dur-med) var(--rk-ease-out),
+      height var(--rk-dur-med) var(--rk-ease-out);
+  }
+  .rk-dock-glide > [aria-current="page"] {
+    color: var(--rk-primary);
+  }
+  @scope (.rk-root) to (.rk-root) {
+    :scope[data-rk-clarity="minimal"] .rk-dock-glide[data-rk-current]::before {
+      border: 1px solid var(--rk-primary);
+      background: transparent;
+    }
+  }
+  @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+    .rk-dock-glide[data-rk-current]::before {
+      border: 1px solid currentColor;
+      background: transparent;
+      transition: none;
+    }
+  }
   .rk-dock-separator {
     border: 0;
     margin: 0;
