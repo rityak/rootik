@@ -20,6 +20,7 @@ export function DesktopEnvironmentDemo() {
     [active, setActive] = useState("a"),
     [rect, setRect] = useState<WindowRect>({ x: 32, y: 120, width: 360, height: 260 }),
     [reject, setReject] = useState(false),
+    [page, setPage] = useState("Сеть"),
     [dock, setDock] = useState("none"),
     [power, setPower] = useState<PowerState>("off"),
     [hoverMounted, setHoverMounted] = useState(true),
@@ -125,6 +126,18 @@ export function DesktopEnvironmentDemo() {
       >
         <Input aria-label="Window notes" defaultValue="Notes" />
       </FloatingWindow>
+      <Dock label="Разделы" glide>
+        {["Сеть", "Маршруты", "Монитор", "Настройки"].map((item) => (
+          <Button
+            key={item}
+            variant="ghost"
+            aria-current={page === item ? "page" : undefined}
+            onClick={() => setPage(item)}
+          >
+            {item}
+          </Button>
+        ))}
+      </Dock>
       <Dock label="Workspace dock">
         <Button ref={overview} onClick={() => setDock("overview")}>
           Overview
